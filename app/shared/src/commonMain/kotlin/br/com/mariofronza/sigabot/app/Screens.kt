@@ -63,16 +63,6 @@ fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onSignIn: (
 }
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, onSignedOut: () -> Unit) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
-    Form("siga-bot", message = null) {
-        Text(state.serverUrl, style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = { viewModel.signOut() }) { Text("Sair") }
-    }
-}
-
-@Composable
 private fun Form(title: String, message: String?, content: @Composable ColumnScope.() -> Unit) {
     Scaffold { padding ->
         Column(

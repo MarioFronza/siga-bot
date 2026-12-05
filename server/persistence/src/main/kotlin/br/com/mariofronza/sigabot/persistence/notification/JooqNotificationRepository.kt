@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.notification
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.persistence.notNull
 import br.com.mariofronza.sigabot.entity.notification.Notification
@@ -18,7 +19,7 @@ class JooqNotificationRepository(
     private val dsl: DSLContext,
 ) : NotificationRepository {
 
-    override fun findByRecipient(recipient: UserId, request: PageRequest): Page<Notification> {
+    override suspend fun findByRecipient(recipient: UserId, request: PageRequest): Page<Notification> = jdbc {
         val ofUser = NOTIFICATIONS.USER_ID.eq(userKey(recipient))
         val notifications = dsl.selectFrom(NOTIFICATIONS)
             .where(ofUser)
@@ -34,20 +35,20 @@ class JooqNotificationRepository(
                     createdAt = it.notNull(NOTIFICATIONS.CREATED_AT).toInstant(),
                 )
             }
-        return Page(notifications, request, dsl.fetchCount(NOTIFICATIONS, ofUser).toLong())
+        Page(notifications, request, dsl.fetchCount(NOTIFICATIONS, ofUser).toLong())
     }
 
-    override fun save(notification: Notification): Notification {
+    override suspend fun save(notification: Notification): Notification = jdbc {
         val saved = dsl.insertInto(NOTIFICATIONS)
             .set(NOTIFICATIONS.USER_ID, userKey(notification.recipient))
             .set(NOTIFICATIONS.MESSAGE, notification.message)
             .set(NOTIFICATIONS.KIND, notification.kind.name)
             .returning(NOTIFICATIONS.ID, NOTIFICATIONS.CREATED_AT)
             .fetchSingle()
-        return notification.copy(id = saved.id, createdAt = saved.notNull(NOTIFICATIONS.CREATED_AT).toInstant())
+        notification.copy(id = saved.id, createdAt = saved.notNull(NOTIFICATIONS.CREATED_AT).toInstant())
     }
 
-    override fun saveForEveryActiveUser(message: String, kind: NotificationKind) {
+    override suspend fun saveForEveryActiveUser(message: String, kind: NotificationKind): Unit = jdbc {
         dsl.insertInto(NOTIFICATIONS, NOTIFICATIONS.USER_ID, NOTIFICATIONS.MESSAGE, NOTIFICATIONS.KIND)
             .select(select(USERS.ID, inline(message), inline(kind.name)).from(USERS).where(USERS.ACTIVE.isTrue))
             .execute()

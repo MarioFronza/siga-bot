@@ -10,21 +10,21 @@ import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 
 class SignInTest : FunSpec({
 
     val user = User.registerStudent(Email.of("ana@test.com"), "hash-of-secret", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
     val users: UserRepository = mockk()
-    every { users.findByEmail(Email.of("ana@test.com")) } returns user
-    every { users.findByEmail(Email.of("nobody@test.com")) } returns null
+    coEvery { users.findByEmail(Email.of("ana@test.com")) } returns user
+    coEvery { users.findByEmail(Email.of("nobody@test.com")) } returns null
     val hasher = object : PasswordHasher {
-        override fun hash(rawPassword: String) = "hash-of-$rawPassword"
-        override fun matches(rawPassword: String, hash: String) = hash == "hash-of-$rawPassword"
+        override suspend fun hash(rawPassword: String) = "hash-of-$rawPassword"
+        override suspend fun matches(rawPassword: String, hash: String) = hash == "hash-of-$rawPassword"
     }
     val openSession: OpenSession = mockk()
-    every { openSession(user) } returns Session("access", "refresh", user.id)
+    coEvery { openSession(user) } returns Session("access", "refresh", user.id)
     val signIn = SignIn(users, hasher, openSession)
 
     test("opens a session when the password matches") {

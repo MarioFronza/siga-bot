@@ -8,9 +8,9 @@ import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 
 interface NotificationRepository {
 
-    fun findByRecipient(recipient: UserId, request: PageRequest): Page<Notification>
+    suspend fun findByRecipient(recipient: UserId, request: PageRequest): Page<Notification>
 
-    fun save(notification: Notification): Notification
+    suspend fun save(notification: Notification): Notification
 
-    fun saveForEveryActiveUser(message: String, kind: NotificationKind)
+    suspend fun saveForEveryActiveUser(message: String, kind: NotificationKind)
 }

@@ -10,7 +10,7 @@ class DashboardSemesterResultsExtractor(
     private val dashboardSemesterResultsStep: DashboardSemesterResultsStep
 ) {
 
-    fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
+    suspend fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
         return dashboardSemesterResultsStep.execute(connection, extractorContext).also {
             if (it is StepError) return it
         }

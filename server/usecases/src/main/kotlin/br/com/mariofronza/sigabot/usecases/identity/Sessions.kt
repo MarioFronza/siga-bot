@@ -21,9 +21,9 @@ class OpenSession(
     private val refreshTtl: Duration = Duration.ofDays(30),
 ) {
 
-    operator fun invoke(user: User): Session = open(user, familyId = null)
+    suspend operator fun invoke(user: User): Session = open(user, familyId = null)
 
-    internal fun open(user: User, familyId: UUID?): Session {
+    internal suspend fun open(user: User, familyId: UUID?): Session {
         val (token, raw) = RefreshToken.issue(user.id, familyId, clock.instant(), refreshTtl)
         tokens.save(token)
         return Session(accessTokens.issue(user), raw, user.id)
@@ -38,7 +38,7 @@ class RefreshSession(
     private val clock: Clock,
 ) {
 
-    operator fun invoke(rawRefreshToken: String): Session {
+    suspend operator fun invoke(rawRefreshToken: String): Session {
         val now = clock.instant()
         val outcome = transaction.inTransaction {
             val token = tokens.findByHash(RefreshToken.hash(rawRefreshToken)) ?: return@inTransaction Refused("unknown token")
@@ -67,7 +67,7 @@ class RevokeSession(
     private val clock: Clock,
 ) {
 
-    operator fun invoke(rawRefreshToken: String) {
+    suspend operator fun invoke(rawRefreshToken: String) {
         tokens.findByHash(RefreshToken.hash(rawRefreshToken))?.let { tokens.revokeFamily(it.familyId, clock.instant()) }
     }
 }

@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.session
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import br.com.mariofronza.sigabot.entity.session.RefreshToken
 import br.com.mariofronza.sigabot.entity.user.UserId
 import br.com.mariofronza.sigabot.persistence.jooq.tables.references.REFRESH_TOKENS
@@ -17,7 +18,7 @@ class JooqRefreshTokenRepository(
     private val dsl: DSLContext,
 ) : RefreshTokenRepository {
 
-    override fun save(token: RefreshToken) {
+    override suspend fun save(token: RefreshToken): Unit = jdbc {
         dsl.insertInto(REFRESH_TOKENS)
             .set(REFRESH_TOKENS.ID, token.id)
             .set(REFRESH_TOKENS.USER_ID, userKey(token.userId))
@@ -30,7 +31,7 @@ class JooqRefreshTokenRepository(
             .execute()
     }
 
-    override fun findByHash(tokenHash: ByteArray): RefreshToken? =
+    override suspend fun findByHash(tokenHash: ByteArray): RefreshToken? = jdbc {
         dsl.select(REFRESH_TOKENS, USERS.EXTERNAL_ID)
             .from(REFRESH_TOKENS)
             .join(USERS).on(USERS.ID.eq(REFRESH_TOKENS.USER_ID))
@@ -45,8 +46,9 @@ class JooqRefreshTokenRepository(
                     revokedAt = token.revokedAt?.toInstant(),
                 )
             }
+    }
 
-    override fun revokeFamily(familyId: UUID, now: Instant) {
+    override suspend fun revokeFamily(familyId: UUID, now: Instant): Unit = jdbc {
         dsl.update(REFRESH_TOKENS)
             .set(REFRESH_TOKENS.REVOKED_AT, now.utc())
             .where(REFRESH_TOKENS.FAMILY_ID.eq(familyId).and(REFRESH_TOKENS.REVOKED_AT.isNull))

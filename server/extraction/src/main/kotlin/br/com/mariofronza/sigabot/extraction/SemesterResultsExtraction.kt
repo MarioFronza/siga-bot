@@ -30,7 +30,7 @@ class SemesterResultsExtraction(
     private val siga: SigaConnector = SigaConnector(),
 ) {
 
-    fun extract(
+    suspend fun extract(
         extractSemesterResultsInput: SemesterResultsExtractionInput,
     ): SemesterResultsExtractionOutput {
         val extractorContext = ExtractorContext()
@@ -52,7 +52,7 @@ class SemesterResultsExtraction(
         )
     }
 
-    private fun extractCookie(extractorContext: ExtractorContext) {
+    private suspend fun extractCookie(extractorContext: ExtractorContext) {
         extractorContext.url = when (val response = cookieExtractor.execute(siga, extractorContext)) {
             is StepResponse.StepSuccess<*> -> {
                 cookieParser.extractAction(response.payload.toString())
@@ -61,7 +61,7 @@ class SemesterResultsExtraction(
         }
     }
 
-    private fun extractDashboard(
+    private suspend fun extractDashboard(
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput): String {
         val payload = when (val response =
@@ -75,7 +75,7 @@ class SemesterResultsExtraction(
         return dashboardParser.extractStudentName(payload)
     }
 
-    private fun extractSemesterResultDashboard(extractorContext: ExtractorContext) {
+    private suspend fun extractSemesterResultDashboard(extractorContext: ExtractorContext) {
         extractorContext.url =
             when (val response =
                 dashboardSemesterResultsExtractor.execute(siga, extractorContext)) {
@@ -86,7 +86,7 @@ class SemesterResultsExtraction(
             }
     }
 
-    private fun extractPeriods(extractorContext: ExtractorContext): Map<String, String> {
+    private suspend fun extractPeriods(extractorContext: ExtractorContext): Map<String, String> {
         return when (val response =
             periodsExtractor.execute(siga, extractorContext)) {
             is StepResponse.StepSuccess<*> -> {
@@ -96,7 +96,7 @@ class SemesterResultsExtraction(
         }
     }
 
-    private fun extractSemesterResults(
+    private suspend fun extractSemesterResults(
         extractorContext: ExtractorContext,
         periodIdentified: String
     ): SemesterResultsParser.SemesterResultsResponse {

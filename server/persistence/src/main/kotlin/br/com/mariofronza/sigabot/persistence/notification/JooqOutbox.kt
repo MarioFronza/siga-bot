@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.notification
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import br.com.mariofronza.sigabot.entity.user.UserId
 import br.com.mariofronza.sigabot.persistence.jooq.tables.references.OUTBOX
 import br.com.mariofronza.sigabot.persistence.jooq.tables.references.USERS
@@ -8,7 +9,7 @@ import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
 import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.persistence.joiningTransaction
+import br.com.mariofronza.sigabot.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.currentOffsetDateTime
 import java.time.Duration
@@ -20,14 +21,14 @@ class JooqOutbox(
     private val dsl: DSLContext,
 ) : Outbox {
 
-    override fun add(recipient: UserId, message: String) {
+    override suspend fun add(recipient: UserId, message: String): Unit = jdbc {
         dsl.insertInto(OUTBOX)
             .set(OUTBOX.USER_ID, userKey(recipient))
             .set(OUTBOX.MESSAGE, message)
             .execute()
     }
 
-    override fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage> = dsl.joiningTransaction {
+    override suspend fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage> = dsl.inTransaction { jdbc {
         val claimed = dsl.select(OUTBOX.ID, USERS.EXTERNAL_ID, OUTBOX.MESSAGE, OUTBOX.ATTEMPTS)
             .from(OUTBOX)
             .join(USERS).on(USERS.ID.eq(OUTBOX.USER_ID))
@@ -54,9 +55,9 @@ class JooqOutbox(
                 .execute()
         }
         claimed
-    }
+    } }
 
-    override fun delivered(id: Long) {
+    override suspend fun delivered(id: Long): Unit = jdbc {
         dsl.update(OUTBOX)
             .set(OUTBOX.DELIVERED_AT, currentOffsetDateTime())
             .setNull(OUTBOX.LOCKED_UNTIL)
@@ -64,7 +65,7 @@ class JooqOutbox(
             .execute()
     }
 
-    override fun failed(id: Long, retryAt: Instant) {
+    override suspend fun failed(id: Long, retryAt: Instant): Unit = jdbc {
         dsl.update(OUTBOX)
             .set(OUTBOX.ATTEMPTS, OUTBOX.ATTEMPTS.plus(1))
             .set(OUTBOX.NEXT_ATTEMPT_AT, retryAt.utc())
@@ -73,7 +74,7 @@ class JooqOutbox(
             .execute()
     }
 
-    override fun countPending(maxAttempts: Int): Long = dsl.fetchCount(OUTBOX, pendingBelow(maxAttempts)).toLong()
+    override suspend fun countPending(maxAttempts: Int): Long = jdbc { dsl.fetchCount(OUTBOX, pendingBelow(maxAttempts)).toLong() }
 
     private fun pendingBelow(maxAttempts: Int): Condition = OUTBOX.DELIVERED_AT.isNull.and(OUTBOX.ATTEMPTS.lt(maxAttempts))
 

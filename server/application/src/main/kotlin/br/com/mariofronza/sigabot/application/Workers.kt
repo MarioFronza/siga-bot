@@ -13,7 +13,7 @@ import kotlin.time.Duration
 private val logger = LoggerFactory.getLogger("br.com.mariofronza.sigabot.application.Workers")
 
 /** Runs [work] now and then [delay] after each run ends, until the scope is cancelled. A failed run is logged and retried. */
-fun CoroutineScope.every(delay: Duration, name: String, context: CoroutineContext, work: () -> Unit): Job = launch(context) {
+fun CoroutineScope.every(delay: Duration, name: String, context: CoroutineContext, work: suspend () -> Unit): Job = launch(context) {
     while (true) {
         try {
             work()

@@ -11,8 +11,8 @@ class SignIn(
     private val openSession: OpenSession,
 ) {
 
-    operator fun invoke(email: String, password: String): Session {
-        val user = runCatching { Email.of(email) }.getOrNull()?.let(users::findByEmail)
+    suspend operator fun invoke(email: String, password: String): Session {
+        val user = runCatching { Email.of(email) }.getOrNull()?.let { users.findByEmail(it) }
             ?.takeIf { hasher.matches(password, it.passwordHash) }
             ?: throw InvalidCredentialsException()
         return openSession(user)

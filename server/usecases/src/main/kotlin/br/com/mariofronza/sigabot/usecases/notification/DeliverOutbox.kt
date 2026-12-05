@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.usecases.notification
 import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
 import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.usecases.notification.port.PushSender
+import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
@@ -21,13 +22,15 @@ class DeliverOutbox(
         val maxRetry: Duration = Duration.ofHours(1),
     )
 
-    operator fun invoke(): Int =
-        outbox.claimPending(clock.instant(), settings.batchSize, settings.lease, MAX_ATTEMPTS).count(::deliver)
+    suspend operator fun invoke(): Int =
+        outbox.claimPending(clock.instant(), settings.batchSize, settings.lease, MAX_ATTEMPTS).count { deliver(it) }
 
-    private fun deliver(message: OutboxMessage): Boolean = try {
+    private suspend fun deliver(message: OutboxMessage): Boolean = try {
         pushSender.sendTo(message.recipient, message.message)
         outbox.delivered(message.id)
         true
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         logger.warn("Push {} failed (attempt {}), it stays in the outbox", message.id, message.attempts + 1, e)
         outbox.failed(message.id, clock.instant().plus(retryDelay(message.attempts + 1)))

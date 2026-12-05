@@ -22,7 +22,7 @@ class SessionPersistenceTest : FunSpec() {
 
     private val now = Instant.parse("2026-11-20T12:00:00Z")
 
-    private fun student() = users.save(
+    private suspend fun student() = users.save(
         User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
     )
 

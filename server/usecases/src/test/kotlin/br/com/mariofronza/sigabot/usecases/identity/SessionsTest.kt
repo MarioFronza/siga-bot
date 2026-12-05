@@ -13,7 +13,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import java.time.Clock
 import java.time.Instant
@@ -24,9 +24,9 @@ class SessionsTest : FunSpec({
 
     class InMemoryTokens : RefreshTokenRepository {
         val all = mutableMapOf<UUID, RefreshToken>()
-        override fun save(token: RefreshToken) { all[token.id] = token }
-        override fun findByHash(tokenHash: ByteArray) = all.values.firstOrNull { it.tokenHash.contentEquals(tokenHash) }
-        override fun revokeFamily(familyId: UUID, now: Instant) {
+        override suspend fun save(token: RefreshToken) { all[token.id] = token }
+        override suspend fun findByHash(tokenHash: ByteArray) = all.values.firstOrNull { it.tokenHash.contentEquals(tokenHash) }
+        override suspend fun revokeFamily(familyId: UUID, now: Instant) {
             all.replaceAll { _, token -> if (token.familyId == familyId) token.revoke(now) else token }
         }
     }
@@ -34,11 +34,11 @@ class SessionsTest : FunSpec({
     val now = Instant.parse("2026-11-20T12:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
     val transaction = object : TransactionRunner {
-        override fun <T> inTransaction(block: () -> T): T = block()
+        override suspend fun <T> inTransaction(block: suspend () -> T): T = block()
     }
     val user = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
     val users: UserRepository = mockk()
-    every { users.findById(user.id) } returns user
+    coEvery { users.findById(user.id) } returns user
 
     fun sessions(tokens: RefreshTokenRepository): Pair<OpenSession, RefreshSession> {
         val open = OpenSession(tokens, { "access-for-${it.email}" }, clock)

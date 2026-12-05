@@ -7,5 +7,5 @@ import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 
 class SearchUsers(private val users: UserRepository) {
 
-    operator fun invoke(query: String, request: PageRequest): Page<User> = users.search(query.trim(), request)
+    suspend operator fun invoke(query: String, request: PageRequest): Page<User> = users.search(query.trim(), request)
 }

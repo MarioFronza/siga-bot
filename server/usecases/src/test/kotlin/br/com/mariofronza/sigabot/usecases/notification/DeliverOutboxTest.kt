@@ -6,9 +6,9 @@ import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.usecases.notification.port.PushSender
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
-import io.mockk.verify
+import io.mockk.coVerify
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -23,16 +23,16 @@ class DeliverOutboxTest : FunSpec({
         val pushSender: PushSender = mockk()
         val ana = UserId.generate()
         val bia = UserId.generate()
-        every { outbox.claimPending(now, 50, Duration.ofMinutes(5), DeliverOutbox.MAX_ATTEMPTS) } returns
+        coEvery { outbox.claimPending(now, 50, Duration.ofMinutes(5), DeliverOutbox.MAX_ATTEMPTS) } returns
             listOf(OutboxMessage(1, ana, "oi Ana", attempts = 0), OutboxMessage(2, bia, "oi Bia", attempts = 2))
-        every { pushSender.sendTo(ana, "oi Ana") } returns Unit
-        every { pushSender.sendTo(bia, "oi Bia") } throws IllegalStateException("OneSignal down")
+        coEvery { pushSender.sendTo(ana, "oi Ana") } returns Unit
+        coEvery { pushSender.sendTo(bia, "oi Bia") } throws IllegalStateException("OneSignal down")
 
         DeliverOutbox(outbox, pushSender, Clock.fixed(now, ZoneOffset.UTC))() shouldBe 1
 
-        verify { outbox.delivered(1) }
-        verify { outbox.failed(2, now.plus(Duration.ofMinutes(2))) }
-        verify(exactly = 0) { outbox.delivered(2) }
+        coVerify { outbox.delivered(1) }
+        coVerify { outbox.failed(2, now.plus(Duration.ofMinutes(2))) }
+        coVerify(exactly = 0) { outbox.delivered(2) }
     }
 
     test("doubles the retry delay up to a ceiling") {

@@ -1,0 +1,15 @@
+package br.com.mariofronza.sigabot.app
+
+import br.com.mariofronza.sigabot.api.TokenStore
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object SignIn
+
+@Serializable
+data object SignUp
+
+@Serializable
+data object Home
+
+suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home

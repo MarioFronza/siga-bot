@@ -25,7 +25,6 @@ import org.slf4j.LoggerFactory
 
 val ProblemJson = ContentType("application", "problem+json")
 
-/** A request the API refuses with [status], written as a problem body. */
 class ProblemException(
     val status: HttpStatusCode,
     val detail: String? = null,

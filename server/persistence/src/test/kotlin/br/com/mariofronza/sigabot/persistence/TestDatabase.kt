@@ -16,7 +16,6 @@ object TestDatabase {
     val dsl: DSLContext by lazy { dslContext(dataSource) }
 }
 
-/** Runs every test inside a transaction that is rolled back, so tests never see each other's rows. */
 object RollbackEachTest : TestCaseExtension {
     private class Rollback(val result: TestResult) : RuntimeException()
 

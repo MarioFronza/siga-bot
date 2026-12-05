@@ -15,7 +15,6 @@ import kotlinx.serialization.json.jsonObject
 
 class OpenApiTest : FunSpec({
 
-    /** "/(authenticate access)/api/v1/me/[page?]/(method:GET)" becomes "GET /api/v1/me". */
     fun operationOf(route: String): String? {
         val segments = route.split("/").filter { it.isNotEmpty() }
         val last = segments.lastOrNull() ?: return null

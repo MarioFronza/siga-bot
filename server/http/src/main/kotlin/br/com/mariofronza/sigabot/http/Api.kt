@@ -92,7 +92,6 @@ class ApiDependencies(
     val rateLimitPerMinute: Int = 10,
 )
 
-/** Like [ApiJson], but writes absent values as `null`, as the API always has. */
 val ServerJson = Json(ApiJson) { explicitNulls = true }
 
 private const val ACCESS = "access"
@@ -267,7 +266,6 @@ private fun scopeOf(request: SyncRequest): SyncScope {
     return SyncScope.Period(AcademicPeriod(year, term))
 }
 
-/** Pages the way the Spring API did: page 0 and 20 items by default, at most [MAX_PAGE_SIZE] items. */
 private fun pageOf(page: Int?, size: Int?) = PageRequest(
     number = (page ?: 0).coerceAtLeast(0),
     size = size?.takeIf { it > 0 }?.coerceAtMost(MAX_PAGE_SIZE) ?: DEFAULT_PAGE_SIZE,

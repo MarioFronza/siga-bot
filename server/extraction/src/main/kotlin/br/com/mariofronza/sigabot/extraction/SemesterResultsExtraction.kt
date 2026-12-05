@@ -38,7 +38,6 @@ class SemesterResultsExtraction(
         val periods = extractPeriods(extractorContext)
         val periodsIdentified = selectPeriods(periods, extractSemesterResultsInput.scope)
 
-        // TODO use coroutines here
         val semesterResultsOutput = periodsIdentified.map {
             extractSemesterResults(extractorContext, it)
         }

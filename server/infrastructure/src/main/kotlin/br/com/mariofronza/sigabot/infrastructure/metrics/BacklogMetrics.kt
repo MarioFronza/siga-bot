@@ -9,9 +9,6 @@ import io.micrometer.core.instrument.binder.MeterBinder
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * Gauges read the last counts [refresh] stored, because a Prometheus scrape cannot suspend on the database.
- */
 class BacklogMetrics(
     private val queue: SyncQueue,
     private val outbox: Outbox,

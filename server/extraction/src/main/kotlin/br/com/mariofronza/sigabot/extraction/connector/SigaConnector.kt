@@ -19,10 +19,6 @@ import io.ktor.http.takeFrom
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Talks to SIGA the way the scraping steps need: no cookie jar, since the steps pick the
- * session cookies out of `Set-Cookie` themselves, and every path resolved like a browser would.
- */
 class SigaConnector(
     baseUrl: String = BASE_URL,
     requestTimeout: Duration = 30.seconds,

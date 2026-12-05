@@ -30,3 +30,9 @@ dependencies {
     testImplementation(libs.konsist)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+evaluationDependsOn(":app:webApp")
+
+tasks.processResources {
+    from(project(":app:webApp").tasks.named("wasmJsBrowserDistribution")) { into("web") }
+}

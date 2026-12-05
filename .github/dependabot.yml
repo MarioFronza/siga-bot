@@ -11,6 +11,9 @@ updates:
     groups:
       gradle:
         update-types: [ minor, patch ]
+    ignore:
+      - dependency-name: 'org.flywaydb:*'
+        update-types: [ version-update:semver-major ]
 
   - package-ecosystem: docker
     directory: /

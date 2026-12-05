@@ -7,7 +7,7 @@ import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
 
 class SemesterResultsWithQueryStep : Step() {
 
-    fun execute(
+    suspend fun execute(
         connection: SigaConnector,
         extractorContext: ExtractorContext,
         periodIdentified: String

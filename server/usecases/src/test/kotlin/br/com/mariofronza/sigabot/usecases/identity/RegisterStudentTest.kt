@@ -4,7 +4,7 @@ import br.com.mariofronza.sigabot.entity.user.Email
 import java.time.ZoneOffset
 import java.time.Instant
 import java.time.Clock
-import io.mockk.verify
+import io.mockk.coVerify
 import br.com.mariofronza.sigabot.usecases.shared.TransactionRunner
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.entity.institution.Institution
@@ -20,7 +20,7 @@ import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
 
@@ -32,25 +32,25 @@ class RegisterStudentTest : FunSpec({
     val queue: SyncQueue = mockk(relaxed = true)
     val now = Instant.parse("2026-11-20T12:00:00Z")
     val transaction = object : TransactionRunner {
-        override fun <T> inTransaction(block: () -> T): T = block()
+        override suspend fun <T> inTransaction(block: suspend () -> T): T = block()
     }
     val saved = slot<User>()
     val hasher = object : PasswordHasher {
-        override fun hash(rawPassword: String) = "hashed-$rawPassword"
-        override fun matches(rawPassword: String, hash: String) = hash == "hashed-$rawPassword"
+        override suspend fun hash(rawPassword: String) = "hashed-$rawPassword"
+        override suspend fun matches(rawPassword: String, hash: String) = hash == "hashed-$rawPassword"
     }
     val registerStudent = RegisterStudent(users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
 
-    fun register(cpf: String = "00000000000") =
+    suspend fun register(cpf: String = "00000000000") =
         registerStudent(RegisterStudent.Command(email = "Student@Test.com", password = "secret", cpf = cpf, sigaPassword = "siga"))
 
     beforeTest {
-        every { users.findByEmail(any()) } returns null
-        every { users.existsByLoginDigest(InstitutionCode.UDESC, any()) } returns false
-        every { users.save(capture(saved)) } answers { saved.captured }
-        every { institutions.findByCode(InstitutionCode.UDESC) } returns Institution(InstitutionCode.UDESC, "UDESC", 10.0)
-        every { secretCipher.encrypt(any()) } returns "encrypted"
-        every { secretCipher.digest(any()) } returns byteArrayOf(1)
+        coEvery { users.findByEmail(any()) } returns null
+        coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, any()) } returns false
+        coEvery { users.save(capture(saved)) } answers { saved.captured }
+        coEvery { institutions.findByCode(InstitutionCode.UDESC) } returns Institution(InstitutionCode.UDESC, "UDESC", 10.0)
+        coEvery { secretCipher.encrypt(any()) } returns "encrypted"
+        coEvery { secretCipher.digest(any()) } returns byteArrayOf(1)
     }
 
     test("registers a student with a hashed password and an encrypted SIGA account") {
@@ -75,18 +75,18 @@ class RegisterStudentTest : FunSpec({
     test("queues the first sync of a new student right away") {
         val student = register()
 
-        verify { queue.enqueue(student.id, now) }
+        coVerify { queue.enqueue(student.id, now) }
     }
 
     test("rejects an email that is already registered") {
-        every { users.findByEmail(any()) } returns saved.captured
+        coEvery { users.findByEmail(any()) } returns saved.captured
 
         shouldThrow<EmailAlreadyRegisteredException> { register() }
     }
 
     test("rejects a CPF that is already registered, whatever its formatting") {
-        every { secretCipher.digest("00000000000") } returns byteArrayOf(7)
-        every { users.existsByLoginDigest(InstitutionCode.UDESC, byteArrayOf(7)) } returns true
+        coEvery { secretCipher.digest("00000000000") } returns byteArrayOf(7)
+        coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, byteArrayOf(7)) } returns true
 
         shouldThrow<AcademicAccountAlreadyRegisteredException> { register(cpf = "000.000.000-00") }
     }

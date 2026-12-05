@@ -17,7 +17,7 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.IOException
 
@@ -29,7 +29,7 @@ class UdescSigaTest : FunSpec({
     val period = AcademicPeriod(2026, 1)
 
     fun sigaShows(periodText: String, grade: Double = 8.5) {
-        every { extraction.extract(any()) } returns SemesterResultsExtractionOutput(
+        coEvery { extraction.extract(any()) } returns SemesterResultsExtractionOutput(
             studentName = "Ana Souza",
             course = "Engenharia de Software",
             semesterResultsPeriod = listOf(
@@ -60,7 +60,7 @@ class UdescSigaTest : FunSpec({
     }
 
     test("reports SIGA as unavailable when the connection fails") {
-        every { extraction.extract(any()) } throws IOException("connection reset")
+        coEvery { extraction.extract(any()) } throws IOException("connection reset")
 
         shouldThrow<SigaUnavailableException> { siga.fetch(credentials, SyncScope.Everything) }
     }

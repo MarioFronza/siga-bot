@@ -6,9 +6,9 @@ import java.util.UUID
 
 interface RefreshTokenRepository {
 
-    fun save(token: RefreshToken)
+    suspend fun save(token: RefreshToken)
 
-    fun findByHash(tokenHash: ByteArray): RefreshToken?
+    suspend fun findByHash(tokenHash: ByteArray): RefreshToken?
 
-    fun revokeFamily(familyId: UUID, now: Instant)
+    suspend fun revokeFamily(familyId: UUID, now: Instant)
 }

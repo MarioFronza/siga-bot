@@ -3,7 +3,6 @@ package br.com.mariofronza.sigabot.persistence
 import io.kotest.core.extensions.TestCaseExtension
 import io.kotest.core.test.TestCase
 import io.kotest.engine.test.TestResult
-import kotlinx.coroutines.runBlocking
 import org.jooq.DSLContext
 import org.testcontainers.postgresql.PostgreSQLContainer
 
@@ -23,7 +22,7 @@ object RollbackEachTest : TestCaseExtension {
 
     override suspend fun intercept(testCase: TestCase, execute: suspend (TestCase) -> TestResult): TestResult =
         try {
-            TestDatabase.dsl.joiningTransaction { throw Rollback(runBlocking { execute(testCase) }) }
+            TestDatabase.dsl.inTransaction { throw Rollback(execute(testCase)) }
             error("unreachable")
         } catch (rollback: Rollback) {
             rollback.result

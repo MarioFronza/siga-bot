@@ -13,10 +13,10 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
-import io.mockk.verify
+import io.mockk.coVerify
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -29,7 +29,7 @@ class UpdateSigaCredentialTest : FunSpec({
     val now = Instant.parse("2026-11-20T12:00:00Z")
     var insideTransaction = false
     val transaction = object : TransactionRunner {
-        override fun <T> inTransaction(block: () -> T): T {
+        override suspend fun <T> inTransaction(block: suspend () -> T): T {
             insideTransaction = true
             return block().also { insideTransaction = false }
         }
@@ -39,17 +39,17 @@ class UpdateSigaCredentialTest : FunSpec({
 
     beforeTest {
         clearMocks(users, queue, answers = false)
-        every { cipher.encrypt(any()) } answers { "encrypted-${firstArg<String>()}" }
-        every { cipher.digest("11111111111") } returns byteArrayOf(1)
-        every { cipher.digest("22222222222") } returns byteArrayOf(2)
-        every { users.existsByLoginDigest(InstitutionCode.UDESC, any()) } returns true
+        coEvery { cipher.encrypt(any()) } answers { "encrypted-${firstArg<String>()}" }
+        coEvery { cipher.digest("11111111111") } returns byteArrayOf(1)
+        coEvery { cipher.digest("22222222222") } returns byteArrayOf(2)
+        coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, any()) } returns true
     }
 
     test("replaces the SIGA password and syncs right away") {
         val saved = slot<User>()
         var queuedInsideTransaction = false
-        every { users.save(capture(saved)) } answers { saved.captured }
-        every { queue.enqueue(student.id, now) } answers { queuedInsideTransaction = insideTransaction }
+        coEvery { users.save(capture(saved)) } answers { saved.captured }
+        coEvery { queue.enqueue(student.id, now) } answers { queuedInsideTransaction = insideTransaction }
 
         update(student, UpdateSigaCredential.Command(cpf = "111.111.111-11", password = "new-password"))
 
@@ -64,13 +64,13 @@ class UpdateSigaCredentialTest : FunSpec({
             update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password"))
         }
 
-        verify(exactly = 0) { users.save(any()) }
+        coVerify(exactly = 0) { users.save(any()) }
     }
 
     test("moves the account to a CPF nobody registered") {
-        every { users.existsByLoginDigest(InstitutionCode.UDESC, byteArrayOf(2)) } returns false
+        coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, byteArrayOf(2)) } returns false
         val saved = slot<User>()
-        every { users.save(capture(saved)) } answers { saved.captured }
+        coEvery { users.save(capture(saved)) } answers { saved.captured }
 
         update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password"))
 

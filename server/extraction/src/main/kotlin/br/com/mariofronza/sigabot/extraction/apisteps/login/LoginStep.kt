@@ -8,7 +8,7 @@ import br.com.mariofronza.sigabot.extraction.apisteps.Step as Step1
 
 class LoginStep : Step1() {
 
-    fun execute(
+    suspend fun execute(
         connection: SigaConnector,
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput

@@ -2,5 +2,5 @@ package br.com.mariofronza.sigabot.usecases.shared
 
 interface TransactionRunner {
 
-    fun <T> inTransaction(block: () -> T): T
+    suspend fun <T> inTransaction(block: suspend () -> T): T
 }

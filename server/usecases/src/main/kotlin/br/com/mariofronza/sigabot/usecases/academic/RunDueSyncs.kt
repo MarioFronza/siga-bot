@@ -6,11 +6,13 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncObserver
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
-import java.util.concurrent.Executors
-import java.util.concurrent.Semaphore
 
 class RunDueSyncs(
     private val queue: SyncQueue,
@@ -19,7 +21,7 @@ class RunDueSyncs(
     private val observer: SyncObserver,
     private val clock: Clock,
     private val settings: Settings = Settings(),
-) : AutoCloseable {
+) {
 
     data class Settings(
         val interval: Duration = Duration.ofHours(1),
@@ -30,20 +32,21 @@ class RunDueSyncs(
     )
 
     private val slots = Semaphore(settings.concurrency)
-    private val executor = Executors.newVirtualThreadPerTaskExecutor()
 
-    operator fun invoke(scope: SyncScope): Int {
-        val free = slots.drainPermits()
+    /** Claims as many due jobs as there are free slots and syncs each one in [workers]. Returns how many it claimed. */
+    suspend operator fun invoke(scope: SyncScope, workers: CoroutineScope): Int {
+        var free = 0
+        while (slots.tryAcquire()) free++
         if (free == 0) return 0
         val jobs = try {
             queue.claimDue(clock.instant(), free, settings.lease)
-        } catch (e: Exception) {
-            slots.release(free)
+        } catch (e: Throwable) {
+            repeat(free) { slots.release() }
             throw e
         }
-        slots.release(free - jobs.size)
+        repeat(free - jobs.size) { slots.release() }
         jobs.forEach { job ->
-            executor.submit {
+            workers.launch {
                 try {
                     run(job, scope)
                 } finally {
@@ -54,7 +57,7 @@ class RunDueSyncs(
         return jobs.size
     }
 
-    private fun run(job: SyncJob, scope: SyncScope) {
+    private suspend fun run(job: SyncJob, scope: SyncScope) {
         val started = clock.instant()
         try {
             val student = checkNotNull(users.findById(job.userId)) { "User ${job.userId} is gone" }
@@ -62,6 +65,8 @@ class RunDueSyncs(
             observer.synced(Duration.between(started, clock.instant()))
             val finished = clock.instant()
             queue.completed(job.userId, finished, finished.plus(settings.interval), job.requested)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.warn("Sync failed for user {} (attempt {})", job.userId, job.attempts + 1, e)
             observer.failed(e)
@@ -71,8 +76,6 @@ class RunDueSyncs(
             }
         }
     }
-
-    override fun close() = executor.close()
 
     internal fun retryDelay(attempt: Int): Duration {
         val doublings = (attempt - 1).coerceIn(0, 20)

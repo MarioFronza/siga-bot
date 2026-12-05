@@ -8,11 +8,11 @@ class OnePushNotificationService(
     private val oneSignalService: OneSignalService
 ) : PushSender {
 
-    override fun sendToAll(message: String) {
+    override suspend fun sendToAll(message: String) {
         oneSignalService.sendMessageToAllUsers(message)
     }
 
-    override fun sendTo(recipient: UserId, message: String) {
+    override suspend fun sendTo(recipient: UserId, message: String) {
         oneSignalService.sendMessageToUser(recipient.toString(), message)
     }
 }

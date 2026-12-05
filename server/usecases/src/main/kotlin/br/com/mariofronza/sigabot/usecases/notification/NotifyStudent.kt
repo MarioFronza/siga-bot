@@ -19,7 +19,7 @@ class NotifyStudent(
 
     data class Sent(val notification: Notification, val recipient: User)
 
-    operator fun invoke(recipient: UserId, message: String): Sent {
+    suspend operator fun invoke(recipient: UserId, message: String): Sent {
         val student = users.findById(recipient) ?: throw UserNotFoundException(recipient)
         val notification = transaction.inTransaction {
             outbox.add(student.id, message)

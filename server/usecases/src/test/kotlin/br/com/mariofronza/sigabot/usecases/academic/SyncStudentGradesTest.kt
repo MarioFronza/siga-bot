@@ -25,10 +25,10 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
-import io.mockk.verify
+import io.mockk.coVerify
 
 class SyncStudentGradesTest : FunSpec({
 
@@ -41,7 +41,7 @@ class SyncStudentGradesTest : FunSpec({
     var insideTransaction = false
     var committed = false
     val transaction = object : TransactionRunner {
-        override fun <T> inTransaction(block: () -> T): T {
+        override suspend fun <T> inTransaction(block: suspend () -> T): T {
             insideTransaction = true
             return block().also { insideTransaction = false; committed = true }
         }
@@ -55,79 +55,79 @@ class SyncStudentGradesTest : FunSpec({
     fun outcome(grade: Double) = SemesterOutcome(Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun stored(grade: Double) = Enrollment(user.id, offering, Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun sigaReports(grade: Double) {
-        every { siga.fetch(AcademicSystem.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } returns
+        coEvery { siga.fetch(AcademicSystem.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } returns
             AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(grade))))
     }
 
     beforeTest {
         clearMocks(users, enrollments, outbox, notifications, answers = false)
         committed = false
-        every { siga.institution } returns InstitutionCode.UDESC
-        every { cipher.decrypt("login") } returns "plain-login"
-        every { cipher.decrypt("password") } returns "plain-password"
+        coEvery { siga.institution } returns InstitutionCode.UDESC
+        coEvery { cipher.decrypt("login") } returns "plain-login"
+        coEvery { cipher.decrypt("password") } returns "plain-password"
     }
 
     test("stores what SIGA reports in one transaction and answers the synced periods") {
         sigaReports(8.0)
-        every { enrollments.findAll(user.id, period) } returns emptyList()
+        coEvery { enrollments.findAll(user.id, period) } returns emptyList()
         val saved = slot<Enrollment>()
-        every { enrollments.save(capture(saved)) } returns Unit
+        coEvery { enrollments.save(capture(saved)) } returns Unit
 
         sync(user, SyncScope.Period(period)) shouldBe listOf(period)
 
         saved.captured shouldBe stored(8.0)
-        verify { users.save(user.rename("Ana Souza")) }
+        coVerify { users.save(user.rename("Ana Souza")) }
         committed shouldBe true
     }
 
     test("queues a push in the same transaction when a stored grade changes") {
         sigaReports(9.5)
-        every { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
         var queuedInsideTransaction = false
-        every { outbox.add(any(), any()) } answers { queuedInsideTransaction = insideTransaction }
+        coEvery { outbox.add(any(), any()) } answers { queuedInsideTransaction = insideTransaction }
 
         sync(user, SyncScope.Period(period))
 
-        verify { outbox.add(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados") }
+        coVerify { outbox.add(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados") }
         queuedInsideTransaction shouldBe true
     }
 
     test("keeps the new grade in the student's notifications") {
         sigaReports(9.5)
-        every { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
 
         sync(user, SyncScope.Period(period))
 
-        verify { notifications.save(Notification(recipient = user.id, message = "Ana, você possui uma nota nova da matéria Banco de Dados", kind = NotificationKind.GRADE_POSTED)) }
+        coVerify { notifications.save(Notification(recipient = user.id, message = "Ana, você possui uma nota nova da matéria Banco de Dados", kind = NotificationKind.GRADE_POSTED)) }
     }
 
     test("writes nothing when SIGA reports what is already stored") {
         sigaReports(9.5)
-        every { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
         sync(user.rename("Ana Souza"), SyncScope.Period(period))
 
-        verify(exactly = 0) { users.save(any()) }
-        verify(exactly = 0) { enrollments.save(any()) }
+        coVerify(exactly = 0) { users.save(any()) }
+        coVerify(exactly = 0) { enrollments.save(any()) }
     }
 
     test("stays quiet when the grade did not change") {
         sigaReports(9.5)
-        every { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
         sync(user, SyncScope.Period(period))
 
-        verify(exactly = 0) { outbox.add(any(), any()) }
+        coVerify(exactly = 0) { outbox.add(any(), any()) }
     }
 
     test("queues nothing when storing fails") {
         sigaReports(9.5)
-        every { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
-        every { enrollments.save(any()) } throws IllegalStateException("database down")
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
+        coEvery { enrollments.save(any()) } throws IllegalStateException("database down")
 
         shouldThrow<IllegalStateException> { sync(user, SyncScope.Period(period)) }
 
-        verify(exactly = 0) { outbox.add(any(), any()) }
-        verify(exactly = 0) { notifications.save(any()) }
+        coVerify(exactly = 0) { outbox.add(any(), any()) }
+        coVerify(exactly = 0) { notifications.save(any()) }
     }
 })

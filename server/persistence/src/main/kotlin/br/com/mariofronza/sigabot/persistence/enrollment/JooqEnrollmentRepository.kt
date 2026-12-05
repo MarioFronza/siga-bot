@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.enrollment
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import org.jooq.Table
 import org.jooq.TableField
 import org.jooq.impl.DSL.row
@@ -23,7 +24,7 @@ import br.com.mariofronza.sigabot.persistence.notNull
 import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.usecases.academic.port.EnrollmentRepository
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.persistence.joiningTransaction
+import br.com.mariofronza.sigabot.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.SelectJoinStep
@@ -36,14 +37,15 @@ class JooqEnrollmentRepository(
     private val dsl: DSLContext,
 ) : EnrollmentRepository {
 
-    override fun find(studentId: UserId, offering: SubjectOffering): Enrollment? =
+    override suspend fun find(studentId: UserId, offering: SubjectOffering): Enrollment? = jdbc {
         dsl.select(ENROLLMENTS)
             .from(ENROLLMENTS)
             .joinCatalog()
             .where(ENROLLMENTS.USER_ID.eq(userKey(studentId)).and(identifies(offering)))
             .fetchOne { (enrollment) -> enrollment.toEnrollment(studentId, offering) }
+    }
 
-    override fun findAll(studentId: UserId, period: AcademicPeriod): List<Enrollment> =
+    override suspend fun findAll(studentId: UserId, period: AcademicPeriod): List<Enrollment> = jdbc {
         dsl.select(ENROLLMENTS, SUBJECT_OFFERINGS, SUBJECTS, CLASS_SECTIONS, COURSES, INSTITUTIONS)
             .from(ENROLLMENTS)
             .joinCatalog()
@@ -66,16 +68,18 @@ class JooqEnrollmentRepository(
                     ),
                 )
             }
+    }
 
-    override fun findPeriods(studentId: UserId): List<AcademicPeriod> =
+    override suspend fun findPeriods(studentId: UserId): List<AcademicPeriod> = jdbc {
         dsl.selectDistinct(ACADEMIC_TERMS.YEAR, ACADEMIC_TERMS.TERM)
             .from(ENROLLMENTS)
             .joinCatalog()
             .where(ENROLLMENTS.USER_ID.eq(userKey(studentId)))
             .orderBy(ACADEMIC_TERMS.YEAR.desc(), ACADEMIC_TERMS.TERM.desc())
             .fetch { AcademicPeriod(it.notNull(ACADEMIC_TERMS.YEAR), it.notNull(ACADEMIC_TERMS.TERM)) }
+    }
 
-    override fun save(enrollment: Enrollment): Unit = dsl.joiningTransaction {
+    override suspend fun save(enrollment: Enrollment): Unit = dsl.inTransaction { jdbc {
         val offeringId = saveOffering(enrollment.offering)
         dsl.insertInto(ENROLLMENTS)
             .set(ENROLLMENTS.USER_ID, userKey(enrollment.studentId))
@@ -101,7 +105,7 @@ class JooqEnrollmentRepository(
             )
             .execute()
         Unit
-    }
+    } }
 
     private fun saveOffering(offering: SubjectOffering): Long {
         val institutionId = institutionKey(offering.institution)

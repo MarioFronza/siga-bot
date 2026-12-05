@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.user
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import org.jooq.impl.DSL.value
 import org.jooq.impl.DSL.field
 import org.jooq.Field
@@ -20,7 +21,7 @@ import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import br.com.mariofronza.sigabot.usecases.shared.Page
 import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.persistence.joiningTransaction
+import br.com.mariofronza.sigabot.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.currentOffsetDateTime
 import org.jooq.impl.DSL.excluded
@@ -35,27 +36,28 @@ class JooqUserRepository(
     private val dsl: DSLContext,
 ) : UserRepository {
 
-    override fun findAllActive(): List<User> = fetch(USERS.ACTIVE.isTrue)
+    override suspend fun findAllActive(): List<User> = jdbc { fetch(USERS.ACTIVE.isTrue) }
 
-    override fun findById(id: UserId): User? = fetch(USERS.EXTERNAL_ID.eq(id.value)).singleOrNull()
+    override suspend fun findById(id: UserId): User? = jdbc { fetch(USERS.EXTERNAL_ID.eq(id.value)).singleOrNull() }
 
-    override fun findByEmail(email: Email): User? = fetch(USERS.EMAIL.eq(email.value)).singleOrNull()
+    override suspend fun findByEmail(email: Email): User? = jdbc { fetch(USERS.EMAIL.eq(email.value)).singleOrNull() }
 
-    override fun search(query: String, request: PageRequest): Page<User> {
+    override suspend fun search(query: String, request: PageRequest): Page<User> = jdbc {
         val matches = USERS.EMAIL.containsIgnoreCase(query).or(USERS.FULL_NAME.containsIgnoreCase(query))
-        return Page(fetch(matches, request), request, dsl.fetchCount(USERS, matches).toLong())
+        Page(fetch(matches, request), request, dsl.fetchCount(USERS, matches).toLong())
     }
 
-    override fun existsByLoginDigest(institution: InstitutionCode, loginDigest: ByteArray): Boolean =
+    override suspend fun existsByLoginDigest(institution: InstitutionCode, loginDigest: ByteArray): Boolean = jdbc {
         dsl.fetchExists(
             ACADEMIC_ACCOUNTS,
             ACADEMIC_ACCOUNTS.INSTITUTION_ID.eq(institutionKey(institution)).and(ACADEMIC_ACCOUNTS.LOGIN_DIGEST.eq(loginDigest)),
         )
+    }
 
-    override fun save(user: User): User = dsl.joiningTransaction {
+    override suspend fun save(user: User): User = dsl.inTransaction { jdbc {
         if (dsl.fetchExists(USERS, USERS.EXTERNAL_ID.eq(user.id.value))) update(user) else insert(user)
         user
-    }
+    } }
 
     private fun fetch(condition: Condition, page: PageRequest? = null): List<User> =
         dsl.select(

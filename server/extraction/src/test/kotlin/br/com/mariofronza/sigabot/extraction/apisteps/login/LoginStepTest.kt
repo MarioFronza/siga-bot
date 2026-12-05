@@ -30,7 +30,7 @@ class LoginStepTest : FunSpec({
         })
     }
 
-    fun login(): ExtractorContext {
+    suspend fun login(): ExtractorContext {
         val context = ExtractorContext(url = "sigaSecurityG5/login.jsf")
         LoginStep().execute(siga, context, input)
         return context

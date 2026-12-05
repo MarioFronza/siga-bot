@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.persistence.institution
 
+import br.com.mariofronza.sigabot.persistence.jdbc
 import br.com.mariofronza.sigabot.entity.institution.Institution
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.persistence.jooq.tables.references.INSTITUTIONS
@@ -16,8 +17,9 @@ class JooqInstitutionRepository(
     private val dsl: DSLContext,
 ) : InstitutionRepository {
 
-    override fun findByCode(code: InstitutionCode): Institution? =
+    override suspend fun findByCode(code: InstitutionCode): Institution? = jdbc {
         dsl.selectFrom(INSTITUTIONS)
             .where(INSTITUTIONS.CODE.eq(code.value))
             .fetchOne { Institution(code = InstitutionCode(it.code), name = it.name, gradeScaleMax = it.gradeScaleMax.toDouble()) }
+    }
 }

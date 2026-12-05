@@ -9,7 +9,7 @@ class BroadcastNotification(
     private val pushSender: PushSender,
 ) {
 
-    operator fun invoke(message: String) {
+    suspend operator fun invoke(message: String) {
         notifications.saveForEveryActiveUser(message, NotificationKind.ANNOUNCEMENT)
         pushSender.sendToAll(message)
     }

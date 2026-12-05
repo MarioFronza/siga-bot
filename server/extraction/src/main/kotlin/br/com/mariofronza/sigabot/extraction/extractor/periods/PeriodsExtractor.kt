@@ -9,7 +9,7 @@ class PeriodsExtractor(
     private val semesterResultsStep: SemesterResultsStep,
 ) {
 
-    fun execute(
+    suspend fun execute(
         connection: SigaConnector,
         extractorContext: ExtractorContext,
     ): StepResponse {

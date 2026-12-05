@@ -42,6 +42,10 @@ class ArchitectureTest : FunSpec({
         Konsist.scopeFromProduction().imports.assertFalse { it.name.startsWith("org.springframework.") }
     }
 
+    test("production code never blocks a thread on a coroutine") {
+        Konsist.scopeFromProduction().files.assertFalse { it.text.contains("runBlocking") }
+    }
+
     test("nullability is handled without the double-bang operator") {
         val doubleBang = Regex("!{2}")
         Konsist.scopeFromProject().files.assertFalse { doubleBang.containsMatchIn(it.text) }

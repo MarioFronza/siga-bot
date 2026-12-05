@@ -1,5 +1,7 @@
 package br.com.mariofronza.sigabot.persistence.user
 
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.UserError
 import br.com.mariofronza.sigabot.persistence.jdbc
 import org.jooq.impl.DSL.value
 import org.jooq.impl.DSL.field
@@ -53,6 +55,9 @@ class JooqUserRepository(
             ACADEMIC_ACCOUNTS.INSTITUTION_ID.eq(institutionKey(institution)).and(ACADEMIC_ACCOUNTS.LOGIN_DIGEST.eq(loginDigest)),
         )
     }
+
+    context(_: Raise<UserError>)
+    override suspend fun register(user: User): User = save(user)
 
     override suspend fun save(user: User): User = dsl.inTransaction { jdbc {
         if (dsl.fetchExists(USERS, USERS.EXTERNAL_ID.eq(user.id.value))) update(user) else insert(user)

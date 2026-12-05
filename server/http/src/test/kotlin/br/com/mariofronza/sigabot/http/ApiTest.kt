@@ -1,22 +1,29 @@
 package br.com.mariofronza.sigabot.http
 
+import arrow.core.nonEmptyListOf
+import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.InvalidCredentials
+import br.com.mariofronza.sigabot.entity.error.InvalidField
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
+import br.com.mariofronza.sigabot.entity.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.entity.error.NotificationError
+import br.com.mariofronza.sigabot.entity.error.SessionError
+import br.com.mariofronza.sigabot.entity.error.UserError
+import br.com.mariofronza.sigabot.entity.error.UserNotFound
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
 import br.com.mariofronza.sigabot.entity.enrollment.Grade
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.notification.Notification
 import br.com.mariofronza.sigabot.entity.notification.NotificationKind
-import br.com.mariofronza.sigabot.entity.session.InvalidCredentialsException
-import br.com.mariofronza.sigabot.entity.session.InvalidRefreshTokenException
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.entity.user.AcademicAccountAlreadyRegisteredException
 import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.EmailAlreadyRegisteredException
 import br.com.mariofronza.sigabot.entity.user.Role
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.entity.user.UserId
-import br.com.mariofronza.sigabot.entity.user.UserNotFoundException
 import br.com.mariofronza.sigabot.http.security.JWTUtil
 import br.com.mariofronza.sigabot.usecases.academic.ListEnrolledPeriods
 import br.com.mariofronza.sigabot.usecases.academic.ListPeriodEnrollments
@@ -169,7 +176,7 @@ class ApiTest : FunSpec({
     beforeTest { clearAllMocks(answers = false) }
 
     test("signs a student up and points at the profile") {
-        coEvery { registerStudent(any()) } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -182,6 +189,18 @@ class ApiTest : FunSpec({
     }
 
     test("rejects an invalid sign up as a problem") {
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(
+                InvalidInput(
+                    nonEmptyListOf(
+                        InvalidField("email", "must be a well-formed email address"),
+                        InvalidField("password", "must not be blank"),
+                        InvalidField("cpf", "must not be blank"),
+                    ),
+                ),
+            )
+        }
+
         api {
             val response = client.post("/api/v1/users") {
                 json("""{"email":"not-an-email","password":"","sigaCredential":{"cpf":"","password":"siga"}}""")
@@ -207,7 +226,7 @@ class ApiTest : FunSpec({
     }
 
     test("answers 409 when the email is already registered") {
-        coEvery { registerStudent(any()) } throws EmailAlreadyRegisteredException()
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers { secondArg<Raise<UserError>>().raise(EmailAlreadyRegistered) }
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -223,7 +242,7 @@ class ApiTest : FunSpec({
     }
 
     test("answers 409 on the cpf field when the SIGA credential is already registered") {
-        coEvery { registerStudent(any()) } throws AcademicAccountAlreadyRegisteredException()
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers { secondArg<Raise<UserError>>().raise(AcademicAccountAlreadyRegistered) }
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -236,7 +255,7 @@ class ApiTest : FunSpec({
 
     test("opens a session with the app credentials") {
         val user = signedIn(Role.STUDENT)
-        coEvery { signIn("ana@test.com", "app-password") } returns Session("access", "refresh", user.id)
+        coEvery { context(any<Raise<SessionError>>()) { signIn("ana@test.com", "app-password") } } returns Session("access", "refresh", user.id)
 
         api {
             val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"app-password"}""") }
@@ -251,7 +270,7 @@ class ApiTest : FunSpec({
     }
 
     test("refuses a session with a wrong password") {
-        coEvery { signIn("ana@test.com", "wrong") } throws InvalidCredentialsException()
+        coEvery { context(any<Raise<SessionError>>()) { signIn("ana@test.com", "wrong") } } answers { firstArg<Raise<SessionError>>().raise(InvalidCredentials) }
 
         api {
             val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"wrong"}""") }
@@ -263,7 +282,7 @@ class ApiTest : FunSpec({
 
     test("refreshes a session from the refresh token in the body") {
         val user = signedIn(Role.STUDENT)
-        coEvery { refreshSession("current") } returns Session("new-access", "next", user.id)
+        coEvery { context(any<Raise<SessionError>>()) { refreshSession("current") } } returns Session("new-access", "next", user.id)
 
         api {
             val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"current"}""") }
@@ -283,7 +302,7 @@ class ApiTest : FunSpec({
     }
 
     test("answers 401 as a problem when the refresh token is rejected") {
-        coEvery { refreshSession("invalid") } throws InvalidRefreshTokenException("unknown token")
+        coEvery { context(any<Raise<SessionError>>()) { refreshSession("invalid") } } answers { firstArg<Raise<SessionError>>().raise(InvalidRefreshToken("unknown token")) }
 
         api {
             val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"invalid"}""") }
@@ -452,11 +471,14 @@ class ApiTest : FunSpec({
                 .status shouldBe HttpStatusCode.NoContent
         }
 
-        coVerify { updateSigaCredential(user, UpdateSigaCredential.Command("111.111.111-11", "new")) }
+        coVerify { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, UpdateSigaCredential.Command("111.111.111-11", "new")) } }
     }
 
     test("rejects a blank SIGA credential") {
         val user = signedIn(Role.STUDENT)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("cpf", "must not be blank"))))
+        }
 
         api {
             val response = client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":" ","password":"new"}""") }
@@ -468,7 +490,7 @@ class ApiTest : FunSpec({
 
     test("answers 409 on the cpf field when the new SIGA credential belongs to someone else") {
         val user = signedIn(Role.STUDENT)
-        coEvery { updateSigaCredential(user, any()) } throws AcademicAccountAlreadyRegisteredException()
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, any()) } } answers { secondArg<Raise<UserError>>().raise(AcademicAccountAlreadyRegistered) }
 
         api {
             val response = client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":"222","password":"new"}""") }
@@ -562,11 +584,14 @@ class ApiTest : FunSpec({
             client.post("/api/v1/notifications") { bearer(user); json("""{"message":"Oi"}""") }.status shouldBe HttpStatusCode.Accepted
         }
 
-        coVerify { broadcastNotification("Oi") }
+        coVerify { context(any<Raise<InvalidInput>>(), any<Raise<NotificationError>>()) { broadcastNotification("Oi") } }
     }
 
     test("rejects a notification longer than 500 characters") {
         val user = signedIn(Role.ADMIN)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<NotificationError>>()) { broadcastNotification(any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("message", "size must be between 0 and 500"))))
+        }
 
         api {
             val response = client.post("/api/v1/notifications") { bearer(user); json("""{"message":"${"a".repeat(501)}"}""") }
@@ -607,7 +632,7 @@ class ApiTest : FunSpec({
 
     test("lets admins notify one user") {
         val user = signedIn(Role.ADMIN)
-        coEvery { notifyStudent(UserId(externalId), "Oi") } returns NotifyStudent.Sent(
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(UserId(externalId), "Oi") } } returns NotifyStudent.Sent(
             Notification(7, UserId(externalId), "Oi", NotificationKind.ANNOUNCEMENT, Instant.parse("2026-11-20T12:00:00Z")),
             recipient = user,
         )
@@ -627,7 +652,7 @@ class ApiTest : FunSpec({
     test("answers 404 when notifying an unknown user") {
         val user = signedIn(Role.ADMIN)
         val unknown = UserId.generate()
-        coEvery { notifyStudent(unknown, "Oi") } throws UserNotFoundException(unknown)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(unknown, "Oi") } } answers { secondArg<Raise<UserError>>().raise(UserNotFound(unknown)) }
 
         api {
             val response = client.post("/api/v1/users/$unknown/notifications") { bearer(user); json("""{"message":"Oi"}""") }

@@ -1,6 +1,10 @@
 package br.com.mariofronza.sigabot.extraction
 
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.entity.error.SigaCredentialRejected
+import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Grade
 import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
@@ -11,10 +15,8 @@ import br.com.mariofronza.sigabot.extraction.dto.SemesterResultPeriod
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionOutput
 import br.com.mariofronza.sigabot.usecases.academic.port.AcademicRecord
 import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
-import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -41,7 +43,7 @@ class UdescSigaTest : FunSpec({
     test("translates the SIGA page into the domain") {
         sigaShows("2026/1")
 
-        siga.fetch(credentials, SyncScope.Period(period)) shouldBe AcademicRecord(
+        succeeding<AcademicSystemError, AcademicRecord> { siga.fetch(credentials, SyncScope.Period(period)) } shouldBe AcademicRecord(
             studentName = "Ana Souza",
             periods = listOf(period),
             results = listOf(
@@ -56,12 +58,18 @@ class UdescSigaTest : FunSpec({
     test("reports a layout change when SIGA shows something the domain rejects") {
         sigaShows("Extensão")
 
-        shouldThrow<SigaLayoutChangedException> { siga.fetch(credentials, SyncScope.Period(period)) }
+        assertRaised<AcademicSystemError> { siga.fetch(credentials, SyncScope.Period(period)) }.shouldBeInstanceOf<SigaLayoutChanged>()
     }
 
     test("reports SIGA as unavailable when the connection fails") {
         coEvery { extraction.extract(any()) } throws IOException("connection reset")
 
-        shouldThrow<SigaUnavailableException> { siga.fetch(credentials, SyncScope.Everything) }
+        assertRaised<AcademicSystemError> { siga.fetch(credentials, SyncScope.Everything) }.shouldBeInstanceOf<SigaUnavailable>()
+    }
+
+    test("reports a credential SIGA rejected during the login") {
+        coEvery { extraction.extract(any()) } throws SigaFailure.CredentialRejected()
+
+        assertRaised<AcademicSystemError> { siga.fetch(credentials, SyncScope.Everything) } shouldBe SigaCredentialRejected
     }
 })

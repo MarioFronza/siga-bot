@@ -1,11 +1,13 @@
 package br.com.mariofronza.sigabot.usecases.academic
 
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.entity.error.SigaCredentialRejected
+import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.entity.user.User
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaCredentialRejectedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncFailureReason
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncJob
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncObserver
@@ -16,9 +18,12 @@ import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.MockKMatcherScope
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -27,6 +32,8 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+
+private fun MockKMatcherScope.anyRaise(): Raise<AcademicSystemError> = any()
 
 class RunDueSyncsTest : FunSpec({
 
@@ -63,7 +70,7 @@ class RunDueSyncsTest : FunSpec({
 
         runDueSyncs().runAndWait(SyncScope.Latest) shouldBe 2
 
-        coVerify { syncStudentGrades(ana, SyncScope.Latest) }
+        coVerify { context(anyRaise()) { syncStudentGrades(ana, SyncScope.Latest) } }
         coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), null) }
         coVerify { queue.completed(bia.id, now, now.plus(Duration.ofHours(1)), null) }
     }
@@ -73,24 +80,24 @@ class RunDueSyncsTest : FunSpec({
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
-        coVerify { syncStudentGrades(ana, SyncScope.Everything) }
+        coVerify { context(anyRaise()) { syncStudentGrades(ana, SyncScope.Everything) } }
         coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), SyncScope.Everything) }
     }
 
     test("backs off a failing student without stopping the others") {
         coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 2), SyncJob(bia.id, 0))
-        coEvery { syncStudentGrades(ana, any()) } throws SigaUnavailableException("SIGA did not answer")
+        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } answers { firstArg<Raise<AcademicSystemError>>().raise(SigaUnavailable("SIGA did not answer")) }
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
         coVerify { queue.failed(ana.id, SyncFailureReason.SIGA_UNAVAILABLE, now.plus(Duration.ofMinutes(20))) }
         coVerify { queue.completed(bia.id, any(), any(), any()) }
-        coVerify { observer.failed(any<SigaUnavailableException>()) }
+        coVerify { observer.failed(SyncFailureReason.SIGA_UNAVAILABLE) }
     }
 
     test("pauses a student whose SIGA credential was rejected instead of retrying") {
         coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 0))
-        coEvery { syncStudentGrades(ana, any()) } throws SigaCredentialRejectedException()
+        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } answers { firstArg<Raise<AcademicSystemError>>().raise(SigaCredentialRejected) }
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
@@ -101,7 +108,7 @@ class RunDueSyncsTest : FunSpec({
     test("fills a freed slot while a slow student is still syncing") {
         val slowStarted = CompletableDeferred<Unit>()
         val releaseSlow = CompletableDeferred<Unit>()
-        coEvery { syncStudentGrades(ana, any()) } coAnswers { slowStarted.complete(Unit); releaseSlow.await(); emptyList() }
+        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { slowStarted.complete(Unit); releaseSlow.await(); emptyList() }
         coEvery { queue.claimDue(now, 2, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
         coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(caio.id, 0))
         val run = runDueSyncs(concurrency = 2)
@@ -123,7 +130,7 @@ class RunDueSyncsTest : FunSpec({
 
     test("claims nothing while every slot is busy") {
         val release = CompletableDeferred<Unit>()
-        coEvery { syncStudentGrades(ana, any()) } coAnswers { release.await(); emptyList() }
+        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { release.await(); emptyList() }
         coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(ana.id, 0))
         val run = runDueSyncs(concurrency = 1)
 
@@ -144,6 +151,20 @@ class RunDueSyncsTest : FunSpec({
         run.runAndWait(SyncScope.Latest) shouldBe 1
 
         coVerify { queue.claimDue(now, 2, lease) }
+    }
+
+    test("lets a cancelled sync stop without recording a failure") {
+        val started = CompletableDeferred<Unit>()
+        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { started.complete(Unit); CompletableDeferred<Unit>().await(); emptyList() }
+        coEvery { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0))
+        val workers = CoroutineScope(Dispatchers.Default)
+
+        runDueSyncs()(SyncScope.Latest, workers)
+        started.await()
+        workers.coroutineContext.job.cancelAndJoin()
+
+        coVerify(exactly = 0) { observer.failed(any()) }
+        coVerify(exactly = 0) { queue.failed(any(), any(), any()) }
     }
 
     test("doubles the retry delay up to a ceiling") {

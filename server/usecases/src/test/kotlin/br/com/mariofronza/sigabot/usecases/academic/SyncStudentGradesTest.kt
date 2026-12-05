@@ -1,5 +1,8 @@
 package br.com.mariofronza.sigabot.usecases.academic
 
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.usecases.succeeding
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
@@ -55,7 +58,7 @@ class SyncStudentGradesTest : FunSpec({
     fun outcome(grade: Double) = SemesterOutcome(Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun stored(grade: Double) = Enrollment(user.id, offering, Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun sigaReports(grade: Double) {
-        coEvery { siga.fetch(AcademicSystem.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } returns
+        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(AcademicSystem.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } } returns
             AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(grade))))
     }
 
@@ -73,7 +76,7 @@ class SyncStudentGradesTest : FunSpec({
         val saved = slot<Enrollment>()
         coEvery { enrollments.save(capture(saved)) } returns Unit
 
-        sync(user, SyncScope.Period(period)) shouldBe listOf(period)
+        succeeding { sync(user, SyncScope.Period(period)) } shouldBe listOf(period)
 
         saved.captured shouldBe stored(8.0)
         coVerify { users.save(user.rename("Ana Souza")) }
@@ -86,7 +89,7 @@ class SyncStudentGradesTest : FunSpec({
         var queuedInsideTransaction = false
         coEvery { outbox.add(any(), any()) } answers { queuedInsideTransaction = insideTransaction }
 
-        sync(user, SyncScope.Period(period))
+        succeeding { sync(user, SyncScope.Period(period)) }
 
         coVerify { outbox.add(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados") }
         queuedInsideTransaction shouldBe true
@@ -96,7 +99,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
 
-        sync(user, SyncScope.Period(period))
+        succeeding { sync(user, SyncScope.Period(period)) }
 
         coVerify { notifications.save(Notification(recipient = user.id, message = "Ana, você possui uma nota nova da matéria Banco de Dados", kind = NotificationKind.GRADE_POSTED)) }
     }
@@ -105,7 +108,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
-        sync(user.rename("Ana Souza"), SyncScope.Period(period))
+        succeeding { sync(user.rename("Ana Souza"), SyncScope.Period(period)) }
 
         coVerify(exactly = 0) { users.save(any()) }
         coVerify(exactly = 0) { enrollments.save(any()) }
@@ -115,7 +118,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
-        sync(user, SyncScope.Period(period))
+        succeeding { sync(user, SyncScope.Period(period)) }
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
     }
@@ -125,7 +128,7 @@ class SyncStudentGradesTest : FunSpec({
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
         coEvery { enrollments.save(any()) } throws IllegalStateException("database down")
 
-        shouldThrow<IllegalStateException> { sync(user, SyncScope.Period(period)) }
+        shouldThrow<IllegalStateException> { succeeding { sync(user, SyncScope.Period(period)) } }
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
         coVerify(exactly = 0) { notifications.save(any()) }

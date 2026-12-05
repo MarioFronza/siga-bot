@@ -1,6 +1,10 @@
 package br.com.mariofronza.sigabot.extraction
 
+import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Grade
 import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
@@ -30,8 +34,6 @@ import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionOutput
 import br.com.mariofronza.sigabot.extraction.dto.SigaCredentialInput
 import br.com.mariofronza.sigabot.usecases.academic.port.AcademicRecord
 import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import java.io.IOException
 
@@ -41,16 +43,19 @@ class UdescSiga(
 
     override val institution = InstitutionCode.UDESC
 
+    context(failure: Raise<AcademicSystemError>)
     override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope): AcademicRecord {
         val output = try {
             extraction.extract(SemesterResultsExtractionInput(SigaCredentialInput(credentials.login, credentials.password), scope))
         } catch (e: IOException) {
-            throw SigaUnavailableException("SIGA did not answer", e)
+            failure.raise(SigaUnavailable("SIGA did not answer: $e"))
+        } catch (e: SigaFailure) {
+            failure.raise(e.error)
         }
         return try {
             recordOf(output)
         } catch (e: IllegalArgumentException) {
-            throw SigaLayoutChangedException("SIGA showed data the domain rejects: ${e.message}")
+            failure.raise(SigaLayoutChanged("SIGA showed data the domain rejects: ${e.message}"))
         }
     }
 

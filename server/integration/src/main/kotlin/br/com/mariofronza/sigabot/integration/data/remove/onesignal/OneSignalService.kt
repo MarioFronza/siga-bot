@@ -1,25 +1,38 @@
 package br.com.mariofronza.sigabot.integration.data.remove.onesignal
 
 import br.com.mariofronza.sigabot.integration.data.remove.onesignal.dto.*
-import br.com.mariofronza.sigabot.integration.retrofit.connector.Connector
-import br.com.mariofronza.sigabot.integration.retrofit.connector.OneSignalConnector
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
-import java.time.Duration
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.java.Java
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
-@Service
+/** Calls block until #116 makes the PushSender port suspend. */
 class OneSignalService(
-    @param:Value("\${onesignal.apiKey}")
     private val restApiKey: String,
-    @param:Value("\${onesignal.base-url:https://onesignal.com/api/v1/notifications/}")
-    baseUrl: String,
-    callTimeout: Duration = Duration.ofSeconds(10),
+    private val baseUrl: String = BASE_URL,
+    callTimeout: Duration = 10.seconds,
+    engine: HttpClientEngine = Java.create(),
 ) {
 
-    private val oneSignalConnector: OneSignalConnector = Connector().createConnection(baseUrl, callTimeout)
-    private val headers = mapOf(
-        "Authorization" to "Basic $restApiKey",
-    )
+    private val client = HttpClient(engine) {
+        expectSuccess = false
+        install(HttpTimeout) { requestTimeoutMillis = callTimeout.inWholeMilliseconds }
+        install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
+    }
 
     fun sendMessageToAllUsers(message: String) {
         val oneSignalNotification = OneSignalNotification(
@@ -42,14 +55,19 @@ class OneSignalService(
         send(oneSignalNotification)
     }
 
-    private fun send(notification: OneSignalNotification) {
-        val response = oneSignalConnector.createNotification(headers, notification).execute()
-        if (!response.isSuccessful) {
-            throw OneSignalRejectedException(response.code(), response.errorBody()?.string().orEmpty())
+    private fun send(notification: OneSignalNotification) = runBlocking {
+        val response = client.post(baseUrl) {
+            header(HttpHeaders.Authorization, "Basic $restApiKey")
+            contentType(ContentType.Application.Json)
+            setBody(notification)
+        }
+        if (!response.status.isSuccess()) {
+            throw OneSignalRejectedException(response.status.value, response.bodyAsText())
         }
     }
 
     companion object {
         const val APP_ID = "98fe2c2e-e4e5-4953-aafb-46faac044c66"
+        const val BASE_URL = "https://onesignal.com/api/v1/notifications/"
     }
 }

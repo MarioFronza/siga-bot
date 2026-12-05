@@ -1,23 +1,19 @@
 package br.com.mariofronza.sigabot.extraction.apisteps.login
 
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
-import org.springframework.stereotype.Component
 import br.com.mariofronza.sigabot.extraction.apisteps.Step as Step1
 
-@Component
 class LoginStep : Step1() {
 
     fun execute(
-        connection: RetrofitSigaConnector,
+        connection: SigaConnector,
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput
     ): StepResponse {
-        val headers = mapOf(
-            "Cookie" to extractorContext.headerSessionId,
-        )
+        val cookie = "${extractorContext.headerSessionId}; cookie_mentorweb_consent_accepted=YES"
 
         val sigaCredential = extractSemesterResultsInput.sigaCredentialInput
 
@@ -36,8 +32,7 @@ class LoginStep : Step1() {
             "csrfToken" to extractorContext.csrfToken,
         )
 
-        return connection.signIn(extractorContext.url, headers, body)
-            .execute()
+        return connection.post(extractorContext.url, cookie, body)
             .rejectWhenSentBackToLogin(sessionCookies = ETP_POSITION + 1)
             .updateEndpoint(extractorContext)
             .updateCookies(extractorContext, ettsPosition = 1, etpPosition = ETP_POSITION)

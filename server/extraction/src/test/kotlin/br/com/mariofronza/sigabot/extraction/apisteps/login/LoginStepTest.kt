@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.extraction.apisteps.login
 
-import br.com.mariofronza.sigabot.extraction.connector.Connector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.extraction.dto.SigaCredentialInput
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
@@ -9,25 +9,30 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 
 class LoginStepTest : FunSpec({
 
-    val server = MockWebServer()
     val input = SemesterResultsExtractionInput(SigaCredentialInput("00000000000", "wrong"), SyncScope.Latest)
+    lateinit var siga: SigaConnector
 
-    beforeSpec { server.start() }
-    afterSpec { server.shutdown() }
-
-    fun answer(body: String, vararg cookies: String) = server.enqueue(
-        MockResponse().setHeader("Content-Type", "text/xml;charset=UTF-8").setBody(body)
-            .apply { cookies.forEach { addHeader("Set-Cookie", it) } }
-    )
+    fun answer(body: String, vararg cookies: String) {
+        siga = SigaConnector(engine = MockEngine {
+            respond(
+                body,
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType to listOf("text/xml;charset=UTF-8"), HttpHeaders.SetCookie to cookies.toList()),
+            )
+        })
+    }
 
     fun login(): ExtractorContext {
         val context = ExtractorContext(url = "sigaSecurityG5/login.jsf")
-        LoginStep().execute(Connector(baseUrl = server.url("/").toString()).createConnection(), context, input)
+        LoginStep().execute(siga, context, input)
         return context
     }
 

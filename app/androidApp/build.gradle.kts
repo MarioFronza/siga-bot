@@ -11,6 +11,9 @@ kotlin {
 val appVersion = version.toString()
 val (major, minor, patch) = appVersion.split(".").map(String::toInt)
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE")
+val oneSignalAppId = providers.environmentVariable("ONESIGNAL_APP_ID")
+    .orElse(providers.gradleProperty("oneSignalAppId"))
+    .orElse("98fe2c2e-e4e5-4953-aafb-46faac044c66")
 
 android {
     namespace = "br.com.mariofronza.sigabot.app"
@@ -26,6 +29,11 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = major * 10000 + minor * 100 + patch
         versionName = appVersion
+        buildConfigField("String", "ONESIGNAL_APP_ID", "\"${oneSignalAppId.get()}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     if (signingKeystore.isPresent) {
@@ -44,4 +52,5 @@ android {
 dependencies {
     implementation(project(":app:shared"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.onesignal)
 }

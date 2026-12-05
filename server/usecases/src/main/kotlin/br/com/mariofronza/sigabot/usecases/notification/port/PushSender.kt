@@ -4,7 +4,7 @@ import br.com.mariofronza.sigabot.entity.user.UserId
 
 interface PushSender {
 
-    fun sendToAll(message: String)
+    suspend fun sendToAll(message: String)
 
-    fun sendTo(recipient: UserId, message: String)
+    suspend fun sendTo(recipient: UserId, message: String)
 }

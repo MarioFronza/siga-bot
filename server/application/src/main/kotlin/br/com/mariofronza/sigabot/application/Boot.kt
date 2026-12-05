@@ -62,7 +62,8 @@ fun main() = SuspendApp {
 
 /**
  * Wires the server by hand. Resources close in reverse order on shutdown: the HTTP server stops first,
- * then running syncs finish, then the connection pool closes.
+ * then the workers and any running sync are cancelled, then the connection pool closes. A cancelled sync
+ * keeps its lease, so it runs again once the lease ends.
  */
 private suspend fun ResourceScope.start(settings: Settings) {
     val clock = Clock.systemUTC()
@@ -86,7 +87,7 @@ private suspend fun ResourceScope.start(settings: Settings) {
 
     val openSession = OpenSession(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
     val syncStudentGrades = SyncStudentGrades(users, enrollments, listOf(udescSiga()), cipher, outbox, notifications, transaction)
-    val runDueSyncs = autoCloseable { RunDueSyncs(queue, users, syncStudentGrades, MicrometerSyncObserver(metrics), clock) }
+    val runDueSyncs = RunDueSyncs(queue, users, syncStudentGrades, MicrometerSyncObserver(metrics), clock)
     val deliverOutbox = DeliverOutbox(outbox, pushSender, clock)
 
     GrantAdmins(users, settings.adminEmails)()
@@ -119,12 +120,14 @@ private suspend fun ResourceScope.start(settings: Settings) {
     }
 
     // Bound after the server installs its metrics, which adds meter filters that must come first.
-    BacklogMetrics(queue, outbox, clock).bindTo(metrics)
+    val backlog = BacklogMetrics(queue, outbox, clock).also { it.bindTo(metrics) }
 
     val scope = settings.sigaPeriod?.let(SyncScope::Period) ?: SyncScope.Latest
     coroutineScope {
-        every(5.seconds, "Sync poll", Dispatchers.IO) { runDueSyncs(scope) }
-        every(10.seconds, "Outbox delivery", Dispatchers.IO) { deliverOutbox() }
+        val workers = this
+        every(5.seconds, "Sync poll", Dispatchers.Default) { runDueSyncs(scope, workers) }
+        every(10.seconds, "Outbox delivery", Dispatchers.Default) { deliverOutbox() }
+        every(15.seconds, "Backlog metrics", Dispatchers.Default) { backlog.refresh() }
         awaitCancellation()
     }
 }

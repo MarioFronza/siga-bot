@@ -35,7 +35,7 @@ class RepositoryInteractorsTest : FunSpec() {
     private val udesc = InstitutionCode.UDESC
     private val ufpr = InstitutionCode("ufpr")
 
-    private fun seedUfpr() {
+    private suspend fun seedUfpr() = jdbc {
         dsl.insertInto(INSTITUTIONS)
             .set(INSTITUTIONS.CODE, ufpr.value)
             .set(INSTITUTIONS.NAME, "Universidade Federal do Paraná")
@@ -43,7 +43,7 @@ class RepositoryInteractorsTest : FunSpec() {
             .execute()
     }
 
-    private fun newUser(
+    private suspend fun newUser(
         digest: ByteArray = byteArrayOf(1, 2, 3),
         email: String = "student@test.com",
         institution: InstitutionCode = udesc,
@@ -57,7 +57,7 @@ class RepositoryInteractorsTest : FunSpec() {
         subject: String = "Banco de Dados $period",
     ) = SubjectOffering(institution, period, course, classSection, subject, courseLoad = 72)
 
-    private fun enroll(user: User, offering: SubjectOffering, grade: Double = 8.5): Enrollment {
+    private suspend fun enroll(user: User, offering: SubjectOffering, grade: Double = 8.5): Enrollment {
         val enrollment = Enrollment(user.id, offering, Grade(grade), absences = 2, attendance = Attendance(95.0), result = "Aprovado")
         enrollments.save(enrollment)
         return enrollment
@@ -204,7 +204,7 @@ class RepositoryInteractorsTest : FunSpec() {
             enrollments.save(enrollment.copy(grade = Grade(9.75)))
 
             enrollments.find(user.id, offering()).shouldNotBeNull().grade shouldBe Grade(9.75)
-            dsl.fetchCount(ENROLLMENTS) shouldBe 1
+            jdbc { dsl.fetchCount(ENROLLMENTS) } shouldBe 1
         }
 
         test("keeps the grade and attendance of a subject in progress empty") {

@@ -7,5 +7,5 @@ import java.time.Clock
 
 class RequestSync(private val queue: SyncQueue, private val clock: Clock) {
 
-    operator fun invoke(studentId: UserId, scope: SyncScope) = queue.request(studentId, scope, clock.instant())
+    suspend operator fun invoke(studentId: UserId, scope: SyncScope) = queue.request(studentId, scope, clock.instant())
 }

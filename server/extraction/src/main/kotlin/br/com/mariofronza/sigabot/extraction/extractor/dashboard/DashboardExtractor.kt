@@ -17,7 +17,7 @@ class DashboardExtractor(
     private val dashboardStep: DashboardStep
 ) {
 
-    fun execute(
+    suspend fun execute(
         connection: SigaConnector,
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput

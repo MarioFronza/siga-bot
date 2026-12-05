@@ -29,7 +29,7 @@ class RegisterStudent(
 
     data class Command(val email: String, val password: String, val cpf: String, val sigaPassword: String)
 
-    operator fun invoke(command: Command): User {
+    suspend operator fun invoke(command: Command): User {
         val email = Email.of(command.email)
         val loginDigest = secretCipher.digest(Cpf.of(command.cpf).value)
         val institution = InstitutionCode.UDESC

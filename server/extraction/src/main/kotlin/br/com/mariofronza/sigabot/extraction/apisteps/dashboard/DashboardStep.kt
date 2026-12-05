@@ -7,7 +7,7 @@ import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
 
 class DashboardStep : Step() {
 
-    fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
+    suspend fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
         val cookie = "${extractorContext.headerSessionId}; ECS=S; ${extractorContext.etts}"
 
         return connection.get(extractorContext.url, cookie)

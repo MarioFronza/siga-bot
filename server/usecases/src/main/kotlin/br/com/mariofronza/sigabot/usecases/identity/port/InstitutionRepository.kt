@@ -5,5 +5,5 @@ import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 
 interface InstitutionRepository {
 
-    fun findByCode(code: InstitutionCode): Institution?
+    suspend fun findByCode(code: InstitutionCode): Institution?
 }

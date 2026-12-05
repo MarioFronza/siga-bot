@@ -6,5 +6,5 @@ import br.com.mariofronza.sigabot.usecases.academic.port.EnrollmentRepository
 
 class ListEnrolledPeriods(private val enrollments: EnrollmentRepository) {
 
-    operator fun invoke(studentId: UserId): List<AcademicPeriod> = enrollments.findPeriods(studentId)
+    suspend operator fun invoke(studentId: UserId): List<AcademicPeriod> = enrollments.findPeriods(studentId)
 }

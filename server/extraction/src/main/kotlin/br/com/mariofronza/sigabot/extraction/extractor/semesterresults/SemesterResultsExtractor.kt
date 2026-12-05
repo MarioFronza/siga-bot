@@ -10,7 +10,7 @@ class SemesterResultsExtractor(
     private val semesterResultsWithQueryStep: SemesterResultsWithQueryStep
 ) {
 
-    fun execute(
+    suspend fun execute(
         connection: SigaConnector,
         extractorContext: ExtractorContext,
         periodIdentified: String

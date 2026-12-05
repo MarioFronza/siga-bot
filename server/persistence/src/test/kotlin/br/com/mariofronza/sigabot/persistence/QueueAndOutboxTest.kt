@@ -28,7 +28,7 @@ class QueueAndOutboxTest : FunSpec() {
     private val now = Instant.parse("2026-11-20T12:00:00Z")
     private val lease = Duration.ofMinutes(10)
 
-    private fun student(name: String, active: Boolean = true) = users.save(
+    private suspend fun student(name: String, active: Boolean = true) = users.save(
         User.registerStudent(Email.of("$name@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, name, name.toByteArray(), "password"))
             .copy(isActive = active)
     )

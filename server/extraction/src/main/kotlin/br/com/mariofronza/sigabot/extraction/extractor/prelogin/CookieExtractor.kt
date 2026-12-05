@@ -10,7 +10,7 @@ class CookieExtractor(
     private val cookieStep: CookieStep
 ) {
 
-    fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
+    suspend fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
         return cookieStep.execute(connection, extractorContext).also {
             if (it is StepError) return it
         }

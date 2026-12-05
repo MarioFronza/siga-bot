@@ -7,11 +7,11 @@ import br.com.mariofronza.sigabot.entity.user.UserId
 
 interface EnrollmentRepository {
 
-    fun find(studentId: UserId, offering: SubjectOffering): Enrollment?
+    suspend fun find(studentId: UserId, offering: SubjectOffering): Enrollment?
 
-    fun findAll(studentId: UserId, period: AcademicPeriod): List<Enrollment>
+    suspend fun findAll(studentId: UserId, period: AcademicPeriod): List<Enrollment>
 
-    fun findPeriods(studentId: UserId): List<AcademicPeriod>
+    suspend fun findPeriods(studentId: UserId): List<AcademicPeriod>
 
-    fun save(enrollment: Enrollment)
+    suspend fun save(enrollment: Enrollment)
 }

@@ -9,15 +9,15 @@ import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 
 interface UserRepository {
 
-    fun findAllActive(): List<User>
+    suspend fun findAllActive(): List<User>
 
-    fun findById(id: UserId): User?
+    suspend fun findById(id: UserId): User?
 
-    fun findByEmail(email: Email): User?
+    suspend fun findByEmail(email: Email): User?
 
-    fun search(query: String, request: PageRequest): Page<User>
+    suspend fun search(query: String, request: PageRequest): Page<User>
 
-    fun existsByLoginDigest(institution: InstitutionCode, loginDigest: ByteArray): Boolean
+    suspend fun existsByLoginDigest(institution: InstitutionCode, loginDigest: ByteArray): Boolean
 
-    fun save(user: User): User
+    suspend fun save(user: User): User
 }

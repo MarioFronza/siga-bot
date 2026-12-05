@@ -11,6 +11,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 // Commits for real, so it cleans up after itself instead of using RollbackEachTest.
@@ -38,6 +40,33 @@ class JooqTransactionRunnerTest : FunSpec({
         }
 
         users.findById(ana.id).shouldBeNull()
+    }
+
+    test("repositories join the transaction after the coroutine hops threads") {
+        val caio = student("caio")
+
+        shouldThrow<IllegalStateException> {
+            transaction.inTransaction {
+                users.save(caio)
+                withContext(Dispatchers.Default) { queue.enqueue(caio.id, Instant.parse("2026-11-20T12:00:00Z")) }
+                error("sync failed")
+            }
+        }
+
+        users.findById(caio.id).shouldBeNull()
+    }
+
+    test("a nested transaction joins the outer one") {
+        val davi = student("davi")
+
+        shouldThrow<IllegalStateException> {
+            transaction.inTransaction {
+                transaction.inTransaction { users.save(davi) }
+                error("sync failed")
+            }
+        }
+
+        users.findById(davi.id).shouldBeNull()
     }
 
     test("repositories called inside a transaction commit with it") {

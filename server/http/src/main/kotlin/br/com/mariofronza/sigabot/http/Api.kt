@@ -34,9 +34,6 @@ import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.URLBuilder
-import io.ktor.http.URLProtocol
-import io.ktor.http.set
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -47,8 +44,6 @@ import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.auth.principal
 import io.ktor.server.metrics.micrometer.MicrometerMetrics
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
-import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
 import io.ktor.server.plugins.ratelimit.rateLimit
@@ -106,7 +101,6 @@ private const val MAX_MESSAGE_LENGTH = 500
 class UserPrincipal(val user: User)
 
 fun Application.api(deps: ApiDependencies) {
-    install(XForwardedHeaders)
     install(ContentNegotiation) { json(ServerJson) }
     install(Resources)
     install(StatusPages) { problems() }
@@ -172,7 +166,7 @@ private fun Route.identity(deps: ApiDependencies) {
             }
             val (email, password, credential) = request
             val user = io { deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password)) }
-            call.response.header(HttpHeaders.Location, call.absolute("/api/v1/me"))
+            call.response.header(HttpHeaders.Location, "/api/v1/me")
             call.respond(HttpStatusCode.Created, user.toApi())
         }
         post<Api.Sessions> {
@@ -226,7 +220,7 @@ private fun Route.academic(deps: ApiDependencies) {
                 val student = call.user(Role.STUDENT)
                 val scope = scopeOf(call.receive<SyncRequest>())
                 io { deps.requestSync(student.id, scope) }
-                call.response.header(HttpHeaders.Location, call.absolute("/api/v1/me/sync"))
+                call.response.header(HttpHeaders.Location, "/api/v1/me/sync")
                 call.respond(HttpStatusCode.Accepted)
             }
             put<Api.Me.SigaCredential> {
@@ -294,15 +288,6 @@ private fun ApplicationCall.user(role: Role? = null): User {
     val user = checkNotNull(principal<UserPrincipal>()) { "Route is not behind authentication" }.user
     if (role != null && role !in user.roles) throw ProblemException(HttpStatusCode.Forbidden)
     return user
-}
-
-private fun ApplicationCall.absolute(path: String): String {
-    val origin = request.origin
-    return URLBuilder(
-        protocol = URLProtocol.createOrDefault(origin.scheme),
-        host = origin.serverHost,
-        port = origin.serverPort,
-    ).apply { set(path = path) }.buildString()
 }
 
 /** Use cases still block on JDBC and SIGA, so they run off the request threads. */

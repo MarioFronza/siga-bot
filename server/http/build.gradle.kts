@@ -14,7 +14,6 @@ dependencies {
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
     implementation(libs.ktor.server.rate.limit)
-    implementation(libs.ktor.server.forwarded.header)
     implementation(libs.ktor.server.metrics.micrometer)
     api(libs.micrometer.prometheus)
     implementation(libs.java.jwt)

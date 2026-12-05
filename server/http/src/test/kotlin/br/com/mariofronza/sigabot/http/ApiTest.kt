@@ -175,7 +175,7 @@ class ApiTest : FunSpec({
             val response = client.post("/api/v1/users") { json(signUp) }
 
             response.status shouldBe HttpStatusCode.Created
-            response.headers[HttpHeaders.Location] shouldBe "http://localhost/api/v1/me"
+            response.headers[HttpHeaders.Location] shouldBe "/api/v1/me"
             response.json().at("id").text() shouldBe externalId.toString()
             response.json().at("roles") shouldBe JsonArray(listOf(JsonPrimitive("STUDENT")))
         }
@@ -416,7 +416,7 @@ class ApiTest : FunSpec({
             val response = client.post("/api/v1/me/syncs") { bearer(user); json("""{"year":2026,"term":1}""") }
 
             response.status shouldBe HttpStatusCode.Accepted
-            response.headers[HttpHeaders.Location] shouldBe "http://localhost/api/v1/me/sync"
+            response.headers[HttpHeaders.Location] shouldBe "/api/v1/me/sync"
         }
 
         verify { requestSync(user.id, SyncScope.Period(AcademicPeriod(2026, 1))) }

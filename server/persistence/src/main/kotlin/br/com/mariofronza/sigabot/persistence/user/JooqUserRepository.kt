@@ -1,7 +1,11 @@
 package br.com.mariofronza.sigabot.persistence.user
 
 import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.entity.error.UserError
+import org.jooq.exception.DataAccessException
+import org.postgresql.util.PSQLException
 import br.com.mariofronza.sigabot.persistence.jdbc
 import org.jooq.impl.DSL.value
 import org.jooq.impl.DSL.field
@@ -56,8 +60,16 @@ class JooqUserRepository(
         )
     }
 
-    context(_: Raise<UserError>)
-    override suspend fun register(user: User): User = save(user)
+    context(conflict: Raise<UserError>)
+    override suspend fun register(user: User): User = try {
+        save(user)
+    } catch (e: DataAccessException) {
+        when (e.getCause(PSQLException::class.java)?.serverErrorMessage?.constraint) {
+            "users_email_key" -> conflict.raise(EmailAlreadyRegistered)
+            "academic_accounts_institution_id_login_digest_key" -> conflict.raise(AcademicAccountAlreadyRegistered)
+            else -> throw e
+        }
+    }
 
     override suspend fun save(user: User): User = dsl.inTransaction { jdbc {
         if (dsl.fetchExists(USERS, USERS.EXTERNAL_ID.eq(user.id.value))) update(user) else insert(user)

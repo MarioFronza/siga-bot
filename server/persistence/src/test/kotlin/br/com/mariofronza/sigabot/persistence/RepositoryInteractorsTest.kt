@@ -1,6 +1,9 @@
 package br.com.mariofronza.sigabot.persistence
 
+import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
 import br.com.mariofronza.sigabot.entity.enrollment.Grade
@@ -70,6 +73,20 @@ class RepositoryInteractorsTest : FunSpec() {
             val saved = newUser()
 
             users.findById(saved.id).shouldNotBeNull().id shouldBe saved.id
+        }
+
+        test("raises a conflict when another user registered the email") {
+            newUser(email = "ana@test.com")
+            val twin = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(udesc, "login", byteArrayOf(9), "password"))
+
+            recover({ users.register(twin) }) { it } shouldBe EmailAlreadyRegistered
+        }
+
+        test("raises a conflict when another user registered the SIGA login") {
+            newUser(digest = byteArrayOf(4), email = "ana@test.com")
+            val twin = User.registerStudent(Email.of("bia@test.com"), "hash", AcademicAccount(udesc, "login", byteArrayOf(4), "password"))
+
+            recover({ users.register(twin) }) { it } shouldBe AcademicAccountAlreadyRegistered
         }
 
         test("finds the seeded institution by its code") {

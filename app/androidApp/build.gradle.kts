@@ -8,6 +8,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+val appVersion = version.toString()
+val (major, minor, patch) = appVersion.split(".").map(String::toInt)
+val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE")
+
 android {
     namespace = "br.com.mariofronza.sigabot.app"
     compileSdk {
@@ -20,8 +24,20 @@ android {
         applicationId = "br.com.mariofronza.sigabot"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = appVersion
+    }
+
+    if (signingKeystore.isPresent) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(signingKeystore.get())
+                storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 }
 

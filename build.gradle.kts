@@ -10,6 +10,11 @@ plugins {
     alias(libs.plugins.compose.compiler) apply false
 }
 
+val releaseVersion = Regex(""""\."\s*:\s*"([^"]+)"""")
+    .find(file(".release-please-manifest.json").readText())
+    ?.groupValues?.get(1)
+    ?: error("No version for \".\" in .release-please-manifest.json")
+
 allprojects {
     group = "br.com.mariofronza"
 
@@ -17,6 +22,10 @@ allprojects {
         google()
         mavenCentral()
     }
+}
+
+project(":app").subprojects {
+    version = releaseVersion
 }
 
 val catalog = libs

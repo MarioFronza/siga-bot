@@ -19,29 +19,19 @@ import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
-import org.jooq.DSLContext
 import org.jooq.ExecuteContext
 import org.jooq.ExecuteListener
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration
-import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
-import org.springframework.boot.jooq.test.autoconfigure.JooqTest
-import org.springframework.context.annotation.Import
 
-@JooqTest
-@ImportAutoConfiguration(FlywayAutoConfiguration::class)
-@Import(JooqUserRepository::class, JooqEnrollmentRepository::class, JooqOutbox::class, JooqNotificationRepository::class, SpringTransactionRunner::class)
 class SyncCostTest : FunSpec() {
 
-    @Autowired lateinit var users: JooqUserRepository
-    @Autowired lateinit var enrollments: JooqEnrollmentRepository
-    @Autowired lateinit var outbox: JooqOutbox
-    @Autowired lateinit var notifications: JooqNotificationRepository
-    @Autowired lateinit var transaction: SpringTransactionRunner
-    @Autowired lateinit var dsl: DSLContext
+    private val users = JooqUserRepository(TestDatabase.dsl)
+    private val enrollments = JooqEnrollmentRepository(TestDatabase.dsl)
+    private val outbox = JooqOutbox(TestDatabase.dsl)
+    private val notifications = JooqNotificationRepository(TestDatabase.dsl)
+    private val transaction = JooqTransactionRunner(TestDatabase.dsl)
+    private val dsl = TestDatabase.dsl
 
     private val period = AcademicPeriod(2026, 1)
     private val siga = object : AcademicSystem {
@@ -68,7 +58,7 @@ class SyncCostTest : FunSpec() {
         dsl.fetchValue("select coalesce(sum(n_tup_upd + n_tup_ins + n_tup_del), 0) from pg_stat_xact_user_tables").toString().toLong()
 
     init {
-        extension(SpringExtension())
+        extension(RollbackEachTest)
 
         test("an unchanged sync writes nothing and costs a handful of statements") {
             val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)

@@ -8,14 +8,10 @@ import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.impl.DSL.field
 import org.jooq.impl.DSL.select
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 
 internal fun institutionKey(code: InstitutionCode): Field<Long?> =
     field(select(INSTITUTIONS.ID).from(INSTITUTIONS).where(INSTITUTIONS.CODE.eq(code.value)))
 
-@Component
-@Transactional
 class JooqInstitutionRepository(
     private val dsl: DSLContext,
 ) : InstitutionRepository {

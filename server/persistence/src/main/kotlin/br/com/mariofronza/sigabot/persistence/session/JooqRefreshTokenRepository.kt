@@ -8,15 +8,11 @@ import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.usecases.identity.port.RefreshTokenRepository
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.excluded
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
-@Component
-@Transactional
 class JooqRefreshTokenRepository(
     private val dsl: DSLContext,
 ) : RefreshTokenRepository {

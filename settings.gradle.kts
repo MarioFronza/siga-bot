@@ -3,11 +3,11 @@ plugins {
 }
 
 rootProject.name = "siga-bot"
-include("application")
-include("persistence")
-include("entity")
-include("extraction")
-include("usecases")
-include("http")
-include("integration")
-include("infrastructure")
+include(":server:application")
+include(":server:persistence")
+include(":server:entity")
+include(":server:extraction")
+include(":server:usecases")
+include(":server:http")
+include(":server:integration")
+include(":server:infrastructure")

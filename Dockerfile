@@ -3,7 +3,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends curl \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --uid 10001 app
-ADD application/build/distributions/application.tar /opt/
+ADD server/application/build/distributions/application.tar /opt/
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \

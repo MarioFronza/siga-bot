@@ -74,6 +74,8 @@ By default the apps call `http://10.0.2.2:8080` on the Android emulator, which i
 ./gradlew :app:androidApp:installDebug -PapiUrl=https://siga.example.com
 ```
 
+The server ships the web app. Building `server/application` compiles the production wasm bundle into its resources, and the server serves it at `/`, so the image is still one deployable and the app calls the API on its own origin. Any path outside `/api`, `/health` and `/metrics` answers with `index.html`, so a deep link opens the app on that screen. Unknown `/api` paths still answer a problem `404`.
+
 ## Release
 
 Every pull request runs the Gradle build and tests, builds the Docker image, scans it with Trivy (failing on fixable `HIGH` or `CRITICAL` vulnerabilities), and starts it against Postgres 18, failing unless the container reports `healthy`. It also checks that the title follows [Conventional Commits](https://www.conventionalcommits.org), because the squash commit title drives the release. All of these checks must pass before merging into `main`.

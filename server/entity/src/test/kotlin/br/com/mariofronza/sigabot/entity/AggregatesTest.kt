@@ -10,11 +10,10 @@ import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
 import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.NoAcademicAccountException
+import br.com.mariofronza.sigabot.entity.error.NoAcademicAccount
 import br.com.mariofronza.sigabot.entity.user.Role
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.entity.user.UserId
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -93,7 +92,7 @@ class AggregatesTest : FunSpec({
 
         user.roles shouldBe setOf(Role.STUDENT)
         user.isActive shouldBe true
-        user.accountAt(InstitutionCode.UDESC) shouldBe account
+        succeeding<NoAcademicAccount, AcademicAccount> { user.accountAt(InstitutionCode.UDESC) } shouldBe account
     }
 
     test("refuses to use an institution the user has no account at") {
@@ -103,7 +102,7 @@ class AggregatesTest : FunSpec({
             AcademicAccount(InstitutionCode.UDESC, "login", byteArrayOf(1), "password"),
         )
 
-        shouldThrow<NoAcademicAccountException> { user.accountAt(InstitutionCode("ufpr")) }
+        assertRaised<NoAcademicAccount> { user.accountAt(InstitutionCode("ufpr")) } shouldBe NoAcademicAccount(user.id, InstitutionCode("ufpr"))
     }
 
     test("keeps the full name SIGA reports and derives the first name") {

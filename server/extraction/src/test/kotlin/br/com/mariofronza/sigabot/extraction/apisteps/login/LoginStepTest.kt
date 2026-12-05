@@ -1,10 +1,10 @@
 package br.com.mariofronza.sigabot.extraction.apisteps.login
 
+import br.com.mariofronza.sigabot.extraction.SigaFailure
 import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.extraction.dto.SigaCredentialInput
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaCredentialRejectedException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -39,7 +39,7 @@ class LoginStepTest : FunSpec({
     test("reports a rejected credential when SIGA sends the login page back without a session") {
         answer(checkNotNull(javaClass.getResource("/siga/login-rejected.xml")).readText(), "JSESSIONID=abc; Path=/")
 
-        shouldThrow<SigaCredentialRejectedException> { login() }
+        shouldThrow<SigaFailure.CredentialRejected> { login() }
     }
 
     test("follows a login that opened a session") {

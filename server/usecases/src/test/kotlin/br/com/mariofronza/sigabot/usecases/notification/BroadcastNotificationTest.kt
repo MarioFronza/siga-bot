@@ -1,6 +1,14 @@
 package br.com.mariofronza.sigabot.usecases.notification
 
+import arrow.core.nonEmptyListOf
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.InvalidField
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
+import br.com.mariofronza.sigabot.entity.error.NotificationError
 import br.com.mariofronza.sigabot.entity.notification.NotificationKind
+import br.com.mariofronza.sigabot.usecases.assertRaised
+import br.com.mariofronza.sigabot.usecases.succeeding
+import io.kotest.matchers.shouldBe
 import br.com.mariofronza.sigabot.usecases.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.usecases.notification.port.PushSender
 import io.kotest.core.spec.style.FunSpec
@@ -13,11 +21,20 @@ class BroadcastNotificationTest : FunSpec({
         val notifications: NotificationRepository = mockk(relaxed = true)
         val pushSender: PushSender = mockk(relaxed = true)
 
-        BroadcastNotification(notifications, pushSender)("As notas saíram")
+        succeeding { BroadcastNotification(notifications, pushSender)("As notas saíram") }
 
         coVerifyOrder {
             notifications.saveForEveryActiveUser("As notas saíram", NotificationKind.ANNOUNCEMENT)
-            pushSender.sendToAll("As notas saíram")
+            context(any<Raise<NotificationError>>()) { pushSender.sendToAll("As notas saíram") }
         }
+    }
+
+    test("refuses a blank or too long announcement before storing anything") {
+        val notifications: NotificationRepository = mockk(relaxed = true)
+        val broadcast = BroadcastNotification(notifications, mockk(relaxed = true))
+
+        assertRaised { broadcast(" ") } shouldBe InvalidInput(nonEmptyListOf(InvalidField("message", "must not be blank")))
+        assertRaised { broadcast("x".repeat(501)) } shouldBe
+            InvalidInput(nonEmptyListOf(InvalidField("message", "size must be between 0 and 500")))
     }
 })

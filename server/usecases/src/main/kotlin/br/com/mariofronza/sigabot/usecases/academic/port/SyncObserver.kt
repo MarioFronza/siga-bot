@@ -6,5 +6,5 @@ interface SyncObserver {
 
     fun synced(duration: Duration)
 
-    fun failed(error: Throwable)
+    fun failed(reason: SyncFailureReason)
 }

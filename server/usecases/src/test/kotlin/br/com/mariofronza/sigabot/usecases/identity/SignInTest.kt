@@ -1,13 +1,14 @@
 package br.com.mariofronza.sigabot.usecases.identity
 
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.session.InvalidCredentialsException
+import br.com.mariofronza.sigabot.entity.error.InvalidCredentials
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.usecases.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.usecases.assertRaised
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
-import io.kotest.assertions.throwables.shouldThrow
+import br.com.mariofronza.sigabot.usecases.succeeding
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -28,18 +29,18 @@ class SignInTest : FunSpec({
     val signIn = SignIn(users, hasher, openSession)
 
     test("opens a session when the password matches") {
-        signIn("ana@test.com", "secret") shouldBe Session("access", "refresh", user.id)
+        succeeding { signIn("ana@test.com", "secret") } shouldBe Session("access", "refresh", user.id)
     }
 
     test("refuses a wrong password") {
-        shouldThrow<InvalidCredentialsException> { signIn("ana@test.com", "wrong") }
+        assertRaised { signIn("ana@test.com", "wrong") } shouldBe InvalidCredentials
     }
 
     test("refuses an unknown email") {
-        shouldThrow<InvalidCredentialsException> { signIn("nobody@test.com", "secret") }
+        assertRaised { signIn("nobody@test.com", "secret") } shouldBe InvalidCredentials
     }
 
     test("refuses an email that is not an email") {
-        shouldThrow<InvalidCredentialsException> { signIn("not-an-email", "secret") }
+        assertRaised { signIn("not-an-email", "secret") } shouldBe InvalidCredentials
     }
 })

@@ -8,6 +8,9 @@ import br.com.mariofronza.sigabot.api.RefreshRequest
 import br.com.mariofronza.sigabot.api.SigaCredential
 import br.com.mariofronza.sigabot.api.SignUpRequest
 import br.com.mariofronza.sigabot.api.SyncRequest
+import arrow.core.raise.context.withError
+import br.com.mariofronza.sigabot.entity.error.DomainError
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.entity.user.Role
@@ -96,7 +99,6 @@ private const val ACCESS = "access"
 private val SigaLogin = RateLimitName("siga-login")
 private const val DEFAULT_PAGE_SIZE = 20
 private const val MAX_PAGE_SIZE = 100
-private const val MAX_MESSAGE_LENGTH = 500
 
 class UserPrincipal(val user: User)
 
@@ -156,28 +158,26 @@ private fun Route.operations(deps: ApiDependencies) {
 private fun Route.identity(deps: ApiDependencies) {
     rateLimit(SigaLogin) {
         post<Api.Users> {
-            val request = call.receive<SignUpRequest>()
-            validate {
-                notBlank(request.email, "email")
-                check(request.email.isBlank() || EMAIL.matches(request.email), "email", "must be a well-formed email address")
-                notBlank(request.password, "password")
-                notBlank(request.sigaCredential.cpf, "sigaCredential.cpf")
-                notBlank(request.sigaCredential.password, "sigaCredential.password")
+            val (email, password, credential) = call.receive<SignUpRequest>()
+            answering {
+                val user = withError(::signUpFields) {
+                    deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password))
+                }
+                call.response.header(HttpHeaders.Location, "/api/v1/me")
+                call.respond(HttpStatusCode.Created, user.toApi())
             }
-            val (email, password, credential) = request
-            val user = deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password))
-            call.response.header(HttpHeaders.Location, "/api/v1/me")
-            call.respond(HttpStatusCode.Created, user.toApi())
         }
         post<Api.Sessions> {
             val (email, password) = call.receive<Credentials>()
-            val session = deps.signIn(email, password)
-            call.response.header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
-            call.respond(session.toApi())
+            answering {
+                val session = deps.signIn(email, password)
+                call.response.header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
+                call.respond(session.toApi())
+            }
         }
         post<Api.Sessions.Refresh> {
             val (refreshToken) = call.receive<RefreshRequest>()
-            call.respond(deps.refreshSession(refreshToken).toApi())
+            answering { call.respond(deps.refreshSession(refreshToken).toApi()) }
         }
     }
     post<Api.Sessions.Revoke> {
@@ -226,12 +226,10 @@ private fun Route.academic(deps: ApiDependencies) {
             put<Api.Me.SigaCredential> {
                 val student = call.user(Role.STUDENT)
                 val (cpf, password) = call.receive<SigaCredential>()
-                validate {
-                    notBlank(cpf, "cpf")
-                    notBlank(password, "password")
+                answering {
+                    deps.updateSigaCredential(student, UpdateSigaCredential.Command(cpf, password))
+                    call.respond(HttpStatusCode.NoContent)
                 }
-                deps.updateSigaCredential(student, UpdateSigaCredential.Command(cpf, password))
-                call.respond(HttpStatusCode.NoContent)
             }
         }
     }
@@ -246,26 +244,19 @@ private fun Route.notifications(deps: ApiDependencies) {
         }
         post<Api.Notifications> {
             call.user(Role.ADMIN)
-            val message = call.receiveMessage()
-            deps.broadcastNotification(message)
-            call.respond(HttpStatusCode.Accepted)
+            val (message) = call.receive<NotificationRequest>()
+            answering {
+                deps.broadcastNotification(message)
+                call.respond(HttpStatusCode.Accepted)
+            }
         }
         post<Api.Users.Notifications> { request ->
             call.user(Role.ADMIN)
             val recipient = runCatching { UserId(UUID.fromString(request.id)) }.getOrElse { throw badRequest("Invalid user id ${request.id}") }
-            val message = call.receiveMessage()
-            call.respond(HttpStatusCode.Created, deps.notifyStudent(recipient, message).toApi())
+            val (message) = call.receive<NotificationRequest>()
+            answering { call.respond(HttpStatusCode.Created, deps.notifyStudent(recipient, message).toApi()) }
         }
     }
-}
-
-private suspend fun ApplicationCall.receiveMessage(): String {
-    val (message) = receive<NotificationRequest>()
-    validate {
-        notBlank(message, "message")
-        check(message.length <= MAX_MESSAGE_LENGTH, "message", "size must be between 0 and $MAX_MESSAGE_LENGTH")
-    }
-    return message
 }
 
 private fun scopeOf(request: SyncRequest): SyncScope {
@@ -282,7 +273,10 @@ private fun pageOf(page: Int?, size: Int?) = PageRequest(
     size = size?.takeIf { it > 0 }?.coerceAtMost(MAX_PAGE_SIZE) ?: DEFAULT_PAGE_SIZE,
 )
 
-private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+$")
+private val SIGN_UP_FIELDS = mapOf("cpf" to "sigaCredential.cpf", "sigaPassword" to "sigaCredential.password")
+
+private fun signUpFields(error: DomainError): DomainError =
+    if (error is InvalidInput) InvalidInput(error.errors.map { it.copy(field = SIGN_UP_FIELDS[it.field] ?: it.field) }) else error
 
 private fun ApplicationCall.user(role: Role? = null): User {
     val user = checkNotNull(principal<UserPrincipal>()) { "Route is not behind authentication" }.user

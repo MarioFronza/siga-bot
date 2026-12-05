@@ -8,17 +8,14 @@ import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
 import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
 import org.jooq.Condition
+import br.com.mariofronza.sigabot.persistence.joiningTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.currentOffsetDateTime
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-@Component
-@Transactional
 class JooqOutbox(
     private val dsl: DSLContext,
 ) : Outbox {
@@ -30,7 +27,7 @@ class JooqOutbox(
             .execute()
     }
 
-    override fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage> {
+    override fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage> = dsl.joiningTransaction {
         val claimed = dsl.select(OUTBOX.ID, USERS.EXTERNAL_ID, OUTBOX.MESSAGE, OUTBOX.ATTEMPTS)
             .from(OUTBOX)
             .join(USERS).on(USERS.ID.eq(OUTBOX.USER_ID))
@@ -56,7 +53,7 @@ class JooqOutbox(
                 .where(OUTBOX.ID.`in`(claimed.map(OutboxMessage::id)))
                 .execute()
         }
-        return claimed
+        claimed
     }
 
     override fun delivered(id: Long) {

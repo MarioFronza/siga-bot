@@ -2,21 +2,17 @@ package br.com.mariofronza.sigabot.extraction.apisteps.semesterresults
 
 import br.com.mariofronza.sigabot.extraction.apisteps.Step
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
-import org.springframework.stereotype.Component
 
-@Component
 class SemesterResultsWithQueryStep : Step() {
 
     fun execute(
-        connection: RetrofitSigaConnector,
+        connection: SigaConnector,
         extractorContext: ExtractorContext,
         periodIdentified: String
     ): StepResponse {
-        val headers = mapOf(
-            "Cookie" to "${extractorContext.headerSessionId}; ECS=S; ${extractorContext.etts}"
-        )
+        val cookie = "${extractorContext.headerSessionId}; ECS=S; ${extractorContext.etts}"
 
         val body = mapOf(
             "lookupCorrentePlc" to "",
@@ -35,8 +31,7 @@ class SemesterResultsWithQueryStep : Step() {
             "nomeArquivoPdf" to ""
         )
 
-        return connection.semesterResultsWithPeriod(headers, body)
-            .execute()
+        return connection.post("siga/com/executaconsultapersonaliz.do", cookie, body)
             .getBody()
     }
 }

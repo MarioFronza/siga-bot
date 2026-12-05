@@ -2,9 +2,7 @@ package br.com.mariofronza.sigabot.extraction.parser.dashboard
 
 import br.com.mariofronza.sigabot.extraction.parser.requireElementById
 import org.jsoup.Jsoup
-import org.springframework.stereotype.Component
 
-@Component
 class DashboardParser {
 
     fun extractDashboardSemesterResultsUrl(responseContent: String): String = Jsoup.parse(responseContent)

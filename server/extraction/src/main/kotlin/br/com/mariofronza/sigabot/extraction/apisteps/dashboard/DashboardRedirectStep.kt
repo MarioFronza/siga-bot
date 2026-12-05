@@ -2,17 +2,13 @@ package br.com.mariofronza.sigabot.extraction.apisteps.dashboard
 
 import br.com.mariofronza.sigabot.extraction.apisteps.Step
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
-import org.springframework.stereotype.Component
 
-@Component
 class DashboardRedirectStep : Step() {
 
-    fun execute(connection: RetrofitSigaConnector, extractorContext: ExtractorContext): StepResponse {
-        val headers = mapOf(
-            "Cookie" to extractorContext.headerSessionId,
-        )
+    fun execute(connection: SigaConnector, extractorContext: ExtractorContext): StepResponse {
+        val cookie = extractorContext.headerSessionId
 
         val body = mapOf(
             "javax.faces.partial.ajax" to "true",
@@ -25,8 +21,7 @@ class DashboardRedirectStep : Step() {
             "csrfToken" to extractorContext.csrfToken,
         )
 
-        return connection.dashboardRedirect(headers, body)
-            .execute()
+        return connection.post("sigaSecurityG5/redirectApp.jsf", cookie, body)
             .updateEndpoint(extractorContext)
             .getBody()
     }

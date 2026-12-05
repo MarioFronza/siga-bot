@@ -1,10 +1,14 @@
+plugins {
+    alias(libs.plugins.kotlin.serialization)
+}
+
 dependencies {
     implementation(project(":server:usecases"))
     implementation(project(":server:entity"))
-    implementation(kotlin("reflect"))
-    implementation(libs.spring.context)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.jackson)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.java)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
 
-    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.ktor.client.mock)
 }

@@ -7,32 +7,32 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.testcontainers:testcontainers-postgresql:2.0.5")
-        classpath("org.flywaydb:flyway-database-postgresql:12.4.0")
-        classpath("org.postgresql:postgresql:42.7.15")
+        classpath(libs.codegen.testcontainers.postgresql)
+        classpath(libs.codegen.flyway.postgresql)
+        classpath(libs.postgresql)
     }
 }
 
 plugins {
-    id("org.jooq.jooq-codegen-gradle") version "3.21.10"
+    alias(libs.plugins.jooq.codegen)
 }
 
 dependencies {
-    implementation(project(":entity"))
-    implementation(project(":usecases"))
+    implementation(project(":server:entity"))
+    implementation(project(":server:usecases"))
     implementation(kotlin("reflect"))
-    implementation("org.springframework.boot:spring-boot-starter-jooq")
-    implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("org.flywaydb:flyway-database-postgresql")
+    implementation(libs.spring.boot.starter.jooq)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.flyway.postgresql)
 
-    runtimeOnly("org.postgresql:postgresql")
+    runtimeOnly(libs.postgresql)
 
-    jooqCodegen("org.postgresql:postgresql:42.7.15")
+    jooqCodegen(libs.postgresql)
 
-    testImplementation("org.springframework.boot:spring-boot-starter-jooq-test")
-    testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("org.testcontainers:testcontainers-postgresql")
-    testImplementation("io.kotest:kotest-extensions-spring:6.2.7")
+    testImplementation(libs.spring.boot.starter.jooq.test)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.kotest.spring)
 }
 
 val migrations = layout.projectDirectory.dir("src/main/resources/db/migration")

@@ -33,7 +33,7 @@ cp .env.example .env
 With Docker Compose, after building the distribution the image packages:
 
 ```bash
-./gradlew :application:distTar
+./gradlew :server:application:distTar
 docker compose up --build
 ```
 
@@ -44,8 +44,8 @@ Without the app container (needs Java 25 and a running Postgres):
 ```bash
 export $(grep -v '^#' .env | xargs)
 export DATASOURCE_URL=jdbc:postgresql://localhost:5432/sigabot
-./gradlew :application:installDist
-application/build/install/application/bin/application
+./gradlew :server:application:installDist
+server/application/build/install/application/bin/application
 ```
 
 Run the tests:
@@ -100,7 +100,7 @@ Prometheus metrics: `siga_sync_duration_seconds`, `siga_sync_failures_total{reas
 
 ## Database
 
-[Flyway](https://documentation.red-gate.com/flyway) creates and migrates the schema on startup from `persistence/src/main/resources/db/migration`, and the build generates the [jOOQ](https://www.jooq.org) classes from those same migrations. It applies them to a throwaway Postgres 18 container, so a query that no longer matches the schema fails to compile. Building `persistence` therefore needs Docker, the same as its tests. The generation is skipped while the migrations are unchanged.
+[Flyway](https://documentation.red-gate.com/flyway) creates and migrates the schema on startup from `server/persistence/src/main/resources/db/migration`, and the build generates the [jOOQ](https://www.jooq.org) classes from those same migrations. It applies them to a throwaway Postgres 18 container, so a query that no longer matches the schema fails to compile. Building `persistence` therefore needs Docker, the same as its tests. The generation is skipped while the migrations are unchanged.
 
 - Add a new `V<n>__<description>.sql` for every schema change. Never edit a migration that already ran, because Flyway checks their checksums.
 - `./gradlew test` runs the repository tests against a throwaway Postgres 18 through Testcontainers, so Docker must be running.

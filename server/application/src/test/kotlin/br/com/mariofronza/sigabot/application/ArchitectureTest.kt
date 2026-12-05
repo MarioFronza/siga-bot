@@ -10,7 +10,8 @@ class ArchitectureTest : FunSpec({
     val root = "br.com.mariofronza.sigabot"
     val adapters = listOf("persistence", "extraction", "http", "integration", "infrastructure")
 
-    fun module(name: String) = Konsist.scopeFromProduction(moduleName = name)
+    fun module(name: String) = Konsist.scopeFromProduction(moduleName = "server/$name")
+        .also { check(it.files.isNotEmpty()) { "Konsist found no files in server/$name" } }
 
     test("the domain depends on nothing but the language") {
         module("entity").imports.assertTrue { import ->

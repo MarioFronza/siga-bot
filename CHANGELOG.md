@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.4.0](https://github.com/MarioFronza/siga-bot/compare/v3.3.1...v3.4.0) (2026-12-05)
+
+
+### Features
+
+* **api:** add a multiplatform API contract module ([#131](https://github.com/MarioFronza/siga-bot/issues/131)) ([b56856c](https://github.com/MarioFronza/siga-bot/commit/b56856cc6509f04d3a7a99abc82e1127de336653))
+* **app:** list notifications ([#141](https://github.com/MarioFronza/siga-bot/issues/141)) ([bd1a64e](https://github.com/MarioFronza/siga-bot/commit/bd1a64e04ae6ddadcdc3dd6f7f2f9614391ee63a))
+* **app:** scaffold the compose multiplatform app ([#136](https://github.com/MarioFronza/siga-bot/issues/136)) ([eed7295](https://github.com/MarioFronza/siga-bot/commit/eed729544fafb4521d9976aa7c33498f1dc190b0))
+* **app:** send android pushes through onesignal ([#142](https://github.com/MarioFronza/siga-bot/issues/142)) ([19e7a23](https://github.com/MarioFronza/siga-bot/commit/19e7a232715aa4e57299a7f7141941fa055c7f6a))
+* **app:** show grades per term and trigger syncs ([#140](https://github.com/MarioFronza/siga-bot/issues/140)) ([c072721](https://github.com/MarioFronza/siga-bot/commit/c072721384e13c7e5a94b04663962ada3098c2b1)), closes [#120](https://github.com/MarioFronza/siga-bot/issues/120)
+* **app:** sign up, sign in and keep the session ([#137](https://github.com/MarioFronza/siga-bot/issues/137)) ([6652b28](https://github.com/MarioFronza/siga-bot/commit/6652b28adecc9f98ed865f58dcf2e47133e2758d)), closes [#119](https://github.com/MarioFronza/siga-bot/issues/119)
+* **app:** update the SIGA credential when SIGA rejects it ([#143](https://github.com/MarioFronza/siga-bot/issues/143)) ([60d5c97](https://github.com/MarioFronza/siga-bot/commit/60d5c9745d0fd9b817e38246065e45b18679223a)), closes [#122](https://github.com/MarioFronza/siga-bot/issues/122)
+* serve the web app from the server ([#138](https://github.com/MarioFronza/siga-bot/issues/138)) ([18923d0](https://github.com/MarioFronza/siga-bot/commit/18923d0354b2037e639521a42b3dd967386d8bc0))
+
 ## [3.3.1](https://github.com/MarioFronza/siga-bot/compare/v3.3.0...v3.3.1) (2026-12-05)
 
 

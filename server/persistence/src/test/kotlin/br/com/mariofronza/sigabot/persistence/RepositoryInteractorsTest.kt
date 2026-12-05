@@ -19,33 +19,18 @@ import br.com.mariofronza.sigabot.persistence.jooq.tables.references.INSTITUTION
 import br.com.mariofronza.sigabot.persistence.notification.JooqNotificationRepository
 import br.com.mariofronza.sigabot.persistence.user.JooqUserRepository
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import org.jooq.DSLContext
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration
-import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
-import org.springframework.boot.jooq.test.autoconfigure.JooqTest
-import org.springframework.context.annotation.Import
 import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 
-@JooqTest
-@ImportAutoConfiguration(FlywayAutoConfiguration::class)
-@Import(
-    JooqUserRepository::class,
-    JooqInstitutionRepository::class,
-    JooqNotificationRepository::class,
-    JooqEnrollmentRepository::class,
-)
 class RepositoryInteractorsTest : FunSpec() {
 
-    @Autowired lateinit var users: JooqUserRepository
-    @Autowired lateinit var institutions: JooqInstitutionRepository
-    @Autowired lateinit var notifications: JooqNotificationRepository
-    @Autowired lateinit var enrollments: JooqEnrollmentRepository
-    @Autowired lateinit var dsl: DSLContext
+    private val users = JooqUserRepository(TestDatabase.dsl)
+    private val institutions = JooqInstitutionRepository(TestDatabase.dsl)
+    private val notifications = JooqNotificationRepository(TestDatabase.dsl)
+    private val enrollments = JooqEnrollmentRepository(TestDatabase.dsl)
+    private val dsl = TestDatabase.dsl
 
     private val udesc = InstitutionCode.UDESC
     private val ufpr = InstitutionCode("ufpr")
@@ -79,7 +64,7 @@ class RepositoryInteractorsTest : FunSpec() {
     }
 
     init {
-        extension(SpringExtension())
+        extension(RollbackEachTest)
 
         test("keeps the id the domain gave the user") {
             val saved = newUser()

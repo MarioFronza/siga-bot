@@ -14,25 +14,16 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncStatus
 import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration
-import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
-import org.springframework.boot.jooq.test.autoconfigure.JooqTest
-import org.springframework.context.annotation.Import
 import java.time.Duration
 import java.time.Instant
 
-@JooqTest
-@ImportAutoConfiguration(FlywayAutoConfiguration::class)
-@Import(JooqUserRepository::class, JooqSyncQueue::class, JooqOutbox::class)
 class QueueAndOutboxTest : FunSpec() {
 
-    @Autowired lateinit var users: JooqUserRepository
-    @Autowired lateinit var queue: JooqSyncQueue
-    @Autowired lateinit var outbox: JooqOutbox
+    private val users = JooqUserRepository(TestDatabase.dsl)
+    private val queue = JooqSyncQueue(TestDatabase.dsl)
+    private val outbox = JooqOutbox(TestDatabase.dsl)
 
     private val now = Instant.parse("2026-11-20T12:00:00Z")
     private val lease = Duration.ofMinutes(10)
@@ -43,7 +34,7 @@ class QueueAndOutboxTest : FunSpec() {
     )
 
     init {
-        extension(SpringExtension())
+        extension(RollbackEachTest)
 
         test("claims a due job once while its lease lasts") {
             val ana = student("ana")

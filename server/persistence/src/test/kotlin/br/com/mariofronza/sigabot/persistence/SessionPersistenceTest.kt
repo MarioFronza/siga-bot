@@ -9,25 +9,16 @@ import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.persistence.session.JooqRefreshTokenRepository
 import br.com.mariofronza.sigabot.persistence.user.JooqUserRepository
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration
-import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
-import org.springframework.boot.jooq.test.autoconfigure.JooqTest
-import org.springframework.context.annotation.Import
 import java.time.Duration
 import java.time.Instant
 
-@JooqTest
-@ImportAutoConfiguration(FlywayAutoConfiguration::class)
-@Import(JooqUserRepository::class, JooqRefreshTokenRepository::class)
 class SessionPersistenceTest : FunSpec() {
 
-    @Autowired lateinit var users: JooqUserRepository
-    @Autowired lateinit var tokens: JooqRefreshTokenRepository
+    private val users = JooqUserRepository(TestDatabase.dsl)
+    private val tokens = JooqRefreshTokenRepository(TestDatabase.dsl)
 
     private val now = Instant.parse("2026-11-20T12:00:00Z")
 
@@ -36,7 +27,7 @@ class SessionPersistenceTest : FunSpec() {
     )
 
     init {
-        extension(SpringExtension())
+        extension(RollbackEachTest)
 
         test("finds a refresh token by its hash") {
             val (token, raw) = RefreshToken.issue(student().id, null, now, Duration.ofDays(30))

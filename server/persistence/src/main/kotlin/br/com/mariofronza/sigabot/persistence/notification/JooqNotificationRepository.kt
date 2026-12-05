@@ -13,11 +13,7 @@ import br.com.mariofronza.sigabot.usecases.notification.port.NotificationReposit
 import org.jooq.DSLContext
 import br.com.mariofronza.sigabot.usecases.shared.Page
 import br.com.mariofronza.sigabot.usecases.shared.PageRequest
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 
-@Component
-@Transactional
 class JooqNotificationRepository(
     private val dsl: DSLContext,
 ) : NotificationRepository {

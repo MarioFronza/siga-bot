@@ -20,20 +20,17 @@ import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import br.com.mariofronza.sigabot.usecases.shared.Page
 import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 import org.jooq.Condition
+import br.com.mariofronza.sigabot.persistence.joiningTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.currentOffsetDateTime
 import org.jooq.impl.DSL.excluded
 import org.jooq.impl.DSL.row
 import org.jooq.impl.DSL.multiset
 import org.jooq.impl.DSL.select
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 
 internal fun userKey(id: UserId): Field<Long?> =
     field(select(USERS.ID).from(USERS).where(USERS.EXTERNAL_ID.eq(id.value)))
 
-@Component
-@Transactional
 class JooqUserRepository(
     private val dsl: DSLContext,
 ) : UserRepository {
@@ -55,9 +52,9 @@ class JooqUserRepository(
             ACADEMIC_ACCOUNTS.INSTITUTION_ID.eq(institutionKey(institution)).and(ACADEMIC_ACCOUNTS.LOGIN_DIGEST.eq(loginDigest)),
         )
 
-    override fun save(user: User): User {
+    override fun save(user: User): User = dsl.joiningTransaction {
         if (dsl.fetchExists(USERS, USERS.EXTERNAL_ID.eq(user.id.value))) update(user) else insert(user)
-        return user
+        user
     }
 
     private fun fetch(condition: Condition, page: PageRequest? = null): List<User> =

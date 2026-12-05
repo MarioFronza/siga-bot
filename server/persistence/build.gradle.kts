@@ -23,6 +23,7 @@ dependencies {
     implementation(kotlin("reflect"))
     api(libs.jooq)
     api(libs.hikari)
+    implementation(platform(libs.jackson.bom))
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
 

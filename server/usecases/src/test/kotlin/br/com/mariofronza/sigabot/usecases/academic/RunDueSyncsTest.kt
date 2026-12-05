@@ -55,7 +55,6 @@ class RunDueSyncsTest : FunSpec({
     fun runDueSyncs(concurrency: Int = 8) =
         RunDueSyncs(queue, users, syncStudentGrades, observer, clock, RunDueSyncs.Settings(concurrency = concurrency))
 
-    // Workers run on Dispatchers.Default but stay children of this scope, so coroutineScope waits for every sync.
     fun CoroutineScope.workers() = CoroutineScope(coroutineContext + Dispatchers.Default)
 
     suspend fun RunDueSyncs.runAndWait(scope: SyncScope): Int = coroutineScope { this@runAndWait(scope, workers()) }

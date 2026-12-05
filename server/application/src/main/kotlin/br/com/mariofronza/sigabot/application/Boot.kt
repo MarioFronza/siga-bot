@@ -60,11 +60,6 @@ fun main() = SuspendApp {
     resourceScope { start(settings) }
 }
 
-/**
- * Wires the server by hand. Resources close in reverse order on shutdown: the HTTP server stops first,
- * then the workers and any running sync are cancelled, then the connection pool closes. A cancelled sync
- * keeps its lease, so it runs again once the lease ends.
- */
 private suspend fun ResourceScope.start(settings: Settings) {
     val clock = Clock.systemUTC()
     val dataSource = autoCloseable { dataSource(settings.datasourceUrl, settings.datasourceUsername, settings.datasourcePassword) }
@@ -119,7 +114,6 @@ private suspend fun ResourceScope.start(settings: Settings) {
         )
     }
 
-    // Bound after the server installs its metrics, which adds meter filters that must come first.
     val backlog = BacklogMetrics(queue, outbox, clock).also { it.bindTo(metrics) }
 
     val scope = settings.sigaPeriod?.let(SyncScope::Period) ?: SyncScope.Latest

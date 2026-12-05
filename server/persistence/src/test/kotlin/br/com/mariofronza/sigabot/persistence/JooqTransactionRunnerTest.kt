@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
-// Commits for real, so it cleans up after itself instead of using RollbackEachTest.
 class JooqTransactionRunnerTest : FunSpec({
 
     val dsl = TestDatabase.dsl

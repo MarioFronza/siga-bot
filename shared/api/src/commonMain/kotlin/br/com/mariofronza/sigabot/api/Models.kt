@@ -96,7 +96,6 @@ data class Page<T>(val content: List<T>, val page: Metadata) {
     data class Metadata(val size: Int, val number: Int, val totalElements: Long, val totalPages: Int)
 }
 
-/** An RFC 9457 problem body, as the API answers every error. */
 @Serializable
 data class Problem(
     val type: String? = null,

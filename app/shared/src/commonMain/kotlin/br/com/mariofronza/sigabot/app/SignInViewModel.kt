@@ -19,7 +19,7 @@ data class SignInState(
     val signedIn: Boolean = false,
 )
 
-class SignInViewModel(private val client: SigaBotClient) : ViewModel() {
+class SignInViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
     private val state = MutableStateFlow(SignInState())
     val uiState: StateFlow<SignInState> = state.asStateFlow()
 
@@ -30,7 +30,8 @@ class SignInViewModel(private val client: SigaBotClient) : ViewModel() {
     fun submit(): Job = viewModelScope.launch {
         val form = state.value
         state.update { it.copy(submitting = true, feedback = Feedback()) }
-        val feedback = attempt { client.signIn(Credentials(form.email.trim(), form.password)) }
+        val feedback = attempt { push.login(client.signIn(Credentials(form.email.trim(), form.password)).userId) }
+        if (feedback == null) push.requestPermission()
         state.update { it.copy(submitting = false, feedback = feedback ?: Feedback(), signedIn = feedback == null) }
     }
 }

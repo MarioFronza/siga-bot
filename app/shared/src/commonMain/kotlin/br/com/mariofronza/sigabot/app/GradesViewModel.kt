@@ -36,6 +36,7 @@ data class GradesState(
 class GradesViewModel(
     private val client: SigaBotClient,
     private val pollInterval: Duration = 2.seconds,
+    private val push: Push = NoPush,
 ) : ViewModel() {
     private val state = MutableStateFlow(GradesState())
     val uiState: StateFlow<GradesState> = state.asStateFlow()
@@ -105,6 +106,7 @@ class GradesViewModel(
 
     fun signOut(): Job = viewModelScope.launch {
         attempt { client.signOut() }
+        push.logout()
         state.update { it.copy(signedOut = true) }
     }
 

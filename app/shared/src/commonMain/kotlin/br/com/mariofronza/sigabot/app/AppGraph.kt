@@ -10,6 +10,7 @@ class AppGraph(
     val tokens: TokenStore,
     val serverUrl: String = apiUrl(),
     engine: HttpClientEngine = httpEngine(),
+    val push: Push = NoPush,
 ) {
     val client = SigaBotClient(serverUrl, tokens, engine)
 }

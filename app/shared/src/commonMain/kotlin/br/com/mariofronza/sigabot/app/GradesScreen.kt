@@ -33,7 +33,7 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit) {
+fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit, onNotifications: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
@@ -41,7 +41,10 @@ fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Notas") },
-                actions = { TextButton(onClick = { viewModel.signOut() }) { Text("Sair") } },
+                actions = {
+                    NotificationsButton(onNotifications)
+                    TextButton(onClick = { viewModel.signOut() }) { Text("Sair") }
+                },
             )
         },
     ) { padding ->

@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.http
 
-import br.com.mariofronza.sigabot.http.security.JWTUtil
+import br.com.mariofronza.sigabot.http.security.clientAddress
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -55,6 +55,22 @@ class RateLimitTest : FunSpec({
             login("1.1.1.1")
             login("2.2.2.2").status shouldNotBe HttpStatusCode.TooManyRequests
         }
+    }
+
+    test("ignores X-Forwarded-For from a public peer, so a spoofed header cannot dodge the limit") {
+        clientAddress(peer = "203.0.113.7", forwardedFor = "1.1.1.1") shouldBe "203.0.113.7"
+        clientAddress(peer = "203.0.113.7", forwardedFor = "2.2.2.2") shouldBe "203.0.113.7"
+        clientAddress(peer = "2001:db8::1", forwardedFor = "1.1.1.1") shouldBe "2001:db8::1"
+    }
+
+    test("honours the first X-Forwarded-For hop from a loopback, private or link-local peer") {
+        listOf("127.0.0.1", "::1", "10.0.0.5", "172.16.3.4", "172.31.255.1", "192.168.1.10", "fd12::1", "fe80::1", "169.254.1.1", "localhost")
+            .forEach { peer -> clientAddress(peer, forwardedFor = "1.1.1.1, 10.0.0.2") shouldBe "1.1.1.1" }
+    }
+
+    test("keys on the peer when a private peer sends no X-Forwarded-For") {
+        clientAddress(peer = "10.0.0.5", forwardedFor = null) shouldBe "10.0.0.5"
+        clientAddress(peer = "172.32.0.1", forwardedFor = "1.1.1.1") shouldBe "172.32.0.1"
     }
 
     test("limits the routes that lead to a SIGA login") {

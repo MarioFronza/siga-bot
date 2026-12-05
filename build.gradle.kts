@@ -1,13 +1,15 @@
 plugins {
-    kotlin("jvm") version "2.4.21" apply false
-    kotlin("plugin.spring") version "2.4.21" apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.spring) apply false
 }
 
 allprojects {
     group = "br.com.mariofronza"
 }
 
-subprojects {
+val catalog = libs
+
+project(":server").subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
     apply(plugin = "org.jetbrains.kotlin.plugin.spring")
 
@@ -26,12 +28,12 @@ subprojects {
     }
 
     dependencies {
-        "implementation"(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
+        "implementation"(platform(catalog.spring.boot.bom))
 
-        "testImplementation"(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
-        "testImplementation"("io.kotest:kotest-runner-junit5:6.2.7")
-        "testImplementation"("io.mockk:mockk:1.14.12")
-        "testImplementation"("org.springframework:spring-test")
-        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+        "testImplementation"(platform(catalog.spring.boot.bom))
+        "testImplementation"(catalog.kotest.runner)
+        "testImplementation"(catalog.mockk)
+        "testImplementation"(catalog.spring.test)
+        "testRuntimeOnly"(catalog.junit.platform.launcher)
     }
 }

@@ -4,7 +4,6 @@ import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.integration.data.remove.onesignal.OneSignalService
 
-/** Everything the server reads from its environment, with the same variable names the Spring app used. */
 data class Settings(
     val datasourceUrl: String,
     val datasourceUsername: String,

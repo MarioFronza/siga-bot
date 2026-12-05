@@ -43,7 +43,6 @@ class AesSecretCipher(
         return String(cipher(Cipher.DECRYPT_MODE, iv).doFinal(bytes, IV_LENGTH, bytes.size - IV_LENGTH), Charsets.UTF_8)
     }
 
-    // Values written before v2 used AES-CBC with the key prefix as a fixed IV. Read-only support.
     private fun decryptLegacy(str: String): String {
         val iv = IvParameterSpec(key.encoded.copyOfRange(0, 16))
         val cipher = Cipher.getInstance(LEGACY_TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, key, iv) }

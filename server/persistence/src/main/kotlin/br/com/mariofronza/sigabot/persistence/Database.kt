@@ -28,11 +28,9 @@ fun migrate(dataSource: DataSource) {
     Flyway.configure().dataSource(dataSource).load().migrate()
 }
 
-/** Statements run on the connection of the transaction [jdbc] bound to the thread, or on a pooled one. */
 fun dslContext(dataSource: DataSource): DSLContext =
     DSL.using(DefaultConfiguration().set(SQLDialect.POSTGRES).set(TransactionAwareConnections(dataSource)))
 
-/** The connection of the transaction open in this coroutine, so every repository call inside it joins it. */
 private class OpenTransaction(val connection: Connection) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<OpenTransaction>
 }
@@ -47,10 +45,6 @@ private class TransactionAwareConnections(private val dataSource: DataSource) : 
     }
 }
 
-/**
- * Runs blocking jOOQ work on the IO dispatcher. Inside [inTransaction], the transaction's connection is bound to
- * the thread only while [block] runs, because a coroutine may resume on another thread after each suspension.
- */
 internal suspend fun <T> jdbc(block: () -> T): T {
     val transaction = currentCoroutineContext()[OpenTransaction]
     return withContext(Dispatchers.IO) {
@@ -67,10 +61,6 @@ internal suspend fun <T> jdbc(block: () -> T): T {
     }
 }
 
-/**
- * Runs [block] in a transaction, or in the one already open in this coroutine, like Spring's REQUIRED propagation.
- * The connection travels in the coroutine context, so the transaction survives thread hops.
- */
 internal suspend fun <T> DSLContext.inTransaction(block: suspend () -> T): T {
     if (currentCoroutineContext()[OpenTransaction] != null) return block()
     val connections = configuration().connectionProvider()

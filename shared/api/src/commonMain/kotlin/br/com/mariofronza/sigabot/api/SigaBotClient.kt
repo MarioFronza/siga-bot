@@ -26,29 +26,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
-/** The JSON settings the API speaks: unknown fields are ignored and absent optional fields read as null. */
 val ApiJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
 }
 
-/** Where the client keeps the signed-in session. Each app stores it its own way. */
 interface TokenStore {
     suspend fun load(): Session?
     suspend fun save(session: Session)
     suspend fun clear()
 }
 
-/** A request the API refused. [problem] is the RFC 9457 body when there is one. */
 class ApiException(val status: Int, val problem: Problem?, val retryAfter: Duration? = null) :
     Exception(problem?.detail ?: "The API answered $status")
 
-/**
- * The siga-bot API. [baseUrl] is the server origin, such as `https://siga.example.com`.
- *
- * Authenticated calls send the stored access token. On a `401` the client refreshes the session once and
- * retries. If the refresh fails, the stored session is cleared and the call throws [ApiException] with `401`.
- */
 class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: HttpClientEngine) {
 
     private val http = HttpClient(engine) {
@@ -67,7 +58,6 @@ class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: Htt
     suspend fun signIn(credentials: Credentials): Session =
         http.post(Api.Sessions()) { setBody(credentials) }.decode<Session>().also { tokens.save(it) }
 
-    /** Revokes the session on the server and forgets it locally, even when the server cannot be reached. */
     suspend fun signOut() {
         val session = tokens.load() ?: return
         try {
@@ -112,10 +102,6 @@ class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: Htt
         return send { bearerAuth(refreshed.accessToken) }
     }
 
-    /**
-     * Refresh tokens rotate, and reusing a spent one revokes the whole session. Concurrent calls therefore
-     * refresh one at a time, and a call whose session another call already refreshed takes the new one.
-     */
     private suspend fun refresh(stale: Session): Session? = refreshing.withLock {
         val current = tokens.load() ?: return null
         if (current.accessToken != stale.accessToken) return current

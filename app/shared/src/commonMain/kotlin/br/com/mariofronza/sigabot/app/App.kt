@@ -41,7 +41,7 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
             )
         }
         composable<Home> {
-            HomeScreen(viewModel { HomeViewModel(graph.client, graph.serverUrl) }, onSignedOut = { enter(SignIn) })
+            GradesScreen(viewModel { GradesViewModel(graph.client) }, onSignedOut = { enter(SignIn) })
         }
     }
 }

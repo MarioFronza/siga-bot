@@ -1,0 +1,121 @@
+package br.com.mariofronza.sigabot.app
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.mariofronza.sigabot.api.ApiException
+import br.com.mariofronza.sigabot.api.Enrollment
+import br.com.mariofronza.sigabot.api.SigaBotClient
+import br.com.mariofronza.sigabot.api.SyncFailureReason
+import br.com.mariofronza.sigabot.api.SyncRequest
+import br.com.mariofronza.sigabot.api.SyncStatus
+import br.com.mariofronza.sigabot.api.Term
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+data class GradesState(
+    val terms: List<Term> = emptyList(),
+    val selected: Term? = null,
+    val enrollments: List<Enrollment> = emptyList(),
+    val lastSyncedAt: Instant? = null,
+    val failure: SyncFailureReason? = null,
+    val loading: Boolean = false,
+    val refreshing: Boolean = false,
+    val message: String? = null,
+    val signedOut: Boolean = false,
+)
+
+class GradesViewModel(
+    private val client: SigaBotClient,
+    private val pollInterval: Duration = 2.seconds,
+) : ViewModel() {
+    private val state = MutableStateFlow(GradesState())
+    val uiState: StateFlow<GradesState> = state.asStateFlow()
+
+    fun load(): Job = viewModelScope.launch {
+        state.update { it.copy(loading = true) }
+        guarded { reload(state.value.selected) }
+        state.update { it.copy(loading = false) }
+    }
+
+    fun select(term: Term): Job = viewModelScope.launch {
+        state.update { it.copy(selected = term) }
+        guarded {
+            val enrollments = client.enrollments(term)
+            state.update { it.copy(enrollments = enrollments) }
+        }
+    }
+
+    fun refresh(): Job = viewModelScope.launch {
+        state.update { it.copy(refreshing = true, message = null) }
+        guarded {
+            client.requestSync(state.value.selected?.let(SyncRequest::of) ?: SyncRequest.everything())
+            reload(state.value.selected, awaitSync())
+        }
+        state.update { it.copy(refreshing = false) }
+    }
+
+    private suspend fun awaitSync(): SyncStatus {
+        var status = client.syncStatus()
+        repeat(MAX_POLLS - 1) {
+            if (!status.pending && !status.running) return status
+            delay(pollInterval)
+            status = client.syncStatus()
+        }
+        return status
+    }
+
+    private suspend fun reload(selected: Term?, synced: SyncStatus? = null) {
+        val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
+        val term = selected?.takeIf { it in terms } ?: terms.firstOrNull()
+        val enrollments = term?.let { client.enrollments(it) }.orEmpty()
+        val status = synced ?: client.syncStatus()
+        state.update {
+            it.copy(
+                terms = terms,
+                selected = term,
+                enrollments = enrollments,
+                lastSyncedAt = status.lastSyncedAt,
+                failure = status.lastErrorReason,
+                message = status.lastErrorReason?.let(::explain),
+            )
+        }
+    }
+
+    private suspend fun guarded(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: ApiException) {
+            if (failure.status == 401) state.update { it.copy(signedOut = true) }
+            else state.update { it.copy(message = feedbackOf(failure).message) }
+        } catch (_: Exception) {
+            state.update { it.copy(message = CONNECTION_FAILED) }
+        }
+    }
+
+    fun signOut(): Job = viewModelScope.launch {
+        attempt { client.signOut() }
+        state.update { it.copy(signedOut = true) }
+    }
+
+    companion object {
+        const val MAX_POLLS = 30
+    }
+}
+
+fun explain(reason: SyncFailureReason): String = when (reason) {
+    SyncFailureReason.INVALID_CREDENTIAL -> "O Siga recusou sua senha. Atualize sua credencial do Siga para voltar a sincronizar"
+    SyncFailureReason.SIGA_UNAVAILABLE -> "O Siga está fora do ar. Vamos tentar de novo em breve"
+    SyncFailureReason.SIGA_CHANGED -> "O Siga mudou e não conseguimos ler suas notas"
+    SyncFailureReason.UNKNOWN -> "Não foi possível sincronizar suas notas"
+}

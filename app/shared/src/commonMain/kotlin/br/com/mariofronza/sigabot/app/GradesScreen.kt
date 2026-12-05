@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +35,12 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit, onNotifications: () -> Unit) {
+fun GradesScreen(
+    viewModel: GradesViewModel,
+    onSignedOut: () -> Unit,
+    onNotifications: () -> Unit,
+    onSigaCredential: () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
@@ -43,6 +50,7 @@ fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit, onNotifica
                 title = { Text("Notas") },
                 actions = {
                     NotificationsButton(onNotifications)
+                    TextButton(onClick = onSigaCredential) { Text("Credencial Siga") }
                     TextButton(onClick = { viewModel.signOut() }) { Text("Sair") }
                 },
             )
@@ -58,6 +66,7 @@ fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit, onNotifica
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (state.credentialRejected) item { CredentialBanner(onSigaCredential) }
                 item { SyncLine(state.lastSyncedAt, state.message) }
                 if (state.terms.isNotEmpty()) item { TermPicker(state.terms, state.selected, viewModel::select) }
                 if (state.enrollments.isEmpty() && !state.loading) {
@@ -65,6 +74,22 @@ fun GradesScreen(viewModel: GradesViewModel, onSignedOut: () -> Unit, onNotifica
                 }
                 items(state.enrollments) { EnrollmentCard(it) }
             }
+        }
+    }
+}
+
+@Composable
+private fun CredentialBanner(onUpdate: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "O Siga recusou sua senha e paramos de sincronizar suas notas.",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Button(onClick = onUpdate) { Text("Atualizar credencial") }
         }
     }
 }

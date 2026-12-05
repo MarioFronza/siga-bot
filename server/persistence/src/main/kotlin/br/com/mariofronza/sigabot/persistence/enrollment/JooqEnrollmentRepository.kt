@@ -23,18 +23,15 @@ import br.com.mariofronza.sigabot.persistence.notNull
 import br.com.mariofronza.sigabot.persistence.user.userKey
 import br.com.mariofronza.sigabot.usecases.academic.port.EnrollmentRepository
 import org.jooq.Condition
+import br.com.mariofronza.sigabot.persistence.joiningTransaction
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL.and
 import org.jooq.impl.DSL.currentOffsetDateTime
 import org.jooq.impl.DSL.excluded
-import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 
-@Component
-@Transactional
 class JooqEnrollmentRepository(
     private val dsl: DSLContext,
 ) : EnrollmentRepository {
@@ -78,7 +75,7 @@ class JooqEnrollmentRepository(
             .orderBy(ACADEMIC_TERMS.YEAR.desc(), ACADEMIC_TERMS.TERM.desc())
             .fetch { AcademicPeriod(it.notNull(ACADEMIC_TERMS.YEAR), it.notNull(ACADEMIC_TERMS.TERM)) }
 
-    override fun save(enrollment: Enrollment) {
+    override fun save(enrollment: Enrollment): Unit = dsl.joiningTransaction {
         val offeringId = saveOffering(enrollment.offering)
         dsl.insertInto(ENROLLMENTS)
             .set(ENROLLMENTS.USER_ID, userKey(enrollment.studentId))
@@ -103,6 +100,7 @@ class JooqEnrollmentRepository(
                 )
             )
             .execute()
+        Unit
     }
 
     private fun saveOffering(offering: SubjectOffering): Long {

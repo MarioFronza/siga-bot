@@ -21,18 +21,16 @@ dependencies {
     implementation(project(":server:entity"))
     implementation(project(":server:usecases"))
     implementation(kotlin("reflect"))
-    implementation(libs.spring.boot.starter.jooq)
-    implementation(libs.spring.boot.starter.flyway)
+    api(libs.jooq)
+    api(libs.hikari)
+    implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
 
     runtimeOnly(libs.postgresql)
 
     jooqCodegen(libs.postgresql)
 
-    testImplementation(libs.spring.boot.starter.jooq.test)
-    testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
-    testImplementation(libs.kotest.spring)
 }
 
 val migrations = layout.projectDirectory.dir("src/main/resources/db/migration")

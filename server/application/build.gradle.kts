@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":server:infrastructure"))
     implementation(kotlin("reflect"))
     implementation(libs.spring.boot.starter)
+    implementation(libs.spring.boot.starter.jdbc)
     runtimeOnly(libs.spring.boot.starter.actuator)
     runtimeOnly(libs.micrometer.prometheus)
 

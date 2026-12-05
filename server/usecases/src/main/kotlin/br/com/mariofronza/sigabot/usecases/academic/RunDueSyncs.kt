@@ -6,7 +6,8 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncObserver
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
-import kotlinx.coroutines.CancellationException
+import arrow.core.raise.recover
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -59,21 +60,30 @@ class RunDueSyncs(
 
     private suspend fun run(job: SyncJob, scope: SyncScope) {
         val started = clock.instant()
-        try {
-            val student = checkNotNull(users.findById(job.userId)) { "User ${job.userId} is gone" }
-            syncStudentGrades(student, job.requested ?: scope)
-            observer.synced(Duration.between(started, clock.instant()))
-            val finished = clock.instant()
-            queue.completed(job.userId, finished, finished.plus(settings.interval), job.requested)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.warn("Sync failed for user {} (attempt {})", job.userId, job.attempts + 1, e)
-            observer.failed(e)
-            when (val reason = SyncFailureReason.of(e)) {
-                SyncFailureReason.INVALID_CREDENTIAL -> queue.credentialRejected(job.userId)
-                else -> queue.failed(job.userId, reason, clock.instant().plus(retryDelay(job.attempts + 1)))
-            }
+        recover(
+            {
+                val student = checkNotNull(users.findById(job.userId)) { "User ${job.userId} is gone" }
+                syncStudentGrades(student, job.requested ?: scope)
+                observer.synced(Duration.between(started, clock.instant()))
+                val finished = clock.instant()
+                queue.completed(job.userId, finished, finished.plus(settings.interval), job.requested)
+            },
+            { error: AcademicSystemError ->
+                logger.warn("Sync failed for user {} (attempt {}): {}", job.userId, job.attempts + 1, error)
+                failed(job, SyncFailureReason.of(error))
+            },
+            { e: Throwable ->
+                logger.warn("Sync failed for user {} (attempt {})", job.userId, job.attempts + 1, e)
+                failed(job, SyncFailureReason.UNKNOWN)
+            },
+        )
+    }
+
+    private suspend fun failed(job: SyncJob, reason: SyncFailureReason) {
+        observer.failed(reason)
+        when (reason) {
+            SyncFailureReason.INVALID_CREDENTIAL -> queue.credentialRejected(job.userId)
+            else -> queue.failed(job.userId, reason, clock.instant().plus(retryDelay(job.attempts + 1)))
         }
     }
 

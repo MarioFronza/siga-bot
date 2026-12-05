@@ -1,7 +1,6 @@
 package br.com.mariofronza.sigabot.extraction.apisteps
 
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaCredentialRejectedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
+import br.com.mariofronza.sigabot.extraction.SigaFailure
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse.StepSuccess
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.extraction.connector.SigaResponse
@@ -12,7 +11,7 @@ abstract class Step {
 
     fun SigaResponse.getBody(): StepResponse = when {
         !isSuccessful -> StepError("SIGA answered $status")
-        body.isEmpty() -> throw SigaLayoutChangedException("SIGA answered $status without a body")
+        body.isEmpty() -> throw SigaFailure.LayoutChanged("SIGA answered $status without a body")
         else -> StepSuccess(body)
     }
 
@@ -20,7 +19,7 @@ abstract class Step {
         if (!isSuccessful) return this
         val redirect = Jsoup.parse(body).getElementsByTag("redirect").attr("url")
         val openedSession = setCookies.size >= sessionCookies
-        if (!openedSession && redirect.substringBefore("?").endsWith(LOGIN_PAGE)) throw SigaCredentialRejectedException()
+        if (!openedSession && redirect.substringBefore("?").endsWith(LOGIN_PAGE)) throw SigaFailure.CredentialRejected()
         return this
     }
 

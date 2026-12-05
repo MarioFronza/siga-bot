@@ -7,7 +7,6 @@ import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.extraction.dto.SigaCredentialInput
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -43,6 +42,6 @@ class SemesterResultsExtractionTest : FunSpec({
         )
         val input = SemesterResultsExtractionInput(SigaCredentialInput("cpf", "password"), SyncScope.Period(AcademicPeriod(2026, 2)))
 
-        shouldThrow<SigaUnavailableException> { extraction.extract(input) }
+        shouldThrow<SigaFailure.Unavailable> { extraction.extract(input) }
     }
 })

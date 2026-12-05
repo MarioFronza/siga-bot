@@ -1,6 +1,8 @@
 package br.com.mariofronza.sigabot.usecases.academic
 
+import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
 import br.com.mariofronza.sigabot.entity.enrollment.GradePosted
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
@@ -28,9 +30,11 @@ class SyncStudentGrades(
     private val transaction: TransactionRunner,
 ) {
 
+    context(_: Raise<AcademicSystemError>)
     suspend operator fun invoke(user: User, scope: SyncScope): List<AcademicPeriod> =
         user.academicAccounts.flatMap { sync(user, it, scope) }.distinct()
 
+    context(_: Raise<AcademicSystemError>)
     private suspend fun sync(user: User, account: AcademicAccount, scope: SyncScope): List<AcademicPeriod> {
         logger.debug("Syncing user {} at {}", user.id, account.institution)
         val record = systemFor(account).fetch(credentialsOf(account), scope)

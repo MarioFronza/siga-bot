@@ -1,6 +1,9 @@
 package br.com.mariofronza.sigabot.usecases.identity
 
-import br.com.mariofronza.sigabot.entity.session.InvalidRefreshTokenException
+import arrow.core.raise.Raise
+import arrow.core.raise.context.raise
+import br.com.mariofronza.sigabot.entity.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.entity.error.SessionError
 import br.com.mariofronza.sigabot.entity.session.RefreshToken
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.entity.user.UserId
@@ -38,6 +41,7 @@ class RefreshSession(
     private val clock: Clock,
 ) {
 
+    context(_: Raise<SessionError>)
     suspend operator fun invoke(rawRefreshToken: String): Session {
         val now = clock.instant()
         val outcome = transaction.inTransaction {
@@ -53,7 +57,7 @@ class RefreshSession(
         }
         return when (outcome) {
             is Rotated -> outcome.session
-            is Refused -> throw InvalidRefreshTokenException(outcome.reason)
+            is Refused -> raise(InvalidRefreshToken(outcome.reason))
         }
     }
 

@@ -27,7 +27,7 @@ dependencies {
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
 
-    runtimeOnly(libs.postgresql)
+    implementation(libs.postgresql)
 
     jooqCodegen(libs.postgresql)
 

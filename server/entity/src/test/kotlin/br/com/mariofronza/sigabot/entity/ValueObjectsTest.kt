@@ -32,6 +32,18 @@ class ValueObjectsTest : FunSpec({
         shouldThrow<IllegalArgumentException> { Email.of("ana.test.com") }
     }
 
+    test("parses a typed email into the field message the API shows") {
+        succeeding<String, Email> { Email.parse("Ana@Test.com") }.value shouldBe "ana@test.com"
+        assertRaised<String> { Email.parse(" ") } shouldBe "must not be blank"
+        assertRaised<String> { Email.parse("ana.test.com") } shouldBe "must be a well-formed email address"
+    }
+
+    test("parses a typed cpf into the field message the API shows") {
+        succeeding<String, Cpf> { Cpf.parse("123.456.789-00") }.value shouldBe "12345678900"
+        assertRaised<String> { Cpf.parse("") } shouldBe "must not be blank"
+        assertRaised<String> { Cpf.parse("abc") } shouldBe "must have digits"
+    }
+
     test("keeps only the digits of a cpf") {
         Cpf.of("123.456.789-00").value shouldBe "12345678900"
     }

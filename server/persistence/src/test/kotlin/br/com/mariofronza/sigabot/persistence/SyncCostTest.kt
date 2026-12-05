@@ -1,6 +1,9 @@
 package br.com.mariofronza.sigabot.persistence
 
+import arrow.core.raise.Raise
+import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
 import br.com.mariofronza.sigabot.entity.enrollment.Attendance
 import br.com.mariofronza.sigabot.entity.enrollment.Grade
 import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
@@ -24,6 +27,8 @@ import io.kotest.matchers.shouldBe
 import org.jooq.ExecuteContext
 import org.jooq.ExecuteListener
 
+private inline fun <A> orFail(block: Raise<AcademicSystemError>.() -> A): A = recover(block) { throw AssertionError("Unexpected $it") }
+
 class SyncCostTest : FunSpec() {
 
     private val users = JooqUserRepository(TestDatabase.dsl)
@@ -37,6 +42,7 @@ class SyncCostTest : FunSpec() {
     private val siga = object : AcademicSystem {
         override val institution = InstitutionCode.UDESC
         var grade = 8.0
+        context(_: Raise<AcademicSystemError>)
         override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope) = AcademicRecord(
             studentName = "Ana Souza",
             periods = listOf(period),
@@ -64,7 +70,7 @@ class SyncCostTest : FunSpec() {
         test("an unchanged sync writes nothing and costs a handful of statements") {
             val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
             val student = users.save(User.registerStudent(Email.of("ana@test.com"), "h", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p")))
-            sync(student, SyncScope.Period(period))
+            orFail { sync(student, SyncScope.Period(period)) }
             val stored = users.findById(student.id) ?: error("student was saved")
 
             var statements = 0
@@ -72,7 +78,7 @@ class SyncCostTest : FunSpec() {
                 override fun executeStart(ctx: ExecuteContext) { statements++ }
             })
             val writesBefore = rowWrites()
-            sync(stored, SyncScope.Period(period))
+            orFail { sync(stored, SyncScope.Period(period)) }
             val writes = rowWrites() - writesBefore
             dsl.configuration().set(*emptyArray<ExecuteListener>())
 
@@ -83,12 +89,12 @@ class SyncCostTest : FunSpec() {
         test("a changed grade writes only that enrollment, its push and its notification") {
             val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
             val student = users.save(User.registerStudent(Email.of("bia@test.com"), "h", AcademicAccount(InstitutionCode.UDESC, "l2", byteArrayOf(2), "p")))
-            sync(student, SyncScope.Period(period))
+            orFail { sync(student, SyncScope.Period(period)) }
             val stored = users.findById(student.id) ?: error("student was saved")
             siga.grade = 9.5
 
             val writesBefore = rowWrites()
-            sync(stored, SyncScope.Period(period))
+            orFail { sync(stored, SyncScope.Period(period)) }
 
             (rowWrites() - writesBefore) shouldBe 3
             outbox.countPending(maxAttempts = 10) shouldBe 1

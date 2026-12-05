@@ -2,14 +2,15 @@ package br.com.mariofronza.sigabot.usecases.identity
 
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
-import br.com.mariofronza.sigabot.entity.user.AcademicAccountAlreadyRegisteredException
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.usecases.assertRaised
+import br.com.mariofronza.sigabot.usecases.succeeding
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import br.com.mariofronza.sigabot.usecases.shared.TransactionRunner
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
@@ -51,7 +52,7 @@ class UpdateSigaCredentialTest : FunSpec({
         coEvery { users.save(capture(saved)) } answers { saved.captured }
         coEvery { queue.enqueue(student.id, now) } answers { queuedInsideTransaction = insideTransaction }
 
-        update(student, UpdateSigaCredential.Command(cpf = "111.111.111-11", password = "new-password"))
+        succeeding { update(student, UpdateSigaCredential.Command(cpf = "111.111.111-11", password = "new-password")) }
 
         val account = saved.captured.academicAccounts.single()
         account.passwordCiphertext shouldBe "encrypted-new-password"
@@ -60,9 +61,9 @@ class UpdateSigaCredentialTest : FunSpec({
     }
 
     test("refuses a CPF another student already registered") {
-        shouldThrow<AcademicAccountAlreadyRegisteredException> {
+        assertRaised {
             update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password"))
-        }
+        } shouldBe AcademicAccountAlreadyRegistered
 
         coVerify(exactly = 0) { users.save(any()) }
     }
@@ -72,7 +73,7 @@ class UpdateSigaCredentialTest : FunSpec({
         val saved = slot<User>()
         coEvery { users.save(capture(saved)) } answers { saved.captured }
 
-        update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password"))
+        succeeding { update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password")) }
 
         saved.captured.academicAccounts.single().loginDigest shouldBe byteArrayOf(2)
     }

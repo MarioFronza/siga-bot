@@ -1,6 +1,10 @@
 package br.com.mariofronza.sigabot.usecases.identity
 
-import br.com.mariofronza.sigabot.entity.session.InvalidCredentialsException
+import arrow.core.raise.Raise
+import arrow.core.raise.context.ensureNotNull
+import arrow.core.raise.recover
+import br.com.mariofronza.sigabot.entity.error.InvalidCredentials
+import br.com.mariofronza.sigabot.entity.error.SessionError
 import br.com.mariofronza.sigabot.entity.user.Email
 import br.com.mariofronza.sigabot.usecases.identity.port.PasswordHasher
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
@@ -11,10 +15,11 @@ class SignIn(
     private val openSession: OpenSession,
 ) {
 
+    context(_: Raise<SessionError>)
     suspend operator fun invoke(email: String, password: String): Session {
-        val user = runCatching { Email.of(email) }.getOrNull()?.let { users.findByEmail(it) }
+        val user = recover({ Email.parse(email.trim()) }) { _: String -> null }
+            ?.let { users.findByEmail(it) }
             ?.takeIf { hasher.matches(password, it.passwordHash) }
-            ?: throw InvalidCredentialsException()
-        return openSession(user)
+        return openSession(ensureNotNull(user) { InvalidCredentials })
     }
 }

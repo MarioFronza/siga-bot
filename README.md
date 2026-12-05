@@ -76,6 +76,15 @@ By default the apps call `http://10.0.2.2:8080` on the Android emulator, which i
 
 The server ships the web app. Building `server/application` compiles the production wasm bundle into its resources, and the server serves it at `/`, so the image is still one deployable and the app calls the API on its own origin. Any path outside `/api`, `/health` and `/metrics` answers with `index.html`, so a deep link opens the app on that screen. Unknown `/api` paths still answer a problem `404`.
 
+### Installing
+
+Each release attaches the apps to its [GitHub release](https://github.com/MarioFronza/siga-bot/releases/latest), all pointed at `https://siga.mariofronza.dev`:
+
+- Android: download `siga-bot-vX.Y.Z.apk` on the phone and open it. Android asks once to allow installs from that source.
+- Linux: `sudo apt install ./siga-bot_X.Y.Z_amd64.deb`.
+- macOS: open `siga-bot-X.Y.Z.dmg` and drag the app to Applications. The package is not notarized, so the first launch needs right click, Open.
+- Windows: run `siga-bot-X.Y.Z.msi`.
+
 ## Release
 
 Every pull request runs the Gradle build and tests, builds the Docker image, scans it with Trivy (failing on fixable `HIGH` or `CRITICAL` vulnerabilities), and starts it against Postgres 18, failing unless the container reports `healthy`. It also checks that the title follows [Conventional Commits](https://www.conventionalcommits.org), because the squash commit title drives the release. All of these checks must pass before merging into `main`.
@@ -87,6 +96,16 @@ Releases come from [release-please](https://github.com/googleapis/release-please
 Dependabot opens weekly pull requests for Gradle dependencies, the Docker base image and GitHub Actions. Dependency bumps use `fix(deps)` titles, so merging one ships a patch release.
 
 The workflow needs a `DOCKERHUB_USERNAME` variable plus `DOCKERHUB_TOKEN` and `RELEASE_PLEASE_TOKEN` secrets in the repository settings. `RELEASE_PLEASE_TOKEN` is a fine-grained token for this repository with read and write access to contents and pull requests. The default `GITHUB_TOKEN` does not work here because pull requests and tags it creates do not trigger the `build` check or the image publish.
+
+The apps take their version from `.release-please-manifest.json`, so they ship with the same `X.Y.Z` as the image. On the `vX.Y.Z` tag, CI builds a signed APK and the `.deb`, `.dmg` and `.msi` packages on Linux, macOS and Windows runners, and uploads them to that release. The APK needs these secrets, the same ones the legacy Android app used:
+
+| Secret | Description |
+| --- | --- |
+| `SIGNING_KEYSTORE_BASE64` | release keystore, `base64 -w0 release.jks` |
+| `SIGNING_STORE_PASSWORD` / `SIGNING_KEY_PASSWORD` | keystore and key passwords |
+| `SIGNING_KEY_ALIAS` | key alias inside the keystore |
+
+Keep a backup of the keystore. Android only installs an update signed with the same key, so losing it means uninstalling the app to get a new version. Without the `SIGNING_KEYSTORE` variable, `assembleRelease` builds an unsigned APK, so local builds need no keystore.
 
 To roll back, run the previous `X.Y.Z` tag against the same database.
 

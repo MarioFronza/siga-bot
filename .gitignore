@@ -41,3 +41,14 @@ Insomnia_*
 
 ### Local env ###
 .env
+
+### Kotlin Multiplatform and Android ###
+local.properties
+.kotlin/
+captures/
+*.apk
+
+### Xcode ###
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/

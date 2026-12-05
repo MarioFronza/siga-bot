@@ -41,7 +41,7 @@ class UdescSiga(
 
     override val institution = InstitutionCode.UDESC
 
-    override fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope): AcademicRecord {
+    override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope): AcademicRecord {
         val output = try {
             extraction.extract(SemesterResultsExtractionInput(SigaCredentialInput(credentials.login, credentials.password), scope))
         } catch (e: IOException) {

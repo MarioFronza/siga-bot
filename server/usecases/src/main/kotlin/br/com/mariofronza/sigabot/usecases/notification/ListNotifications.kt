@@ -8,6 +8,6 @@ import br.com.mariofronza.sigabot.usecases.shared.PageRequest
 
 class ListNotifications(private val notifications: NotificationRepository) {
 
-    operator fun invoke(recipient: UserId, request: PageRequest): Page<Notification> =
+    suspend operator fun invoke(recipient: UserId, request: PageRequest): Page<Notification> =
         notifications.findByRecipient(recipient, request)
 }

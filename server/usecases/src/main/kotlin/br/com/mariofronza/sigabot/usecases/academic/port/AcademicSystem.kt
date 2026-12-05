@@ -9,7 +9,7 @@ interface AcademicSystem {
 
     val institution: InstitutionCode
 
-    fun fetch(credentials: Credentials, scope: SyncScope): AcademicRecord
+    suspend fun fetch(credentials: Credentials, scope: SyncScope): AcademicRecord
 
     data class Credentials(val login: String, val password: String)
 }

@@ -28,10 +28,10 @@ class SyncStudentGrades(
     private val transaction: TransactionRunner,
 ) {
 
-    operator fun invoke(user: User, scope: SyncScope): List<AcademicPeriod> =
+    suspend operator fun invoke(user: User, scope: SyncScope): List<AcademicPeriod> =
         user.academicAccounts.flatMap { sync(user, it, scope) }.distinct()
 
-    private fun sync(user: User, account: AcademicAccount, scope: SyncScope): List<AcademicPeriod> {
+    private suspend fun sync(user: User, account: AcademicAccount, scope: SyncScope): List<AcademicPeriod> {
         logger.debug("Syncing user {} at {}", user.id, account.institution)
         val record = systemFor(account).fetch(credentialsOf(account), scope)
         val student = user.rename(record.studentName)
@@ -40,7 +40,7 @@ class SyncStudentGrades(
         return record.periods
     }
 
-    private fun store(stored: User, student: User, record: AcademicRecord): List<GradePosted> {
+    private suspend fun store(stored: User, student: User, record: AcademicRecord): List<GradePosted> {
         if (student != stored) users.save(student)
         val existing = record.results.map { it.offering.period }.distinct()
             .flatMap { enrollments.findAll(student.id, it) }
@@ -53,7 +53,7 @@ class SyncStudentGrades(
         }
     }
 
-    private fun announce(student: User, event: GradePosted) {
+    private suspend fun announce(student: User, event: GradePosted) {
         logger.info("New grade for user {} in {}", student.id, event.offering.subject)
         val message = "${student.username}, você possui uma nota nova da matéria ${event.offering.subject}"
         outbox.add(student.id, message)

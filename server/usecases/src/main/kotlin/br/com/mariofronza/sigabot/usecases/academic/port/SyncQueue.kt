@@ -6,21 +6,21 @@ import java.time.Instant
 
 interface SyncQueue {
 
-    fun enqueue(userId: UserId, runAt: Instant)
+    suspend fun enqueue(userId: UserId, runAt: Instant)
 
-    fun request(userId: UserId, scope: SyncScope, runAt: Instant)
+    suspend fun request(userId: UserId, scope: SyncScope, runAt: Instant)
 
-    fun claimDue(now: Instant, limit: Int, lease: Duration): List<SyncJob>
+    suspend fun claimDue(now: Instant, limit: Int, lease: Duration): List<SyncJob>
 
-    fun completed(userId: UserId, syncedAt: Instant, nextRunAt: Instant, fulfilled: SyncScope?)
+    suspend fun completed(userId: UserId, syncedAt: Instant, nextRunAt: Instant, fulfilled: SyncScope?)
 
-    fun failed(userId: UserId, reason: SyncFailureReason, retryAt: Instant)
+    suspend fun failed(userId: UserId, reason: SyncFailureReason, retryAt: Instant)
 
-    fun credentialRejected(userId: UserId)
+    suspend fun credentialRejected(userId: UserId)
 
-    fun countDue(now: Instant): Long
+    suspend fun countDue(now: Instant): Long
 
-    fun statusOf(userId: UserId, now: Instant): SyncStatus?
+    suspend fun statusOf(userId: UserId, now: Instant): SyncStatus?
 }
 
 data class SyncJob(val userId: UserId, val attempts: Int, val requested: SyncScope? = null)

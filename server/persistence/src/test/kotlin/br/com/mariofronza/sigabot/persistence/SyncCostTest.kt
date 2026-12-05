@@ -37,7 +37,7 @@ class SyncCostTest : FunSpec() {
     private val siga = object : AcademicSystem {
         override val institution = InstitutionCode.UDESC
         var grade = 8.0
-        override fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope) = AcademicRecord(
+        override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope) = AcademicRecord(
             studentName = "Ana Souza",
             periods = listOf(period),
             results = (1..6).map {
@@ -54,8 +54,9 @@ class SyncCostTest : FunSpec() {
         override fun digest(value: String) = value.toByteArray()
     }
 
-    private fun rowWrites(): Long =
+    private suspend fun rowWrites(): Long = jdbc {
         dsl.fetchValue("select coalesce(sum(n_tup_upd + n_tup_ins + n_tup_del), 0) from pg_stat_xact_user_tables").toString().toLong()
+    }
 
     init {
         extension(RollbackEachTest)

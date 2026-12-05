@@ -60,9 +60,9 @@ import io.ktor.server.testing.testApplication
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.mockk.clearAllMocks
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
-import io.mockk.verify
+import io.mockk.coVerify
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -131,7 +131,7 @@ class ApiTest : FunSpec({
             roles = roles.toSet(),
             academicAccounts = emptyList(),
         )
-        every { users.findByEmail(Email.of("ana@test.com")) } returns user
+        coEvery { users.findByEmail(Email.of("ana@test.com")) } returns user
         return user
     }
 
@@ -169,7 +169,7 @@ class ApiTest : FunSpec({
     beforeTest { clearAllMocks(answers = false) }
 
     test("signs a student up and points at the profile") {
-        every { registerStudent(any()) } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
+        coEvery { registerStudent(any()) } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -207,7 +207,7 @@ class ApiTest : FunSpec({
     }
 
     test("answers 409 when the email is already registered") {
-        every { registerStudent(any()) } throws EmailAlreadyRegisteredException()
+        coEvery { registerStudent(any()) } throws EmailAlreadyRegisteredException()
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -223,7 +223,7 @@ class ApiTest : FunSpec({
     }
 
     test("answers 409 on the cpf field when the SIGA credential is already registered") {
-        every { registerStudent(any()) } throws AcademicAccountAlreadyRegisteredException()
+        coEvery { registerStudent(any()) } throws AcademicAccountAlreadyRegisteredException()
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -236,7 +236,7 @@ class ApiTest : FunSpec({
 
     test("opens a session with the app credentials") {
         val user = signedIn(Role.STUDENT)
-        every { signIn("ana@test.com", "app-password") } returns Session("access", "refresh", user.id)
+        coEvery { signIn("ana@test.com", "app-password") } returns Session("access", "refresh", user.id)
 
         api {
             val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"app-password"}""") }
@@ -251,7 +251,7 @@ class ApiTest : FunSpec({
     }
 
     test("refuses a session with a wrong password") {
-        every { signIn("ana@test.com", "wrong") } throws InvalidCredentialsException()
+        coEvery { signIn("ana@test.com", "wrong") } throws InvalidCredentialsException()
 
         api {
             val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"wrong"}""") }
@@ -263,7 +263,7 @@ class ApiTest : FunSpec({
 
     test("refreshes a session from the refresh token in the body") {
         val user = signedIn(Role.STUDENT)
-        every { refreshSession("current") } returns Session("new-access", "next", user.id)
+        coEvery { refreshSession("current") } returns Session("new-access", "next", user.id)
 
         api {
             val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"current"}""") }
@@ -279,11 +279,11 @@ class ApiTest : FunSpec({
             client.post("/api/v1/sessions/revoke") { json("""{"refreshToken":"current"}""") }.status shouldBe HttpStatusCode.NoContent
         }
 
-        verify { revokeSession("current") }
+        coVerify { revokeSession("current") }
     }
 
     test("answers 401 as a problem when the refresh token is rejected") {
-        every { refreshSession("invalid") } throws InvalidRefreshTokenException("unknown token")
+        coEvery { refreshSession("invalid") } throws InvalidRefreshTokenException("unknown token")
 
         api {
             val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"invalid"}""") }
@@ -310,7 +310,7 @@ class ApiTest : FunSpec({
 
     test("refuses a token for a user that no longer exists") {
         val user = signedIn(Role.STUDENT)
-        every { users.findByEmail(Email.of("ana@test.com")) } returns null
+        coEvery { users.findByEmail(Email.of("ana@test.com")) } returns null
 
         api {
             client.get("/api/v1/me") { bearer(user) }.status shouldBe HttpStatusCode.Unauthorized
@@ -361,7 +361,7 @@ class ApiTest : FunSpec({
 
     test("lists the terms the student is enrolled in") {
         val user = signedIn(Role.STUDENT)
-        every { listEnrolledPeriods(user.id) } returns listOf(AcademicPeriod(2026, 2), AcademicPeriod(2026, 1))
+        coEvery { listEnrolledPeriods(user.id) } returns listOf(AcademicPeriod(2026, 2), AcademicPeriod(2026, 1))
 
         api {
             val body = client.get("/api/v1/me/terms") { bearer(user) }.json()
@@ -382,7 +382,7 @@ class ApiTest : FunSpec({
 
     test("lists the enrollments of a term") {
         val user = signedIn(Role.STUDENT)
-        every { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user))
+        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user))
 
         api {
             val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0)
@@ -399,7 +399,7 @@ class ApiTest : FunSpec({
 
     test("writes the grades SIGA has no value for as null") {
         val user = signedIn(Role.STUDENT)
-        every { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user).copy(grade = null, attendance = null))
+        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user).copy(grade = null, attendance = null))
 
         api {
             val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0).jsonObject
@@ -419,7 +419,7 @@ class ApiTest : FunSpec({
             response.headers[HttpHeaders.Location] shouldBe "/api/v1/me/sync"
         }
 
-        verify { requestSync(user.id, SyncScope.Period(AcademicPeriod(2026, 1))) }
+        coVerify { requestSync(user.id, SyncScope.Period(AcademicPeriod(2026, 1))) }
     }
 
     test("queues a sync of every term") {
@@ -429,7 +429,7 @@ class ApiTest : FunSpec({
             client.post("/api/v1/me/syncs") { bearer(user); json("""{"scope":"full"}""") }.status shouldBe HttpStatusCode.Accepted
         }
 
-        verify { requestSync(user.id, SyncScope.Everything) }
+        coVerify { requestSync(user.id, SyncScope.Everything) }
     }
 
     test("asks for the term when syncing one term") {
@@ -452,7 +452,7 @@ class ApiTest : FunSpec({
                 .status shouldBe HttpStatusCode.NoContent
         }
 
-        verify { updateSigaCredential(user, UpdateSigaCredential.Command("111.111.111-11", "new")) }
+        coVerify { updateSigaCredential(user, UpdateSigaCredential.Command("111.111.111-11", "new")) }
     }
 
     test("rejects a blank SIGA credential") {
@@ -468,7 +468,7 @@ class ApiTest : FunSpec({
 
     test("answers 409 on the cpf field when the new SIGA credential belongs to someone else") {
         val user = signedIn(Role.STUDENT)
-        every { updateSigaCredential(user, any()) } throws AcademicAccountAlreadyRegisteredException()
+        coEvery { updateSigaCredential(user, any()) } throws AcademicAccountAlreadyRegisteredException()
 
         api {
             val response = client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":"222","password":"new"}""") }
@@ -480,7 +480,7 @@ class ApiTest : FunSpec({
 
     test("shows the sync status of the signed in student") {
         val user = signedIn(Role.STUDENT)
-        every { showSyncStatus(user.id) } returns SyncStatus(
+        coEvery { showSyncStatus(user.id) } returns SyncStatus(
             lastSyncedAt = Instant.parse("2026-11-20T12:00:00Z"),
             nextRunAt = Instant.parse("2026-11-20T13:00:00Z"),
             running = false,
@@ -504,7 +504,7 @@ class ApiTest : FunSpec({
 
     test("answers 404 when no sync is scheduled for the student") {
         val user = signedIn(Role.STUDENT)
-        every { showSyncStatus(user.id) } returns null
+        coEvery { showSyncStatus(user.id) } returns null
 
         api {
             client.get("/api/v1/me/sync") { bearer(user) }.status shouldBe HttpStatusCode.NotFound
@@ -514,7 +514,7 @@ class ApiTest : FunSpec({
     test("pages the notifications of the signed in user") {
         val user = signedIn(Role.STUDENT)
         val createdAt = Instant.parse("2026-11-20T12:00:00Z")
-        every { listNotifications(user.id, PageRequest(1, 5)) } returns
+        coEvery { listNotifications(user.id, PageRequest(1, 5)) } returns
             Page(listOf(Notification(7, user.id, "Nova nota", NotificationKind.GRADE_POSTED, createdAt)), PageRequest(1, 5), 6)
 
         api {
@@ -533,15 +533,15 @@ class ApiTest : FunSpec({
 
     test("pages 20 notifications by default and at most 100") {
         val user = signedIn(Role.STUDENT)
-        every { listNotifications(user.id, any()) } answers { Page(emptyList(), secondArg(), 0) }
+        coEvery { listNotifications(user.id, any()) } answers { Page(emptyList(), secondArg(), 0) }
 
         api {
             client.get("/api/v1/me/notifications") { bearer(user) }
             client.get("/api/v1/me/notifications?page=-1&size=500") { bearer(user) }
         }
 
-        verify { listNotifications(user.id, PageRequest(0, 20)) }
-        verify { listNotifications(user.id, PageRequest(0, 100)) }
+        coVerify { listNotifications(user.id, PageRequest(0, 20)) }
+        coVerify { listNotifications(user.id, PageRequest(0, 100)) }
     }
 
     test("forbids students from broadcasting") {
@@ -562,7 +562,7 @@ class ApiTest : FunSpec({
             client.post("/api/v1/notifications") { bearer(user); json("""{"message":"Oi"}""") }.status shouldBe HttpStatusCode.Accepted
         }
 
-        verify { broadcastNotification("Oi") }
+        coVerify { broadcastNotification("Oi") }
     }
 
     test("rejects a notification longer than 500 characters") {
@@ -578,7 +578,7 @@ class ApiTest : FunSpec({
 
     test("lets admins search users a page at a time") {
         val admin = signedIn(Role.ADMIN)
-        every { searchUsers("ana", PageRequest(0, 20)) } returns Page(listOf(admin), PageRequest(0, 20), 1)
+        coEvery { searchUsers("ana", PageRequest(0, 20)) } returns Page(listOf(admin), PageRequest(0, 20), 1)
 
         api {
             val body = client.get("/api/v1/users?query=ana") { bearer(admin) }.json()
@@ -607,7 +607,7 @@ class ApiTest : FunSpec({
 
     test("lets admins notify one user") {
         val user = signedIn(Role.ADMIN)
-        every { notifyStudent(UserId(externalId), "Oi") } returns NotifyStudent.Sent(
+        coEvery { notifyStudent(UserId(externalId), "Oi") } returns NotifyStudent.Sent(
             Notification(7, UserId(externalId), "Oi", NotificationKind.ANNOUNCEMENT, Instant.parse("2026-11-20T12:00:00Z")),
             recipient = user,
         )
@@ -627,7 +627,7 @@ class ApiTest : FunSpec({
     test("answers 404 when notifying an unknown user") {
         val user = signedIn(Role.ADMIN)
         val unknown = UserId.generate()
-        every { notifyStudent(unknown, "Oi") } throws UserNotFoundException(unknown)
+        coEvery { notifyStudent(unknown, "Oi") } throws UserNotFoundException(unknown)
 
         api {
             val response = client.post("/api/v1/users/$unknown/notifications") { bearer(user); json("""{"message":"Oi"}""") }

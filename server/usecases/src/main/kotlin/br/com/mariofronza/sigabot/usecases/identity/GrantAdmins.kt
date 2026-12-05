@@ -10,7 +10,7 @@ class GrantAdmins(
     private val adminEmails: Set<Email>,
 ) {
 
-    operator fun invoke(): Int = adminEmails.count { email ->
+    suspend operator fun invoke(): Int = adminEmails.count { email ->
         val user = users.findByEmail(email)?.takeUnless { Role.ADMIN in it.roles } ?: return@count false
         users.save(user.grant(Role.ADMIN))
         logger.info("Granted ADMIN to user {}", user.id)

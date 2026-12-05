@@ -13,18 +13,20 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import io.kotest.assertions.throwables.shouldThrow
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
-import io.mockk.verify
+import io.mockk.coVerify
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class RunDueSyncsTest : FunSpec({
 
@@ -46,103 +48,109 @@ class RunDueSyncsTest : FunSpec({
     fun runDueSyncs(concurrency: Int = 8) =
         RunDueSyncs(queue, users, syncStudentGrades, observer, clock, RunDueSyncs.Settings(concurrency = concurrency))
 
+    // Workers run on Dispatchers.Default but stay children of this scope, so coroutineScope waits for every sync.
+    fun CoroutineScope.workers() = CoroutineScope(coroutineContext + Dispatchers.Default)
+
+    suspend fun RunDueSyncs.runAndWait(scope: SyncScope): Int = coroutineScope { this@runAndWait(scope, workers()) }
+
     beforeTest {
         clearMocks(queue, syncStudentGrades, observer, answers = false)
-        listOf(ana, bia, caio).forEach { every { users.findById(it.id) } returns it }
+        listOf(ana, bia, caio).forEach { coEvery { users.findById(it.id) } returns it }
     }
 
     test("syncs every claimed student and schedules the next sync an interval later") {
-        every { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
+        coEvery { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
 
-        runDueSyncs().use { it(SyncScope.Latest) shouldBe 2 }
+        runDueSyncs().runAndWait(SyncScope.Latest) shouldBe 2
 
-        verify { syncStudentGrades(ana, SyncScope.Latest) }
-        verify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), null) }
-        verify { queue.completed(bia.id, now, now.plus(Duration.ofHours(1)), null) }
+        coVerify { syncStudentGrades(ana, SyncScope.Latest) }
+        coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), null) }
+        coVerify { queue.completed(bia.id, now, now.plus(Duration.ofHours(1)), null) }
     }
 
     test("runs the scope a student asked for instead of the default one") {
-        every { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0, requested = SyncScope.Everything))
+        coEvery { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0, requested = SyncScope.Everything))
 
-        runDueSyncs().use { it(SyncScope.Latest) }
+        runDueSyncs().runAndWait(SyncScope.Latest)
 
-        verify { syncStudentGrades(ana, SyncScope.Everything) }
-        verify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), SyncScope.Everything) }
+        coVerify { syncStudentGrades(ana, SyncScope.Everything) }
+        coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), SyncScope.Everything) }
     }
 
     test("backs off a failing student without stopping the others") {
-        every { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 2), SyncJob(bia.id, 0))
-        every { syncStudentGrades(ana, any()) } throws SigaUnavailableException("SIGA did not answer")
+        coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 2), SyncJob(bia.id, 0))
+        coEvery { syncStudentGrades(ana, any()) } throws SigaUnavailableException("SIGA did not answer")
 
-        runDueSyncs().use { it(SyncScope.Latest) }
+        runDueSyncs().runAndWait(SyncScope.Latest)
 
-        verify { queue.failed(ana.id, SyncFailureReason.SIGA_UNAVAILABLE, now.plus(Duration.ofMinutes(20))) }
-        verify { queue.completed(bia.id, any(), any(), any()) }
-        verify { observer.failed(any<SigaUnavailableException>()) }
+        coVerify { queue.failed(ana.id, SyncFailureReason.SIGA_UNAVAILABLE, now.plus(Duration.ofMinutes(20))) }
+        coVerify { queue.completed(bia.id, any(), any(), any()) }
+        coVerify { observer.failed(any<SigaUnavailableException>()) }
     }
 
     test("pauses a student whose SIGA credential was rejected instead of retrying") {
-        every { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 0))
-        every { syncStudentGrades(ana, any()) } throws SigaCredentialRejectedException()
+        coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 0))
+        coEvery { syncStudentGrades(ana, any()) } throws SigaCredentialRejectedException()
 
-        runDueSyncs().use { it(SyncScope.Latest) }
+        runDueSyncs().runAndWait(SyncScope.Latest)
 
-        verify { queue.credentialRejected(ana.id) }
-        verify(exactly = 0) { queue.failed(any(), any(), any()) }
+        coVerify { queue.credentialRejected(ana.id) }
+        coVerify(exactly = 0) { queue.failed(any(), any(), any()) }
     }
 
     test("fills a freed slot while a slow student is still syncing") {
-        val slowStarted = CountDownLatch(1)
-        val releaseSlow = CountDownLatch(1)
-        every { syncStudentGrades(ana, any()) } answers { slowStarted.countDown(); releaseSlow.await(5, TimeUnit.SECONDS); emptyList() }
-        every { queue.claimDue(now, 2, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
-        every { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(caio.id, 0))
+        val slowStarted = CompletableDeferred<Unit>()
+        val releaseSlow = CompletableDeferred<Unit>()
+        coEvery { syncStudentGrades(ana, any()) } coAnswers { slowStarted.complete(Unit); releaseSlow.await(); emptyList() }
+        coEvery { queue.claimDue(now, 2, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
+        coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(caio.id, 0))
+        val run = runDueSyncs(concurrency = 2)
 
-        runDueSyncs(concurrency = 2).use { run ->
-            run(SyncScope.Latest) shouldBe 2
-            slowStarted.await(5, TimeUnit.SECONDS)
-            verify(timeout = 5_000) { queue.completed(bia.id, any(), any(), any()) }
+        coroutineScope {
+            run(SyncScope.Latest, workers()) shouldBe 2
+            slowStarted.await()
+            coVerify(timeout = 5_000) { queue.completed(bia.id, any(), any(), any()) }
 
-            run(SyncScope.Latest) shouldBe 1
+            run(SyncScope.Latest, workers()) shouldBe 1
 
-            verify(timeout = 5_000) { queue.completed(caio.id, any(), any(), any()) }
-            verify(exactly = 0) { queue.completed(ana.id, any(), any(), any()) }
-            releaseSlow.countDown()
+            coVerify(timeout = 5_000) { queue.completed(caio.id, any(), any(), any()) }
+            coVerify(exactly = 0) { queue.completed(ana.id, any(), any(), any()) }
+            releaseSlow.complete(Unit)
         }
 
-        verify { queue.completed(ana.id, any(), any(), any()) }
+        coVerify { queue.completed(ana.id, any(), any(), any()) }
     }
 
     test("claims nothing while every slot is busy") {
-        val release = CountDownLatch(1)
-        every { syncStudentGrades(ana, any()) } answers { release.await(5, TimeUnit.SECONDS); emptyList() }
-        every { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(ana.id, 0))
+        val release = CompletableDeferred<Unit>()
+        coEvery { syncStudentGrades(ana, any()) } coAnswers { release.await(); emptyList() }
+        coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(ana.id, 0))
+        val run = runDueSyncs(concurrency = 1)
 
-        runDueSyncs(concurrency = 1).use { run ->
-            run(SyncScope.Latest)
-            run(SyncScope.Latest) shouldBe 0
-            release.countDown()
+        coroutineScope {
+            run(SyncScope.Latest, workers())
+            run(SyncScope.Latest, workers()) shouldBe 0
+            release.complete(Unit)
         }
 
-        verify(exactly = 1) { queue.claimDue(any(), any(), any()) }
+        coVerify(exactly = 1) { queue.claimDue(any(), any(), any()) }
     }
 
     test("gives the slots back when claiming fails") {
-        every { queue.claimDue(any(), any(), any()) } throws IllegalStateException("database down") andThen listOf(SyncJob(ana.id, 0))
+        coEvery { queue.claimDue(any(), any(), any()) } throws IllegalStateException("database down") andThen listOf(SyncJob(ana.id, 0))
+        val run = runDueSyncs(concurrency = 2)
 
-        runDueSyncs(concurrency = 2).use { run ->
-            shouldThrow<IllegalStateException> { run(SyncScope.Latest) }
-            run(SyncScope.Latest) shouldBe 1
-        }
+        shouldThrow<IllegalStateException> { run.runAndWait(SyncScope.Latest) }
+        run.runAndWait(SyncScope.Latest) shouldBe 1
 
-        verify { queue.claimDue(now, 2, lease) }
+        coVerify { queue.claimDue(now, 2, lease) }
     }
 
     test("doubles the retry delay up to a ceiling") {
-        runDueSyncs().use {
-            it.retryDelay(1) shouldBe Duration.ofMinutes(5)
-            it.retryDelay(4) shouldBe Duration.ofMinutes(40)
-            it.retryDelay(30) shouldBe Duration.ofHours(6)
+        with(runDueSyncs()) {
+            retryDelay(1) shouldBe Duration.ofMinutes(5)
+            retryDelay(4) shouldBe Duration.ofMinutes(40)
+            retryDelay(30) shouldBe Duration.ofHours(6)
         }
     }
 })

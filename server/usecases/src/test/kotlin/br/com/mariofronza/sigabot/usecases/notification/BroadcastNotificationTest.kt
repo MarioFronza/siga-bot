@@ -5,7 +5,7 @@ import br.com.mariofronza.sigabot.usecases.notification.port.NotificationReposit
 import br.com.mariofronza.sigabot.usecases.notification.port.PushSender
 import io.kotest.core.spec.style.FunSpec
 import io.mockk.mockk
-import io.mockk.verifyOrder
+import io.mockk.coVerifyOrder
 
 class BroadcastNotificationTest : FunSpec({
 
@@ -15,7 +15,7 @@ class BroadcastNotificationTest : FunSpec({
 
         BroadcastNotification(notifications, pushSender)("As notas saíram")
 
-        verifyOrder {
+        coVerifyOrder {
             notifications.saveForEveryActiveUser("As notas saíram", NotificationKind.ANNOUNCEMENT)
             pushSender.sendToAll("As notas saíram")
         }

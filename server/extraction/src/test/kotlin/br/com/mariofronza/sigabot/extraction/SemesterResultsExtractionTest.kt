@@ -11,7 +11,7 @@ import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableExceptio
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 
 class SemesterResultsExtractionTest : FunSpec({
@@ -19,7 +19,7 @@ class SemesterResultsExtractionTest : FunSpec({
     test("gives every extraction its own SIGA session context") {
         val contexts = mutableListOf<ExtractorContext>()
         val cookieExtractor: CookieExtractor = mockk()
-        every { cookieExtractor.execute(any(), any()) } answers {
+        coEvery { cookieExtractor.execute(any(), any()) } answers {
             contexts.add(secondArg())
             StepError("offline")
         }
@@ -36,7 +36,7 @@ class SemesterResultsExtractionTest : FunSpec({
 
     test("reports SIGA as unavailable when a step does not succeed") {
         val cookieExtractor: CookieExtractor = mockk()
-        every { cookieExtractor.execute(any(), any()) } returns StepError("503")
+        coEvery { cookieExtractor.execute(any(), any()) } returns StepError("503")
         val extraction = SemesterResultsExtraction(
             cookieExtractor,
             mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk()

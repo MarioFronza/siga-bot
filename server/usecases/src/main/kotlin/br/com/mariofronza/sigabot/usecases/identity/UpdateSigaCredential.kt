@@ -21,7 +21,7 @@ class UpdateSigaCredential(
 
     data class Command(val cpf: String, val password: String)
 
-    operator fun invoke(student: User, command: Command) {
+    suspend operator fun invoke(student: User, command: Command) {
         val institution = InstitutionCode.UDESC
         val loginDigest = secretCipher.digest(Cpf.of(command.cpf).value)
         val ownDigest = student.accountAt(institution).loginDigest

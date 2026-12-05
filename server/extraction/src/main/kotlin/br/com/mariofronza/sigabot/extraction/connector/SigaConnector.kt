@@ -16,15 +16,12 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.parameters
 import io.ktor.http.takeFrom
-import kotlinx.coroutines.runBlocking
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
  * Talks to SIGA the way the scraping steps need: no cookie jar, since the steps pick the
  * session cookies out of `Set-Cookie` themselves, and every path resolved like a browser would.
- *
- * Calls block until #116 makes the AcademicSystem port suspend.
  */
 class SigaConnector(
     baseUrl: String = BASE_URL,
@@ -44,15 +41,13 @@ class SigaConnector(
         install(ContentEncoding) { gzip() }
     }
 
-    fun get(path: String, cookie: String? = null): SigaResponse = runBlocking {
+    suspend fun get(path: String, cookie: String? = null): SigaResponse =
         client.get(resolve(path)) { cookie?.let { header(HttpHeaders.Cookie, it) } }.toSigaResponse()
-    }
 
-    fun post(path: String, cookie: String?, form: Map<String, String>): SigaResponse = runBlocking {
+    suspend fun post(path: String, cookie: String?, form: Map<String, String>): SigaResponse =
         client.submitForm(resolve(path).toString(), parameters { form.forEach { (name, value) -> append(name, value) } }) {
             cookie?.let { header(HttpHeaders.Cookie, it) }
         }.toSigaResponse()
-    }
 
     private fun resolve(path: String): Url = URLBuilder(base).takeFrom(path).build()
 

@@ -7,5 +7,5 @@ import java.time.Clock
 
 class ShowSyncStatus(private val queue: SyncQueue, private val clock: Clock) {
 
-    operator fun invoke(studentId: UserId): SyncStatus? = queue.statusOf(studentId, clock.instant())
+    suspend operator fun invoke(studentId: UserId): SyncStatus? = queue.statusOf(studentId, clock.instant())
 }

@@ -15,12 +15,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Calls block until #116 makes the PushSender port suspend. */
 class OneSignalService(
     private val restApiKey: String,
     private val baseUrl: String = BASE_URL,
@@ -34,7 +32,7 @@ class OneSignalService(
         install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     }
 
-    fun sendMessageToAllUsers(message: String) {
+    suspend fun sendMessageToAllUsers(message: String) {
         val oneSignalNotification = OneSignalNotification(
             app_id = APP_ID,
             included_segments = listOf("Subscribed Users"),
@@ -44,7 +42,7 @@ class OneSignalService(
         send(oneSignalNotification)
     }
 
-    fun sendMessageToUser(userId: String, message: String) {
+    suspend fun sendMessageToUser(userId: String, message: String) {
         val oneSignalNotification = OneSignalNotification(
             app_id = APP_ID,
             include_external_user_ids = listOf(userId),
@@ -55,7 +53,7 @@ class OneSignalService(
         send(oneSignalNotification)
     }
 
-    private fun send(notification: OneSignalNotification) = runBlocking {
+    private suspend fun send(notification: OneSignalNotification) {
         val response = client.post(baseUrl) {
             header(HttpHeaders.Authorization, "Basic $restApiKey")
             contentType(ContentType.Application.Json)

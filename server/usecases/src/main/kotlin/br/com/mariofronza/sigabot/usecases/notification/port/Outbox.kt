@@ -6,15 +6,15 @@ import java.time.Instant
 
 interface Outbox {
 
-    fun add(recipient: UserId, message: String)
+    suspend fun add(recipient: UserId, message: String)
 
-    fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage>
+    suspend fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage>
 
-    fun delivered(id: Long)
+    suspend fun delivered(id: Long)
 
-    fun failed(id: Long, retryAt: Instant)
+    suspend fun failed(id: Long, retryAt: Instant)
 
-    fun countPending(maxAttempts: Int): Long
+    suspend fun countPending(maxAttempts: Int): Long
 }
 
 data class OutboxMessage(val id: Long, val recipient: UserId, val message: String, val attempts: Int)

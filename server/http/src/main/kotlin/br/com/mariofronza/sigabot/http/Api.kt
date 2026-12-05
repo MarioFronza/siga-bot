@@ -119,7 +119,7 @@ fun Application.api(deps: ApiDependencies) {
             verifier(deps.jwt.accessTokenVerifier)
             validate { credential ->
                 val email = credential.subject?.let { runCatching { Email.of(it) }.getOrNull() }
-                email?.let { io { deps.users.findByEmail(it) } }?.let(::UserPrincipal)
+                email?.let { deps.users.findByEmail(it) }?.let(::UserPrincipal)
             }
             challenge { _, _ -> call.respondProblem(HttpStatusCode.Unauthorized) }
         }
@@ -142,7 +142,7 @@ fun Application.api(deps: ApiDependencies) {
 private fun Route.operations(deps: ApiDependencies) {
     get("/health/live") { call.respondText("""{"status":"UP"}""", ContentType.Application.Json) }
     get("/health/ready") {
-        val ready = io { runCatching(deps.isReady).getOrDefault(false) }
+        val ready = withContext(Dispatchers.IO) { runCatching(deps.isReady).getOrDefault(false) }
         val status = if (ready) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable
         call.respondText("""{"status":"${if (ready) "UP" else "DOWN"}"}""", ContentType.Application.Json, status)
     }
@@ -165,24 +165,24 @@ private fun Route.identity(deps: ApiDependencies) {
                 notBlank(request.sigaCredential.password, "sigaCredential.password")
             }
             val (email, password, credential) = request
-            val user = io { deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password)) }
+            val user = deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password))
             call.response.header(HttpHeaders.Location, "/api/v1/me")
             call.respond(HttpStatusCode.Created, user.toApi())
         }
         post<Api.Sessions> {
             val (email, password) = call.receive<Credentials>()
-            val session = io { deps.signIn(email, password) }
+            val session = deps.signIn(email, password)
             call.response.header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
             call.respond(session.toApi())
         }
         post<Api.Sessions.Refresh> {
             val (refreshToken) = call.receive<RefreshRequest>()
-            call.respond(io { deps.refreshSession(refreshToken) }.toApi())
+            call.respond(deps.refreshSession(refreshToken).toApi())
         }
     }
     post<Api.Sessions.Revoke> {
         val (refreshToken) = call.receive<RefreshRequest>()
-        io { deps.revokeSession(refreshToken) }
+        deps.revokeSession(refreshToken)
         call.respond(HttpStatusCode.NoContent)
     }
     authenticate(ACCESS) {
@@ -191,7 +191,7 @@ private fun Route.identity(deps: ApiDependencies) {
             call.user(Role.ADMIN)
             val query = request.query ?: throw badRequest("Required parameter 'query' is not present.")
             val page = pageOf(request.page, request.size)
-            call.respond(io { deps.searchUsers(query, page) }.toApi { it.toApi() })
+            call.respond(deps.searchUsers(query, page).toApi { it.toApi() })
         }
     }
 }
@@ -200,16 +200,16 @@ private fun Route.academic(deps: ApiDependencies) {
     authenticate(ACCESS) {
         get<Api.Me.Terms> {
             val student = call.user(Role.STUDENT)
-            call.respond(io { deps.listEnrolledPeriods(student.id) }.map { it.toApi() })
+            call.respond(deps.listEnrolledPeriods(student.id).map { it.toApi() })
         }
         get<Api.Me.Terms.Enrollments> { request ->
             val student = call.user(Role.STUDENT)
-            val enrollments = io { deps.listPeriodEnrollments(student.id, AcademicPeriod(request.year, request.term)) }
+            val enrollments = deps.listPeriodEnrollments(student.id, AcademicPeriod(request.year, request.term))
             call.respond(enrollments.map { it.toApi() })
         }
         get<Api.Me.Sync> {
             val student = call.user(Role.STUDENT)
-            val status = io { deps.showSyncStatus(student.id) }
+            val status = deps.showSyncStatus(student.id)
                 ?: throw ProblemException(HttpStatusCode.NotFound, "No sync is scheduled for this student")
             call.respond(status.toApi())
         }
@@ -219,7 +219,7 @@ private fun Route.academic(deps: ApiDependencies) {
             post<Api.Me.Syncs> {
                 val student = call.user(Role.STUDENT)
                 val scope = scopeOf(call.receive<SyncRequest>())
-                io { deps.requestSync(student.id, scope) }
+                deps.requestSync(student.id, scope)
                 call.response.header(HttpHeaders.Location, "/api/v1/me/sync")
                 call.respond(HttpStatusCode.Accepted)
             }
@@ -230,7 +230,7 @@ private fun Route.academic(deps: ApiDependencies) {
                     notBlank(cpf, "cpf")
                     notBlank(password, "password")
                 }
-                io { deps.updateSigaCredential(student, UpdateSigaCredential.Command(cpf, password)) }
+                deps.updateSigaCredential(student, UpdateSigaCredential.Command(cpf, password))
                 call.respond(HttpStatusCode.NoContent)
             }
         }
@@ -241,20 +241,20 @@ private fun Route.notifications(deps: ApiDependencies) {
     authenticate(ACCESS) {
         get<Api.Me.Notifications> { request ->
             val user = call.user()
-            val page = io { deps.listNotifications(user.id, pageOf(request.page, request.size)) }
+            val page = deps.listNotifications(user.id, pageOf(request.page, request.size))
             call.respond(page.toApi { it.toApi() })
         }
         post<Api.Notifications> {
             call.user(Role.ADMIN)
             val message = call.receiveMessage()
-            io { deps.broadcastNotification(message) }
+            deps.broadcastNotification(message)
             call.respond(HttpStatusCode.Accepted)
         }
         post<Api.Users.Notifications> { request ->
             call.user(Role.ADMIN)
             val recipient = runCatching { UserId(UUID.fromString(request.id)) }.getOrElse { throw badRequest("Invalid user id ${request.id}") }
             val message = call.receiveMessage()
-            call.respond(HttpStatusCode.Created, io { deps.notifyStudent(recipient, message) }.toApi())
+            call.respond(HttpStatusCode.Created, deps.notifyStudent(recipient, message).toApi())
         }
     }
 }
@@ -290,5 +290,3 @@ private fun ApplicationCall.user(role: Role? = null): User {
     return user
 }
 
-/** Use cases still block on JDBC and SIGA, so they run off the request threads. */
-private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }

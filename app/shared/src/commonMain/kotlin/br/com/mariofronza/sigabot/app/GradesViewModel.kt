@@ -31,7 +31,9 @@ data class GradesState(
     val refreshing: Boolean = false,
     val message: String? = null,
     val signedOut: Boolean = false,
-)
+) {
+    val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
+}
 
 class GradesViewModel(
     private val client: SigaBotClient,

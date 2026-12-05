@@ -204,4 +204,15 @@ class GradesViewModelTest : FunSpec({
             viewModel.uiState.value.signedOut shouldBe true
         }
     }
+
+    test("flags a rejected credential and clears the flag once a sync succeeds") {
+        val server = Server(statuses = ArrayDeque(listOf(status(reason = SyncFailureReason.INVALID_CREDENTIAL), SYNCED)))
+        grades(server) { viewModel ->
+            viewModel.uiState.value.credentialRejected shouldBe true
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.credentialRejected shouldBe false
+        }
+    }
 })

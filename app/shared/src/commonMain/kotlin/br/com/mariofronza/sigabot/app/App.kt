@@ -45,6 +45,15 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                 viewModel { GradesViewModel(graph.client, push = graph.push) },
                 onSignedOut = { enter(SignIn) },
                 onNotifications = { navController.navigate(Notifications) },
+                onSigaCredential = { navController.navigate(UpdateSigaCredential) },
+            )
+        }
+        composable<UpdateSigaCredential> {
+            SigaCredentialScreen(
+                viewModel { SigaCredentialViewModel(graph.client) },
+                onSaved = { navController.popBackStack() },
+                onSignedOut = { enter(SignIn) },
+                onBack = { navController.popBackStack() },
             )
         }
         notifications(graph, navController)

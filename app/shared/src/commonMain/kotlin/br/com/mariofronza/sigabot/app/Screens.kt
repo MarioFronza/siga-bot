@@ -63,6 +63,24 @@ fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onSignIn: (
 }
 
 @Composable
+fun SigaCredentialScreen(
+    viewModel: SigaCredentialViewModel,
+    onSaved: () -> Unit,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) { if (state.saved) onSaved() }
+    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    Form("Credencial Siga", state.feedback.message) {
+        FormField("CPF Siga", state.cpf, viewModel::onCpf, state.feedback.errors[Field.Cpf], KeyboardType.Number)
+        FormField("Senha Siga", state.password, viewModel::onPassword, state.feedback.errors[Field.SigaPassword], KeyboardType.Password)
+        SubmitButton("Salvar", state.submitting) { viewModel.submit() }
+        TextButton(onClick = onBack) { Text("Voltar") }
+    }
+}
+
+@Composable
 private fun Form(title: String, message: String?, content: @Composable ColumnScope.() -> Unit) {
     Scaffold { padding ->
         Column(

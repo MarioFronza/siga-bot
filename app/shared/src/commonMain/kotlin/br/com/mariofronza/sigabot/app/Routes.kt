@@ -12,4 +12,7 @@ data object SignUp
 @Serializable
 data object Home
 
+@Serializable
+data object UpdateSigaCredential
+
 suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home

@@ -5,10 +5,12 @@ A small bot that logs into [SIGA](https://siga.udesc.br) (UDESC's academic syste
 ## Technologies
 
 - Kotlin 2.4, Java 25
-- Spring Boot 4 (Web MVC, Security, jOOQ, Flyway)
-- PostgreSQL
-- Retrofit + OkHttp and Jsoup for scraping SIGA
-- JWT auth (auth0 java-jwt)
+- Ktor 3 server and client, kotlinx.serialization
+- Arrow SuspendApp for startup and graceful shutdown
+- PostgreSQL with jOOQ, Flyway and HikariCP
+- Jsoup for scraping SIGA
+- JWT auth (Ktor auth-jwt over auth0 java-jwt), BCrypt passwords
+- Micrometer with Prometheus
 - OneSignal for push notifications
 - Kotest + MockK for tests
 - Gradle, Docker Compose
@@ -70,7 +72,7 @@ To roll back, run the previous `X.Y.Z` tag against the same database.
 
 ## Running the published image
 
-The image needs the variables above plus `DATASOURCE_URL` pointing at Postgres. It listens on `8080` and reports readiness through `/actuator/health/readiness`, which also checks the database, so `docker ps` shows `healthy` once it can serve.
+The image needs the variables above plus `DATASOURCE_URL` pointing at Postgres. It listens on `8080` and reports readiness through `/health/ready`, which also checks the database, so `docker ps` shows `healthy` once it can serve.
 
 ```bash
 docker run -d --name siga-bot --restart unless-stopped --env-file .env \
@@ -96,7 +98,7 @@ Every student has a row in `sync_jobs` with the time of their next sync. Each in
 
 Pushes go through an outbox. New-grade and admin messages are written in the same transaction as the data they describe. Every 10 seconds each instance claims up to 50 pending pushes with `FOR UPDATE SKIP LOCKED` and a 5-minute lease, so two instances never send the same push. A failed push retries after 30 seconds, doubling up to an hour, for up to 10 attempts (about 4.5 hours). A OneSignal outage no longer loses pushes, and nothing is sent for data that was rolled back. Delivery is at least once: a crash between OneSignal accepting a push and marking it delivered sends it again.
 
-Prometheus metrics: `siga_sync_duration_seconds`, `siga_sync_failures_total{reason}`, `siga_sync_queue_due` and `siga_outbox_pending`.
+Prometheus metrics, served at `GET /metrics`: `siga_sync_duration_seconds`, `siga_sync_failures_total{reason}`, `siga_sync_queue_due` and `siga_outbox_pending`.
 
 ## Database
 
@@ -117,7 +119,7 @@ docker exec -i <db-container> psql -U sigabot sigabot < siga-bot.sql
 
 The API is versioned in the path, under `/api/v1`. A version the server does not serve answers `400`. Protected routes need `Authorization: Bearer <accessToken>`. Access tokens last 10 minutes. Refresh tokens are opaque, stored only as a SHA-256 hash, and rotate on every refresh with a 30-day lifetime. Sign-up, login, refresh, `POST /me/syncs` and `PUT /me/siga-credential` are each limited to 10 requests per minute per client address. Going over answers `429` with `Retry-After` in seconds. Behind a reverse proxy on a private network, the address comes from `X-Forwarded-For`.
 
-The OpenAPI contract is served at `GET /api/v1/openapi.json`. It covers every route except `POST /api/v1/sessions`, which Spring Security handles before MVC.
+The OpenAPI contract is served at `GET /api/v1/openapi.json`. It is written by hand in `server/http/src/main/resources/openapi.json`, and a test fails when a route is missing from it or it lists a route the server does not have.
 
 Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) and come as `application/problem+json`. A conflict says which field it is about:
 
@@ -151,8 +153,8 @@ A rate-limited request answers `429` with `Retry-After: <seconds>` and a problem
 
 | Route | Access | Purpose |
 |---|---|---|
-| `GET /actuator/health/liveness`, `/actuator/health/readiness` | public | container probes, outside the versioned API |
-| `GET /actuator/prometheus` | public | metrics for Prometheus |
+| `GET /health/live`, `/health/ready` | public | container probes, outside the versioned API |
+| `GET /metrics` | public | metrics for Prometheus |
 | `POST /api/v1/users` | public | sign up |
 | `POST /api/v1/sessions` | public | log in |
 | `POST /api/v1/sessions/refresh` | public | trade a refresh token for new tokens |

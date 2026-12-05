@@ -6,6 +6,24 @@ import br.com.mariofronza.sigabot.entity.enrollment.Grade
 import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
+import br.com.mariofronza.sigabot.extraction.apisteps.dashboard.DashboardRedirectStep
+import br.com.mariofronza.sigabot.extraction.apisteps.dashboard.DashboardStep
+import br.com.mariofronza.sigabot.extraction.apisteps.login.LoginRedirectStep
+import br.com.mariofronza.sigabot.extraction.apisteps.login.LoginStep
+import br.com.mariofronza.sigabot.extraction.apisteps.prelogin.CookieStep
+import br.com.mariofronza.sigabot.extraction.apisteps.semesterresults.DashboardSemesterResultsStep
+import br.com.mariofronza.sigabot.extraction.apisteps.semesterresults.SemesterResultsStep
+import br.com.mariofronza.sigabot.extraction.apisteps.semesterresults.SemesterResultsWithQueryStep
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
+import br.com.mariofronza.sigabot.extraction.extractor.dashboard.DashboardExtractor
+import br.com.mariofronza.sigabot.extraction.extractor.periods.PeriodsExtractor
+import br.com.mariofronza.sigabot.extraction.extractor.prelogin.CookieExtractor
+import br.com.mariofronza.sigabot.extraction.extractor.semesterresults.DashboardSemesterResultsExtractor
+import br.com.mariofronza.sigabot.extraction.extractor.semesterresults.SemesterResultsExtractor
+import br.com.mariofronza.sigabot.extraction.parser.dashboard.DashboardParser
+import br.com.mariofronza.sigabot.extraction.parser.periods.PeriodsParser
+import br.com.mariofronza.sigabot.extraction.parser.prelogin.CookieParser
+import br.com.mariofronza.sigabot.extraction.parser.semesterresults.SemesterResultsParser
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultOutput
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionOutput
@@ -15,10 +33,8 @@ import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
 import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
 import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
-import org.springframework.stereotype.Component
 import java.io.IOException
 
-@Component
 class UdescSiga(
     private val extraction: SemesterResultsExtraction,
 ) : AcademicSystem {
@@ -52,3 +68,18 @@ class UdescSiga(
         outcome = SemesterOutcome(result.finalGrade?.let(::Grade), result.absencesCount, result.attendancePercentage?.let(::Attendance), result.result),
     )
 }
+
+fun udescSiga(siga: SigaConnector = SigaConnector()): AcademicSystem = UdescSiga(
+    SemesterResultsExtraction(
+        CookieExtractor(CookieStep()),
+        DashboardExtractor(LoginStep(), LoginRedirectStep(), DashboardRedirectStep(), DashboardStep()),
+        DashboardSemesterResultsExtractor(DashboardSemesterResultsStep()),
+        PeriodsExtractor(SemesterResultsStep()),
+        SemesterResultsExtractor(SemesterResultsWithQueryStep()),
+        CookieParser(),
+        DashboardParser(),
+        PeriodsParser(),
+        SemesterResultsParser(),
+        siga,
+    )
+)

@@ -3,17 +3,15 @@ package br.com.mariofronza.sigabot.extraction.extractor.semesterresults
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.extraction.apisteps.semesterresults.SemesterResultsWithQueryStep
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
-import org.springframework.stereotype.Component
 
-@Component
 class SemesterResultsExtractor(
     private val semesterResultsWithQueryStep: SemesterResultsWithQueryStep
 ) {
 
     fun execute(
-        connection: RetrofitSigaConnector,
+        connection: SigaConnector,
         extractorContext: ExtractorContext,
         periodIdentified: String
     ): StepResponse {

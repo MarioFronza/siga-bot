@@ -6,9 +6,7 @@ import br.com.mariofronza.sigabot.extraction.dto.SemesterResultOutput
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultPeriod
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
-import org.springframework.stereotype.Component
 
-@Component
 class SemesterResultsParser {
 
     fun extractSemesterResults(responseContent: String, periodIdentified: String): SemesterResultsResponse {

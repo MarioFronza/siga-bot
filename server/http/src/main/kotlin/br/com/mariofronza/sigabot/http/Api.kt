@@ -60,6 +60,7 @@ import io.ktor.server.resources.put
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
@@ -131,6 +132,7 @@ fun Application.api(deps: ApiDependencies) {
         identity(deps)
         academic(deps)
         notifications(deps)
+        staticResources("/", "web") { default("index.html") }
         route("/api/{version}/{path...}") {
             handle {
                 if (call.parameters["version"] == "v1") call.respondProblem(HttpStatusCode.NotFound)

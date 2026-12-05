@@ -1,8 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.crypto
 
 import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Component
 import java.security.SecureRandom
 import java.util.*
 import javax.crypto.Cipher
@@ -11,9 +9,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-@Component
 class AesSecretCipher(
-    @param:Value("\${secretKey}")
     secretKey: String,
 ) : SecretCipher {
 

@@ -4,7 +4,13 @@ plugins {
 
 application {
     mainClass.set("br.com.mariofronza.sigabot.application.BootKt")
-    applicationDefaultJvmArgs = listOf("-Duser.timezone=UTC", "-XX:MaxRAMPercentage=75")
+    applicationDefaultJvmArgs = listOf(
+        "-Duser.timezone=UTC",
+        "-XX:MaxRAMPercentage=75",
+        // SuspendApp handles SIGTERM, so Ktor's own shutdown hook would only race it.
+        "-Dio.ktor.server.engine.ShutdownHook=false",
+        "--enable-native-access=ALL-UNNAMED",
+    )
 }
 
 dependencies {
@@ -15,11 +21,13 @@ dependencies {
     implementation(project(":server:usecases"))
     implementation(project(":server:integration"))
     implementation(project(":server:infrastructure"))
-    implementation(kotlin("reflect"))
-    implementation(libs.spring.boot.starter)
-    implementation(libs.spring.boot.starter.jdbc)
-    runtimeOnly(libs.spring.boot.starter.actuator)
-    runtimeOnly(libs.micrometer.prometheus)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.suspendapp)
+    implementation(libs.suspendapp.ktor)
+    implementation(libs.arrow.fx.coroutines)
+    implementation(libs.micrometer.prometheus)
+    runtimeOnly(libs.logback.classic)
 
     testImplementation(libs.konsist)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

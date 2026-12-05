@@ -28,21 +28,21 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
     NavHost(navController, startDestination = start) {
         composable<SignIn> {
             SignInScreen(
-                viewModel { SignInViewModel(graph.client) },
+                viewModel { SignInViewModel(graph.client, graph.push) },
                 onSignedIn = { enter(Home) },
                 onSignUp = { navController.navigate(SignUp) },
             )
         }
         composable<SignUp> {
             SignUpScreen(
-                viewModel { SignUpViewModel(graph.client) },
+                viewModel { SignUpViewModel(graph.client, graph.push) },
                 onSignedIn = { enter(Home) },
                 onSignIn = { navController.popBackStack() },
             )
         }
         composable<Home> {
             GradesScreen(
-                viewModel { GradesViewModel(graph.client) },
+                viewModel { GradesViewModel(graph.client, push = graph.push) },
                 onSignedOut = { enter(SignIn) },
                 onNotifications = { navController.navigate(Notifications) },
             )

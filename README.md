@@ -74,6 +74,8 @@ By default the apps call `http://10.0.2.2:8080` on the Android emulator, which i
 ./gradlew :app:androidApp:installDebug -PapiUrl=https://siga.example.com
 ```
 
+The Android app receives pushes through OneSignal. After sign in it logs the device in under the user id the server sends to OneSignal, and asks for the notification permission on Android 13 and later. It uses the same OneSignal app as the legacy app, and `ONESIGNAL_APP_ID` or `-PoneSignalAppId` points it at another one. Desktop, web and iOS do not receive pushes yet.
+
 The server ships the web app. Building `server/application` compiles the production wasm bundle into its resources, and the server serves it at `/`, so the image is still one deployable and the app calls the API on its own origin. Any path outside `/api`, `/health` and `/metrics` answers with `index.html`, so a deep link opens the app on that screen. Unknown `/api` paths still answer a problem `404`.
 
 ### Installing

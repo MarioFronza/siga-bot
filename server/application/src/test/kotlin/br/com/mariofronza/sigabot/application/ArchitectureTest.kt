@@ -38,6 +38,10 @@ class ArchitectureTest : FunSpec({
         }
     }
 
+    test("production code runs without Spring") {
+        Konsist.scopeFromProduction().imports.assertFalse { it.name.startsWith("org.springframework.") }
+    }
+
     test("nullability is handled without the double-bang operator") {
         val doubleBang = Regex("!{2}")
         Konsist.scopeFromProject().files.assertFalse { doubleBang.containsMatchIn(it.text) }

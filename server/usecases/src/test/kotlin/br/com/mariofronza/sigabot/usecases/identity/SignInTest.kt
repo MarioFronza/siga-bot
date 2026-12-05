@@ -1,0 +1,45 @@
+package br.com.mariofronza.sigabot.usecases.identity
+
+import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
+import br.com.mariofronza.sigabot.entity.session.InvalidCredentialsException
+import br.com.mariofronza.sigabot.entity.user.AcademicAccount
+import br.com.mariofronza.sigabot.entity.user.Email
+import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.usecases.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+
+class SignInTest : FunSpec({
+
+    val user = User.registerStudent(Email.of("ana@test.com"), "hash-of-secret", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
+    val users: UserRepository = mockk()
+    every { users.findByEmail(Email.of("ana@test.com")) } returns user
+    every { users.findByEmail(Email.of("nobody@test.com")) } returns null
+    val hasher = object : PasswordHasher {
+        override fun hash(rawPassword: String) = "hash-of-$rawPassword"
+        override fun matches(rawPassword: String, hash: String) = hash == "hash-of-$rawPassword"
+    }
+    val openSession: OpenSession = mockk()
+    every { openSession(user) } returns Session("access", "refresh", user.id)
+    val signIn = SignIn(users, hasher, openSession)
+
+    test("opens a session when the password matches") {
+        signIn("ana@test.com", "secret") shouldBe Session("access", "refresh", user.id)
+    }
+
+    test("refuses a wrong password") {
+        shouldThrow<InvalidCredentialsException> { signIn("ana@test.com", "wrong") }
+    }
+
+    test("refuses an unknown email") {
+        shouldThrow<InvalidCredentialsException> { signIn("nobody@test.com", "secret") }
+    }
+
+    test("refuses an email that is not an email") {
+        shouldThrow<InvalidCredentialsException> { signIn("not-an-email", "secret") }
+    }
+})

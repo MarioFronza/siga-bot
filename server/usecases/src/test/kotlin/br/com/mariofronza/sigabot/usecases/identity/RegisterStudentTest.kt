@@ -14,6 +14,7 @@ import br.com.mariofronza.sigabot.entity.user.EmailAlreadyRegisteredException
 import br.com.mariofronza.sigabot.entity.user.Role
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.usecases.identity.port.InstitutionRepository
+import br.com.mariofronza.sigabot.usecases.identity.port.PasswordHasher
 import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import io.kotest.assertions.throwables.shouldThrow
@@ -34,7 +35,11 @@ class RegisterStudentTest : FunSpec({
         override fun <T> inTransaction(block: () -> T): T = block()
     }
     val saved = slot<User>()
-    val registerStudent = RegisterStudent(users, institutions, { "hashed-$it" }, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
+    val hasher = object : PasswordHasher {
+        override fun hash(rawPassword: String) = "hashed-$rawPassword"
+        override fun matches(rawPassword: String, hash: String) = hash == "hashed-$rawPassword"
+    }
+    val registerStudent = RegisterStudent(users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
 
     fun register(cpf: String = "00000000000") =
         registerStudent(RegisterStudent.Command(email = "Student@Test.com", password = "secret", cpf = cpf, sigaPassword = "siga"))
@@ -60,7 +65,7 @@ class RegisterStudentTest : FunSpec({
 
     test("grants ADMIN at sign-up only to an email the operator listed") {
         val withAdmins = RegisterStudent(
-            users, institutions, { "hashed-$it" }, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC),
+            users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC),
             adminEmails = setOf(Email.of("student@test.com")),
         )
 

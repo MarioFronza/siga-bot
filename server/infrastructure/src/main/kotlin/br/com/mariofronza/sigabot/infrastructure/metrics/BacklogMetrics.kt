@@ -6,10 +6,8 @@ import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.binder.MeterBinder
-import org.springframework.stereotype.Component
 import java.time.Clock
 
-@Component
 class BacklogMetrics(
     private val queue: SyncQueue,
     private val outbox: Outbox,

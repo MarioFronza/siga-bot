@@ -7,8 +7,8 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath(libs.codegen.testcontainers.postgresql)
-        classpath(libs.codegen.flyway.postgresql)
+        classpath(libs.testcontainers.postgresql)
+        classpath(libs.flyway.postgresql)
         classpath(libs.postgresql)
     }
 }

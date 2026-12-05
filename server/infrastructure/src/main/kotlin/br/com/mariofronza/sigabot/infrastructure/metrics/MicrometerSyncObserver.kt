@@ -2,10 +2,8 @@ package br.com.mariofronza.sigabot.infrastructure.metrics
 
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncObserver
 import io.micrometer.core.instrument.MeterRegistry
-import org.springframework.stereotype.Component
 import java.time.Duration
 
-@Component
 class MicrometerSyncObserver(
     private val registry: MeterRegistry,
 ) : SyncObserver {

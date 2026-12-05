@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.1](https://github.com/MarioFronza/siga-bot/compare/v3.3.0...v3.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** bump com.squareup.okhttp3:mockwebserver from 4.12.0 to 5.5.1 ([#107](https://github.com/MarioFronza/siga-bot/issues/107)) ([d2231b5](https://github.com/MarioFronza/siga-bot/commit/d2231b5a2e025140f3cf7f0aa2f73fa9fcfd73b2))
+* **deps:** bump the gradle group with 5 updates ([#106](https://github.com/MarioFronza/siga-bot/issues/106)) ([fecaa2f](https://github.com/MarioFronza/siga-bot/commit/fecaa2fbae01a17a76e81dc05cf88aa8b097d5a1))
+
 ## [3.3.0](https://github.com/MarioFronza/siga-bot/compare/v3.2.0...v3.3.0) (2026-11-21)
 
 

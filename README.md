@@ -56,6 +56,24 @@ Run the tests:
 ./gradlew test
 ```
 
+## Apps
+
+`app/` holds one Compose Multiplatform app for Android, iOS, desktop and web. `app/shared` has the screens and ViewModels and talks to the server through `shared/api`. The Android app needs the Android SDK (compileSdk 37.1), and the iOS app needs a Mac with Xcode.
+
+```bash
+./gradlew :app:androidApp:installDebug
+./gradlew :app:desktopApp:run
+./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
+```
+
+For iOS, open `app/iosApp/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme. Its build phase compiles the shared framework with Gradle.
+
+By default the apps call `http://10.0.2.2:8080` on the Android emulator, which is the host machine, `http://localhost:8080` on desktop and iOS, and their own origin on the web. Point every app at another server with `-PapiUrl`:
+
+```bash
+./gradlew :app:androidApp:installDebug -PapiUrl=https://siga.example.com
+```
+
 ## Release
 
 Every pull request runs the Gradle build and tests, builds the Docker image, scans it with Trivy (failing on fixable `HIGH` or `CRITICAL` vulnerabilities), and starts it against Postgres 18, failing unless the container reports `healthy`. It also checks that the title follows [Conventional Commits](https://www.conventionalcommits.org), because the squash commit title drives the release. All of these checks must pass before merging into `main`.

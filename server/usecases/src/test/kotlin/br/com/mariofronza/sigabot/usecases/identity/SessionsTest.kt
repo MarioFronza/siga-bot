@@ -1,7 +1,10 @@
 package br.com.mariofronza.sigabot.usecases.identity
 
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.session.InvalidRefreshTokenException
+import br.com.mariofronza.sigabot.entity.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.usecases.assertRaised
+import br.com.mariofronza.sigabot.usecases.succeeding
+import io.kotest.matchers.types.shouldBeInstanceOf
 import br.com.mariofronza.sigabot.entity.session.RefreshToken
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
 import br.com.mariofronza.sigabot.entity.user.Email
@@ -9,7 +12,6 @@ import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.usecases.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import br.com.mariofronza.sigabot.usecases.shared.TransactionRunner
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -59,26 +61,26 @@ class SessionsTest : FunSpec({
         val (open, refresh) = sessions(tokens)
         val first = open(user)
 
-        val second = refresh(first.refreshToken)
+        val second = succeeding { refresh(first.refreshToken) }
 
         second.refreshToken shouldNotBe first.refreshToken
-        refresh(second.refreshToken).userId shouldBe user.id
+        succeeding { refresh(second.refreshToken) }.userId shouldBe user.id
     }
 
     test("revokes the whole session when a rotated token is reused") {
         val tokens = InMemoryTokens()
         val (open, refresh) = sessions(tokens)
         val first = open(user)
-        val second = refresh(first.refreshToken)
+        val second = succeeding { refresh(first.refreshToken) }
 
-        shouldThrow<InvalidRefreshTokenException> { refresh(first.refreshToken) }
-        shouldThrow<InvalidRefreshTokenException> { refresh(second.refreshToken) }
+        assertRaised { refresh(first.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
+        assertRaised { refresh(second.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("refuses an unknown refresh token") {
         val (_, refresh) = sessions(InMemoryTokens())
 
-        shouldThrow<InvalidRefreshTokenException> { refresh("forged") }
+        assertRaised { refresh("forged") }.shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("refuses an expired refresh token") {
@@ -87,7 +89,7 @@ class SessionsTest : FunSpec({
         val session = open(user)
         val later = RefreshSession(tokens, users, open, transaction, Clock.fixed(now.plusSeconds(31L * 24 * 3600), ZoneOffset.UTC))
 
-        shouldThrow<InvalidRefreshTokenException> { later(session.refreshToken) }
+        assertRaised { later(session.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("logs out by revoking the session of a refresh token") {
@@ -97,6 +99,6 @@ class SessionsTest : FunSpec({
 
         RevokeSession(tokens, clock)(session.refreshToken)
 
-        shouldThrow<InvalidRefreshTokenException> { refresh(session.refreshToken) }
+        assertRaised { refresh(session.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
     }
 })

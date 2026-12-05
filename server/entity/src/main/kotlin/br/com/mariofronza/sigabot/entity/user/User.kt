@@ -1,5 +1,8 @@
 package br.com.mariofronza.sigabot.entity.user
 
+import arrow.core.raise.Raise
+import arrow.core.raise.context.ensureNotNull
+import br.com.mariofronza.sigabot.entity.error.NoAcademicAccount
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 
 data class User(
@@ -14,8 +17,9 @@ data class User(
     val username: String
         get() = if (fullName.isNotEmpty()) fullName.split(" ").first() else ""
 
+    context(_: Raise<NoAcademicAccount>)
     fun accountAt(institution: InstitutionCode): AcademicAccount =
-        academicAccounts.firstOrNull { it.institution == institution } ?: throw NoAcademicAccountException(id, institution)
+        ensureNotNull(academicAccounts.firstOrNull { it.institution == institution }) { NoAcademicAccount(id, institution) }
 
     fun rename(fullName: String) = copy(fullName = fullName)
 

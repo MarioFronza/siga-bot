@@ -1,5 +1,9 @@
 package br.com.mariofronza.sigabot.entity.user
 
+import arrow.core.raise.Raise
+import arrow.core.raise.context.ensure
+import br.com.mariofronza.sigabot.entity.error.notBlank
+
 @JvmInline
 value class Cpf private constructor(val value: String) {
 
@@ -8,6 +12,13 @@ value class Cpf private constructor(val value: String) {
             val digits = raw.filter(Char::isDigit)
             require(digits.isNotEmpty()) { "CPF must have digits" }
             return Cpf(digits)
+        }
+
+        context(_: Raise<String>)
+        fun parse(raw: String): Cpf {
+            notBlank(raw)
+            ensure(raw.any(Char::isDigit)) { "must have digits" }
+            return of(raw)
         }
     }
 }

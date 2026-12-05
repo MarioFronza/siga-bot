@@ -1,7 +1,5 @@
 package br.com.mariofronza.sigabot.extraction
 
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
 import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
@@ -47,7 +45,7 @@ class SemesterResultsExtraction(
 
         return SemesterResultsExtractionOutput(
             studentName = studentName,
-            course = semesterResultsOutput.firstOrNull()?.course ?: throw SigaLayoutChangedException("SIGA listed no periods"),
+            course = semesterResultsOutput.firstOrNull()?.course ?: throw SigaFailure.LayoutChanged("SIGA listed no periods"),
             semesterResultsPeriod = semesterResultsOutput.map { it.toSemesterResultsPeriod() }
         )
     }
@@ -57,7 +55,7 @@ class SemesterResultsExtraction(
             is StepResponse.StepSuccess<*> -> {
                 cookieParser.extractAction(response.payload.toString())
             }
-            else -> throw SigaUnavailableException("SIGA did not open a session")
+            else -> throw SigaFailure.Unavailable("SIGA did not open a session")
         }
     }
 
@@ -69,7 +67,7 @@ class SemesterResultsExtraction(
             is StepResponse.StepSuccess<*> -> {
                 response.payload.toString()
             }
-            else -> throw SigaUnavailableException("SIGA did not answer the login")
+            else -> throw SigaFailure.Unavailable("SIGA did not answer the login")
         }
         extractorContext.url = dashboardParser.extractDashboardSemesterResultsUrl(payload)
         return dashboardParser.extractStudentName(payload)
@@ -82,7 +80,7 @@ class SemesterResultsExtraction(
                 is StepResponse.StepSuccess<*> -> {
                     dashboardParser.extractSemesterResultsUrl(response.payload.toString())
                 }
-                else -> throw SigaUnavailableException("SIGA did not open the semester results")
+                else -> throw SigaFailure.Unavailable("SIGA did not open the semester results")
             }
     }
 
@@ -92,7 +90,7 @@ class SemesterResultsExtraction(
             is StepResponse.StepSuccess<*> -> {
                 periodsParser.extractPeriods(response.payload.toString())
             }
-            else -> throw SigaUnavailableException("SIGA did not list the periods")
+            else -> throw SigaFailure.Unavailable("SIGA did not list the periods")
         }
     }
 
@@ -105,7 +103,7 @@ class SemesterResultsExtraction(
             is StepResponse.StepSuccess<*> -> {
                 semesterResultsParser.extractSemesterResults(response.payload.toString(), periodIdentified)
             }
-            else -> throw SigaUnavailableException("SIGA did not answer the period $periodIdentified")
+            else -> throw SigaFailure.Unavailable("SIGA did not answer the period $periodIdentified")
         }
     }
 

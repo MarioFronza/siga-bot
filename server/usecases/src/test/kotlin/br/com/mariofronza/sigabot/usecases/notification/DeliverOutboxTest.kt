@@ -1,5 +1,9 @@
 package br.com.mariofronza.sigabot.usecases.notification
 
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.NotificationError
+import br.com.mariofronza.sigabot.entity.error.PushFailed
+import io.mockk.MockKMatcherScope
 import br.com.mariofronza.sigabot.entity.user.UserId
 import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
 import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
@@ -14,6 +18,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
+private fun MockKMatcherScope.anyRaise(): Raise<NotificationError> = any()
+
 class DeliverOutboxTest : FunSpec({
 
     val now = Instant.parse("2026-11-20T12:00:00Z")
@@ -23,15 +29,18 @@ class DeliverOutboxTest : FunSpec({
         val pushSender: PushSender = mockk()
         val ana = UserId.generate()
         val bia = UserId.generate()
+        val caio = UserId.generate()
         coEvery { outbox.claimPending(now, 50, Duration.ofMinutes(5), DeliverOutbox.MAX_ATTEMPTS) } returns
-            listOf(OutboxMessage(1, ana, "oi Ana", attempts = 0), OutboxMessage(2, bia, "oi Bia", attempts = 2))
-        coEvery { pushSender.sendTo(ana, "oi Ana") } returns Unit
-        coEvery { pushSender.sendTo(bia, "oi Bia") } throws IllegalStateException("OneSignal down")
+            listOf(OutboxMessage(1, ana, "oi Ana", attempts = 0), OutboxMessage(2, bia, "oi Bia", attempts = 2), OutboxMessage(3, caio, "oi Caio", attempts = 0))
+        coEvery { context(anyRaise()) { pushSender.sendTo(ana, "oi Ana") } } returns Unit
+        coEvery { context(anyRaise()) { pushSender.sendTo(bia, "oi Bia") } } answers { firstArg<Raise<NotificationError>>().raise(PushFailed("OneSignal answered 400")) }
+        coEvery { context(anyRaise()) { pushSender.sendTo(caio, "oi Caio") } } throws IllegalStateException("OneSignal down")
 
         DeliverOutbox(outbox, pushSender, Clock.fixed(now, ZoneOffset.UTC))() shouldBe 1
 
         coVerify { outbox.delivered(1) }
         coVerify { outbox.failed(2, now.plus(Duration.ofMinutes(2))) }
+        coVerify { outbox.failed(3, now.plus(Duration.ofSeconds(30))) }
         coVerify(exactly = 0) { outbox.delivered(2) }
     }
 

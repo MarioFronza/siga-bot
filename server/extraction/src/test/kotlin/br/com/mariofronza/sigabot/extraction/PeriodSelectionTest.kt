@@ -1,8 +1,6 @@
 package br.com.mariofronza.sigabot.extraction
 
 import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaPeriodNotFoundException
 import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -25,10 +23,10 @@ class PeriodSelectionTest : FunSpec({
     }
 
     test("reports a period SIGA does not list") {
-        shouldThrow<SigaPeriodNotFoundException> { selectPeriods(periods, SyncScope.Period(AcademicPeriod(2030, 1))) }
+        shouldThrow<SigaFailure.PeriodNotFound> { selectPeriods(periods, SyncScope.Period(AcademicPeriod(2030, 1))) }
     }
 
     test("reports a layout change when no listed period can be read") {
-        shouldThrow<SigaLayoutChangedException> { selectPeriods(mapOf("Extensão 1" to "9"), SyncScope.Latest) }
+        shouldThrow<SigaFailure.LayoutChanged> { selectPeriods(mapOf("Extensão 1" to "9"), SyncScope.Latest) }
     }
 })

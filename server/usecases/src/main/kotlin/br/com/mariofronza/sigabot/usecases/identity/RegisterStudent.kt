@@ -1,18 +1,26 @@
 package br.com.mariofronza.sigabot.usecases.identity
 
-import br.com.mariofronza.sigabot.entity.user.Role
+import arrow.core.raise.Raise
+import arrow.core.raise.context.accumulate
+import arrow.core.raise.context.accumulating
+import arrow.core.raise.context.withError
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
+import br.com.mariofronza.sigabot.entity.error.UserError
+import br.com.mariofronza.sigabot.entity.error.field
+import br.com.mariofronza.sigabot.entity.error.notBlank
 import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
 import br.com.mariofronza.sigabot.entity.user.AcademicAccount
-import br.com.mariofronza.sigabot.entity.user.AcademicAccountAlreadyRegisteredException
 import br.com.mariofronza.sigabot.entity.user.Cpf
 import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.EmailAlreadyRegisteredException
+import br.com.mariofronza.sigabot.entity.user.Role
 import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.identity.port.InstitutionRepository
 import br.com.mariofronza.sigabot.usecases.identity.port.PasswordHasher
 import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.usecases.shared.TransactionRunner
 import java.time.Clock
 
@@ -29,14 +37,15 @@ class RegisterStudent(
 
     data class Command(val email: String, val password: String, val cpf: String, val sigaPassword: String)
 
+    context(_: Raise<InvalidInput>, conflict: Raise<UserError>)
     suspend operator fun invoke(command: Command): User {
-        val email = Email.of(command.email)
-        val loginDigest = secretCipher.digest(Cpf.of(command.cpf).value)
+        val (email, cpf) = command.validated()
+        val loginDigest = secretCipher.digest(cpf.value)
         val institution = InstitutionCode.UDESC
 
-        if (users.findByEmail(email) != null) throw EmailAlreadyRegisteredException()
+        if (users.findByEmail(email) != null) conflict.raise(EmailAlreadyRegistered)
         checkNotNull(institutions.findByCode(institution)) { "Institution $institution is not seeded" }
-        if (users.existsByLoginDigest(institution, loginDigest)) throw AcademicAccountAlreadyRegisteredException()
+        if (users.existsByLoginDigest(institution, loginDigest)) conflict.raise(AcademicAccountAlreadyRegistered)
 
         val account = AcademicAccount(
             institution = institution,
@@ -47,7 +56,18 @@ class RegisterStudent(
         val student = User.registerStudent(email, passwordHasher.hash(command.password), account)
             .let { if (email in adminEmails) it.grant(Role.ADMIN) else it }
         return transaction.inTransaction {
-            users.save(student).also { syncQueue.enqueue(it.id, clock.instant()) }
+            context(conflict) { users.register(student) }.also { syncQueue.enqueue(it.id, clock.instant()) }
+        }
+    }
+
+    context(_: Raise<InvalidInput>)
+    private fun Command.validated(): Pair<Email, Cpf> = withError(::InvalidInput) {
+        accumulate {
+            val email by accumulating { field("email") { Email.parse(email) } }
+            accumulating { field("password") { notBlank(password) } }
+            val cpf by accumulating { field("cpf") { Cpf.parse(cpf) } }
+            accumulating { field("sigaPassword") { notBlank(sigaPassword) } }
+            email to cpf
         }
     }
 }

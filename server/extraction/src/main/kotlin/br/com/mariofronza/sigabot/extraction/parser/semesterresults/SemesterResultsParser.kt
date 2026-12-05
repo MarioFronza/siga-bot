@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.extraction.parser.semesterresults
 
-import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
+import br.com.mariofronza.sigabot.extraction.SigaFailure
 import br.com.mariofronza.sigabot.extraction.parser.requireElementById
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultOutput
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultPeriod
@@ -34,7 +34,7 @@ class SemesterResultsParser {
 
     private fun extractSemesterResults(resultSpan: Element): MutableList<SemesterResult> {
         val table = resultSpan.selectFirst("center > table.delimitador > tbody")
-            ?: throw SigaLayoutChangedException("SIGA results have no table")
+            ?: throw SigaFailure.LayoutChanged("SIGA results have no table")
         val semesterResults = mutableListOf<SemesterResult>()
         table.children().mapIndexed { index, row ->
             if (row.childrenSize() == 10 && index != 0) {

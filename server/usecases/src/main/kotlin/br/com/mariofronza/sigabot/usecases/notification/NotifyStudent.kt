@@ -1,10 +1,13 @@
 package br.com.mariofronza.sigabot.usecases.notification
 
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
+import br.com.mariofronza.sigabot.entity.error.UserError
+import br.com.mariofronza.sigabot.entity.error.UserNotFound
 import br.com.mariofronza.sigabot.entity.notification.Notification
 import br.com.mariofronza.sigabot.entity.notification.NotificationKind
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.entity.user.UserId
-import br.com.mariofronza.sigabot.entity.user.UserNotFoundException
 import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
 import br.com.mariofronza.sigabot.usecases.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
@@ -19,8 +22,10 @@ class NotifyStudent(
 
     data class Sent(val notification: Notification, val recipient: User)
 
+    context(_: Raise<InvalidInput>, missing: Raise<UserError>)
     suspend operator fun invoke(recipient: UserId, message: String): Sent {
-        val student = users.findById(recipient) ?: throw UserNotFoundException(recipient)
+        announcement(message)
+        val student = users.findById(recipient) ?: missing.raise(UserNotFound(recipient))
         val notification = transaction.inTransaction {
             outbox.add(student.id, message)
             notifications.save(Notification(recipient = student.id, message = message, kind = NotificationKind.ANNOUNCEMENT))

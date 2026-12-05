@@ -1,5 +1,10 @@
 package br.com.mariofronza.sigabot.usecases.academic.port
 
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.entity.error.SigaCredentialRejected
+import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.entity.error.SigaPeriodNotFound
+import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
 import br.com.mariofronza.sigabot.entity.user.UserId
 import java.time.Duration
 import java.time.Instant
@@ -42,11 +47,11 @@ enum class SyncFailureReason {
     ;
 
     companion object {
-        fun of(error: Throwable) = when (error) {
-            is SigaCredentialRejectedException -> INVALID_CREDENTIAL
-            is SigaUnavailableException -> SIGA_UNAVAILABLE
-            is SigaLayoutChangedException -> SIGA_CHANGED
-            else -> UNKNOWN
+        fun of(error: AcademicSystemError) = when (error) {
+            SigaCredentialRejected -> INVALID_CREDENTIAL
+            is SigaUnavailable -> SIGA_UNAVAILABLE
+            is SigaLayoutChanged -> SIGA_CHANGED
+            is SigaPeriodNotFound -> UNKNOWN
         }
     }
 }

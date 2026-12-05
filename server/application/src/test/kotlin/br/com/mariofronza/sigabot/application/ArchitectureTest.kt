@@ -15,7 +15,7 @@ class ArchitectureTest : FunSpec({
 
     test("the domain depends on nothing but the language") {
         module("entity").imports.assertTrue { import ->
-            import.name.startsWith("$root.entity.") || import.name.startsWith("java.") || import.name.startsWith("kotlin.")
+            listOf("$root.entity.", "java.", "kotlin.", "arrow.").any { import.name.startsWith(it) }
         }
     }
 
@@ -26,7 +26,7 @@ class ArchitectureTest : FunSpec({
     }
 
     test("use cases depend only on the domain, the language, coroutines and a logging facade") {
-        val allowed = listOf("$root.entity.", "$root.usecases.", "java.", "kotlin.", "kotlinx.coroutines.", "org.slf4j.")
+        val allowed = listOf("$root.entity.", "$root.usecases.", "java.", "kotlin.", "kotlinx.coroutines.", "arrow.", "org.slf4j.")
         module("usecases").imports.assertTrue { import -> allowed.any { import.name.startsWith(it) } }
     }
 

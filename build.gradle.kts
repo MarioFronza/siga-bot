@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.kotlin.spring) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotest) apply false
@@ -15,7 +14,6 @@ val catalog = libs
 
 project(":server").subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
-    apply(plugin = "org.jetbrains.kotlin.plugin.spring")
 
     repositories {
         mavenCentral()
@@ -32,12 +30,8 @@ project(":server").subprojects {
     }
 
     dependencies {
-        "implementation"(platform(catalog.spring.boot.bom))
-
-        "testImplementation"(platform(catalog.spring.boot.bom))
         "testImplementation"(catalog.kotest.runner)
         "testImplementation"(catalog.mockk)
-        "testImplementation"(catalog.spring.test)
         "testRuntimeOnly"(catalog.junit.platform.launcher)
     }
 }

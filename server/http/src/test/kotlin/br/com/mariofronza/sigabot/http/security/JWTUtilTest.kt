@@ -1,18 +1,23 @@
 package br.com.mariofronza.sigabot.http.security
 
-import io.kotest.matchers.shouldBe
+import br.com.mariofronza.sigabot.entity.user.Email
+import br.com.mariofronza.sigabot.entity.user.Role
+import br.com.mariofronza.sigabot.entity.user.User
 import com.auth0.jwt.exceptions.JWTVerificationException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
-import org.springframework.security.core.userdetails.User
+import io.kotest.matchers.shouldBe
 
 class JWTUtilTest : FunSpec({
 
     val jwtUtil = JWTUtil("test-secret-test-secret-test-secret-0123")
-    val user = User.withUsername("student@test.com").password("hash").authorities("STUDENT").build()
+    val user = User(isActive = true, email = Email.of("student@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
 
-    test("reads back the subject of an access token it issued") {
-        jwtUtil.decodeAccessToken(jwtUtil.generateAccessToken(user)).subject shouldBe "student@test.com"
+    test("reads back the subject and roles of an access token it issued") {
+        val token = jwtUtil.decodeAccessToken(jwtUtil.generateAccessToken(user))
+
+        token.subject shouldBe "student@test.com"
+        token.getClaim("roles").asList(String::class.java) shouldBe listOf("STUDENT")
     }
 
     test("rejects an access token signed with another secret") {

@@ -1,15 +1,22 @@
+plugins {
+    alias(libs.plugins.kotlin.serialization)
+}
+
 dependencies {
     implementation(project(":server:usecases"))
     implementation(project(":server:entity"))
-    implementation(kotlin("reflect"))
-    implementation(libs.spring.boot.starter.webmvc)
-    implementation(libs.spring.boot.starter.security)
-    implementation(libs.spring.boot.starter.validation)
-    implementation(libs.spring.boot.data.commons)
-    implementation(libs.jackson.module.kotlin)
+    api(project(":shared:api"))
+    api(libs.ktor.server.core)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.ktor.server.resources)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.auth)
+    implementation(libs.ktor.server.auth.jwt)
+    implementation(libs.ktor.server.rate.limit)
+    implementation(libs.ktor.server.metrics.micrometer)
+    api(libs.micrometer.prometheus)
     implementation(libs.java.jwt)
-    implementation(libs.springdoc.webmvc.api)
 
-    testImplementation(libs.spring.boot.starter.webmvc.test)
-    testImplementation(libs.kotest.spring)
+    testImplementation(libs.ktor.server.test.host)
 }

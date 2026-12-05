@@ -7,8 +7,8 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath(libs.codegen.testcontainers.postgresql)
-        classpath(libs.codegen.flyway.postgresql)
+        classpath(libs.testcontainers.postgresql)
+        classpath(libs.flyway.postgresql)
         classpath(libs.postgresql)
     }
 }
@@ -23,6 +23,7 @@ dependencies {
     implementation(kotlin("reflect"))
     api(libs.jooq)
     api(libs.hikari)
+    implementation(platform(libs.jackson.bom))
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
 

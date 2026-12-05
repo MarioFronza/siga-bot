@@ -3,8 +3,7 @@ package br.com.mariofronza.sigabot.extraction
 import br.com.mariofronza.sigabot.usecases.academic.port.SigaLayoutChangedException
 import br.com.mariofronza.sigabot.usecases.academic.port.SigaUnavailableException
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse
-import br.com.mariofronza.sigabot.extraction.connector.Connector
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.extraction.extractor.dashboard.DashboardExtractor
 import br.com.mariofronza.sigabot.extraction.extractor.periods.PeriodsExtractor
@@ -17,9 +16,7 @@ import br.com.mariofronza.sigabot.extraction.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.extraction.parser.semesterresults.SemesterResultsParser
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionOutput
-import org.springframework.stereotype.Component
 
-@Component
 class SemesterResultsExtraction(
     private val cookieExtractor: CookieExtractor,
     private val dashboardExtractor: DashboardExtractor,
@@ -30,14 +27,8 @@ class SemesterResultsExtraction(
     private val dashboardParser: DashboardParser,
     private val periodsParser: PeriodsParser,
     private val semesterResultsParser: SemesterResultsParser,
+    private val siga: SigaConnector = SigaConnector(),
 ) {
-
-    private val retrofitSigaConnection: RetrofitSigaConnector
-
-    init {
-        val connector = Connector()
-        retrofitSigaConnection = connector.createConnection()
-    }
 
     fun extract(
         extractSemesterResultsInput: SemesterResultsExtractionInput,
@@ -62,7 +53,7 @@ class SemesterResultsExtraction(
     }
 
     private fun extractCookie(extractorContext: ExtractorContext) {
-        extractorContext.url = when (val response = cookieExtractor.execute(retrofitSigaConnection, extractorContext)) {
+        extractorContext.url = when (val response = cookieExtractor.execute(siga, extractorContext)) {
             is StepResponse.StepSuccess<*> -> {
                 cookieParser.extractAction(response.payload.toString())
             }
@@ -74,7 +65,7 @@ class SemesterResultsExtraction(
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput): String {
         val payload = when (val response =
-            dashboardExtractor.execute(retrofitSigaConnection, extractorContext, extractSemesterResultsInput)) {
+            dashboardExtractor.execute(siga, extractorContext, extractSemesterResultsInput)) {
             is StepResponse.StepSuccess<*> -> {
                 response.payload.toString()
             }
@@ -87,7 +78,7 @@ class SemesterResultsExtraction(
     private fun extractSemesterResultDashboard(extractorContext: ExtractorContext) {
         extractorContext.url =
             when (val response =
-                dashboardSemesterResultsExtractor.execute(retrofitSigaConnection, extractorContext)) {
+                dashboardSemesterResultsExtractor.execute(siga, extractorContext)) {
                 is StepResponse.StepSuccess<*> -> {
                     dashboardParser.extractSemesterResultsUrl(response.payload.toString())
                 }
@@ -97,7 +88,7 @@ class SemesterResultsExtraction(
 
     private fun extractPeriods(extractorContext: ExtractorContext): Map<String, String> {
         return when (val response =
-            periodsExtractor.execute(retrofitSigaConnection, extractorContext)) {
+            periodsExtractor.execute(siga, extractorContext)) {
             is StepResponse.StepSuccess<*> -> {
                 periodsParser.extractPeriods(response.payload.toString())
             }
@@ -110,7 +101,7 @@ class SemesterResultsExtraction(
         periodIdentified: String
     ): SemesterResultsParser.SemesterResultsResponse {
         return when (val response =
-            semesterResultsExtractor.execute(retrofitSigaConnection, extractorContext, periodIdentified)) {
+            semesterResultsExtractor.execute(siga, extractorContext, periodIdentified)) {
             is StepResponse.StepSuccess<*> -> {
                 semesterResultsParser.extractSemesterResults(response.payload.toString(), periodIdentified)
             }

@@ -5,13 +5,11 @@ import br.com.mariofronza.sigabot.extraction.apisteps.dashboard.DashboardRedirec
 import br.com.mariofronza.sigabot.extraction.apisteps.dashboard.DashboardStep
 import br.com.mariofronza.sigabot.extraction.apisteps.login.LoginRedirectStep
 import br.com.mariofronza.sigabot.extraction.apisteps.login.LoginStep
-import br.com.mariofronza.sigabot.extraction.connector.RetrofitSigaConnector
+import br.com.mariofronza.sigabot.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.extraction.dto.SemesterResultsExtractionInput
-import org.springframework.stereotype.Component
 
-@Component
 class DashboardExtractor(
     private val loginStep: LoginStep,
     private val loginRedirectStep: LoginRedirectStep,
@@ -20,7 +18,7 @@ class DashboardExtractor(
 ) {
 
     fun execute(
-        connection: RetrofitSigaConnector,
+        connection: SigaConnector,
         extractorContext: ExtractorContext,
         extractSemesterResultsInput: SemesterResultsExtractionInput
     ): StepResponse {

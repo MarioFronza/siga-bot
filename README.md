@@ -98,7 +98,7 @@ Every student has a row in `sync_jobs` with the time of their next sync. Each in
 
 Pushes go through an outbox. New-grade and admin messages are written in the same transaction as the data they describe. Every 10 seconds each instance claims up to 50 pending pushes with `FOR UPDATE SKIP LOCKED` and a 5-minute lease, so two instances never send the same push. A failed push retries after 30 seconds, doubling up to an hour, for up to 10 attempts (about 4.5 hours). A OneSignal outage no longer loses pushes, and nothing is sent for data that was rolled back. Delivery is at least once: a crash between OneSignal accepting a push and marking it delivered sends it again.
 
-Prometheus metrics, served at `GET /metrics`: `siga_sync_duration_seconds`, `siga_sync_failures_total{reason}`, `siga_sync_queue_due` and `siga_outbox_pending`.
+Prometheus metrics, served at `GET /metrics`: `siga_sync_duration_seconds`, `siga_sync_failures_total{reason}`, `siga_sync_queue_due` and `siga_outbox_pending`. A failure is counted under the same reason the sync status reports: `INVALID_CREDENTIAL`, `SIGA_UNAVAILABLE`, `SIGA_CHANGED` or `UNKNOWN`.
 
 ## Database
 

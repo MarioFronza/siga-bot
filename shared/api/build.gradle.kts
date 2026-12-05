@@ -5,12 +5,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-repositories {
-    mavenCentral()
-}
-
 kotlin {
-    jvmToolchain(25)
+    jvmToolchain(17)
 
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)

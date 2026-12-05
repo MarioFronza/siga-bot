@@ -14,6 +14,7 @@ import br.com.mariofronza.sigabot.entity.user.Role
 import br.com.mariofronza.sigabot.entity.user.User
 import br.com.mariofronza.sigabot.entity.user.UserId
 import br.com.mariofronza.sigabot.http.security.JWTUtil
+import br.com.mariofronza.sigabot.http.security.clientAddress
 import br.com.mariofronza.sigabot.usecases.academic.ListEnrolledPeriods
 import br.com.mariofronza.sigabot.usecases.academic.ListPeriodEnrollments
 import br.com.mariofronza.sigabot.usecases.academic.RequestSync
@@ -113,7 +114,10 @@ fun Application.api(deps: ApiDependencies) {
     install(RateLimit) {
         register(SigaLogin) {
             rateLimiter(limit = deps.rateLimitPerMinute, refillPeriod = 1.minutes)
-            requestKey { call -> "${call.request.origin.remoteHost} ${call.request.path()}" }
+            requestKey { call ->
+                val address = clientAddress(call.request.local.remoteAddress, call.request.headers[HttpHeaders.XForwardedFor])
+                "$address ${call.request.path()}"
+            }
         }
     }
     install(Authentication) {

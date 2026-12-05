@@ -4,7 +4,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
 
-/** The JSON below is copied from the README, which documents what the server answers. */
 class ContractJsonTest : FunSpec({
 
     test("encodes a sign up") {

@@ -15,7 +15,6 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
-        // Tests run on Node, so they need no browser on the build machine.
         browser { testTask { enabled = false } }
         nodejs()
     }

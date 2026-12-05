@@ -7,7 +7,6 @@ application {
     applicationDefaultJvmArgs = listOf(
         "-Duser.timezone=UTC",
         "-XX:MaxRAMPercentage=75",
-        // SuspendApp handles SIGTERM, so Ktor's own shutdown hook would only race it.
         "-Dio.ktor.server.engine.ShutdownHook=false",
         "--enable-native-access=ALL-UNNAMED",
     )

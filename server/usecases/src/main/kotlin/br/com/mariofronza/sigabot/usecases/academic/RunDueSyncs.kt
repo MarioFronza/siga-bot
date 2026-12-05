@@ -34,7 +34,6 @@ class RunDueSyncs(
 
     private val slots = Semaphore(settings.concurrency)
 
-    /** Claims as many due jobs as there are free slots and syncs each one in [workers]. Returns how many it claimed. */
     suspend operator fun invoke(scope: SyncScope, workers: CoroutineScope): Int {
         var free = 0
         while (slots.tryAcquire()) free++

@@ -1,0 +1,15 @@
+package br.com.mariofronza.sigabot.app
+
+import br.com.mariofronza.sigabot.api.SigaBotClient
+import br.com.mariofronza.sigabot.api.TokenStore
+import io.ktor.client.engine.HttpClientEngine
+
+internal expect fun httpEngine(): HttpClientEngine
+
+class AppGraph(
+    val tokens: TokenStore,
+    val serverUrl: String = apiUrl(),
+    engine: HttpClientEngine = httpEngine(),
+) {
+    val client = SigaBotClient(serverUrl, tokens, engine)
+}

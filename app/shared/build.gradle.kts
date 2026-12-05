@@ -70,9 +70,23 @@ kotlin {
                 implementation(libs.androidx.navigation.compose)
             }
         }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.cio)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.cio)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+        }
         jvmTest.dependencies {
             implementation(libs.kotest.assertions.core)
             implementation(libs.kotest.runner)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

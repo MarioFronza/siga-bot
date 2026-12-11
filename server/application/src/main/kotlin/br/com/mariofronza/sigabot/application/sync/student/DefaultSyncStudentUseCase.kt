@@ -1,6 +1,7 @@
-package br.com.mariofronza.sigabot.application.academic
+package br.com.mariofronza.sigabot.application.sync.student
 
 import arrow.core.raise.Raise
+import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
@@ -20,19 +21,19 @@ import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserGateway
 import org.slf4j.LoggerFactory
 
-class SyncStudentGrades(
+class DefaultSyncStudentUseCase(
     private val users: UserGateway,
     private val enrollments: EnrollmentGateway,
     private val academicSystems: List<AcademicSystemGateway>,
-    private val secretCipher: CredentialCipher,
+    private val credentialCipher: CredentialCipher,
     private val outbox: PushOutboxGateway,
     private val notifications: NotificationGateway,
     private val transaction: TransactionRunner,
-) {
+) : SyncStudentUseCase() {
 
-    context(_: Raise<AcademicSystemError>)
-    suspend operator fun invoke(user: User, scope: SyncScope): List<AcademicPeriod> =
-        user.academicAccounts.flatMap { sync(user, it, scope) }.distinct()
+    override suspend fun execute(input: SyncStudentCommand) = either {
+        SyncStudentOutput(input.student.academicAccounts.flatMap { sync(input.student, it, input.scope) }.distinct())
+    }
 
     context(_: Raise<AcademicSystemError>)
     private suspend fun sync(user: User, account: AcademicAccount, scope: SyncScope): List<AcademicPeriod> {
@@ -73,11 +74,11 @@ class SyncStudentGrades(
         }
 
     private fun credentialsOf(account: AcademicAccount) = AcademicSystemGateway.Credentials(
-        login = secretCipher.decrypt(account.loginCiphertext),
-        password = secretCipher.decrypt(account.passwordCiphertext),
+        login = credentialCipher.decrypt(account.loginCiphertext),
+        password = credentialCipher.decrypt(account.passwordCiphertext),
     )
 
     companion object {
-        private val logger = LoggerFactory.getLogger(SyncStudentGrades::class.java)
+        private val logger = LoggerFactory.getLogger(DefaultSyncStudentUseCase::class.java)
     }
 }

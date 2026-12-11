@@ -1,10 +1,9 @@
-package br.com.mariofronza.sigabot.application.academic
+package br.com.mariofronza.sigabot.domain.sync
 
 import br.com.mariofronza.sigabot.domain.exceptions.SigaCredentialRejected
 import br.com.mariofronza.sigabot.domain.exceptions.SigaLayoutChanged
 import br.com.mariofronza.sigabot.domain.exceptions.SigaPeriodNotFound
 import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
-import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

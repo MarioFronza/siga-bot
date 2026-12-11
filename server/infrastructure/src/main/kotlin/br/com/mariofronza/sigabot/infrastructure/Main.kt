@@ -5,12 +5,8 @@ import arrow.continuations.ktor.server
 import arrow.fx.coroutines.ResourceScope
 import arrow.fx.coroutines.autoCloseable
 import arrow.fx.coroutines.resourceScope
-import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
-import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
-import br.com.mariofronza.sigabot.application.academic.RequestSync
-import br.com.mariofronza.sigabot.application.academic.RunDueSyncs
-import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
-import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.DefaultListEnrollmentsUseCase
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.DefaultListEnrolledPeriodsUseCase
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
@@ -19,6 +15,11 @@ import br.com.mariofronza.sigabot.application.session.SessionIssuer
 import br.com.mariofronza.sigabot.application.session.create.DefaultCreateSessionUseCase
 import br.com.mariofronza.sigabot.application.session.refresh.DefaultRefreshSessionUseCase
 import br.com.mariofronza.sigabot.application.session.revoke.DefaultRevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.sync.request.DefaultRequestSyncUseCase
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.DefaultGetSyncStatusUseCase
+import br.com.mariofronza.sigabot.application.sync.run.DefaultRunDueSyncsUseCase
+import br.com.mariofronza.sigabot.application.sync.run.RunDueSyncsCommand
+import br.com.mariofronza.sigabot.application.sync.student.DefaultSyncStudentUseCase
 import br.com.mariofronza.sigabot.application.user.create.DefaultCreateUserUseCase
 import br.com.mariofronza.sigabot.application.user.grant.admin.DefaultGrantAdminsUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.DefaultGetUserByEmailUseCase
@@ -82,8 +83,8 @@ private suspend fun ResourceScope.start(settings: Settings) {
     val metrics = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
 
     val sessionIssuer = SessionIssuer(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
-    val syncStudentGrades = SyncStudentGrades(users, enrollments, listOf(udescSiga()), cipher, outbox, notifications, transaction)
-    val runDueSyncs = RunDueSyncs(queue, users, syncStudentGrades, MicrometerSyncObserver(metrics), clock)
+    val syncStudent = DefaultSyncStudentUseCase(users, enrollments, listOf(udescSiga()), cipher, outbox, notifications, transaction)
+    val runDueSyncs = DefaultRunDueSyncsUseCase(queue, users, syncStudent, MicrometerSyncObserver(metrics), clock)
     val deliverOutbox = DeliverOutbox(outbox, pushSender, clock)
 
     DefaultGrantAdminsUseCase(users, settings.adminEmails).execute()
@@ -101,10 +102,10 @@ private suspend fun ResourceScope.start(settings: Settings) {
                 ),
                 listUsers = DefaultListUsersUseCase(users),
                 updateCredential = DefaultUpdateCredentialUseCase(users, cipher, queue, transaction, clock),
-                requestSync = RequestSync(queue, clock),
-                showSyncStatus = ShowSyncStatus(queue, clock),
-                listEnrolledPeriods = ListEnrolledPeriods(enrollments),
-                listPeriodEnrollments = ListPeriodEnrollments(enrollments),
+                requestSync = DefaultRequestSyncUseCase(queue, clock),
+                getSyncStatus = DefaultGetSyncStatusUseCase(queue, clock),
+                listEnrolledPeriods = DefaultListEnrolledPeriodsUseCase(enrollments),
+                listEnrollments = DefaultListEnrollmentsUseCase(enrollments),
                 listNotifications = ListNotifications(notifications),
                 broadcastNotification = BroadcastNotification(notifications, pushSender),
                 notifyStudent = NotifyStudent(users, notifications, outbox, transaction),
@@ -120,7 +121,7 @@ private suspend fun ResourceScope.start(settings: Settings) {
     val scope = settings.sigaPeriod?.let(SyncScope::Period) ?: SyncScope.Latest
     coroutineScope {
         val workers = this
-        every(5.seconds, "Sync poll", Dispatchers.Default) { runDueSyncs(scope, workers) }
+        every(5.seconds, "Sync poll", Dispatchers.Default) { runDueSyncs.execute(RunDueSyncsCommand(scope, workers)) }
         every(10.seconds, "Outbox delivery", Dispatchers.Default) { deliverOutbox() }
         every(15.seconds, "Backlog metrics", Dispatchers.Default) { backlog.refresh() }
         awaitCancellation()

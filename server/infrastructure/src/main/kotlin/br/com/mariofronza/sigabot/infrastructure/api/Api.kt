@@ -8,10 +8,10 @@ import br.com.mariofronza.sigabot.api.RefreshRequest
 import br.com.mariofronza.sigabot.api.SigaCredential
 import br.com.mariofronza.sigabot.api.SignUpRequest
 import br.com.mariofronza.sigabot.api.SyncRequest
-import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
-import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
-import br.com.mariofronza.sigabot.application.academic.RequestSync
-import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsCommand
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsUseCase
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsCommand
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsUseCase
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
@@ -21,6 +21,10 @@ import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionComm
 import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionUseCase
 import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionCommand
 import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.sync.request.RequestSyncCommand
+import br.com.mariofronza.sigabot.application.sync.request.RequestSyncUseCase
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusCommand
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusUseCase
 import br.com.mariofronza.sigabot.application.user.create.CreateUserCommand
 import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.GetUserByEmailUseCase
@@ -85,10 +89,10 @@ class ApiDependencies(
     val createUser: CreateUserUseCase,
     val listUsers: ListUsersUseCase,
     val updateCredential: UpdateCredentialUseCase,
-    val requestSync: RequestSync,
-    val showSyncStatus: ShowSyncStatus,
-    val listEnrolledPeriods: ListEnrolledPeriods,
-    val listPeriodEnrollments: ListPeriodEnrollments,
+    val requestSync: RequestSyncUseCase,
+    val getSyncStatus: GetSyncStatusUseCase,
+    val listEnrolledPeriods: ListEnrolledPeriodsUseCase,
+    val listEnrollments: ListEnrollmentsUseCase,
     val listNotifications: ListNotifications,
     val broadcastNotification: BroadcastNotification,
     val notifyStudent: NotifyStudent,
@@ -203,16 +207,16 @@ private fun Route.academic(deps: ApiDependencies) {
     authenticate(ACCESS) {
         get<Api.Me.Terms> {
             val student = call.user(Role.STUDENT)
-            call.respond(deps.listEnrolledPeriods(student.id).map { it.toApi() })
+            call.respond(deps.listEnrolledPeriods.execute(ListEnrolledPeriodsCommand(student.id)).map { it.toApi() })
         }
         get<Api.Me.Terms.Enrollments> { request ->
             val student = call.user(Role.STUDENT)
-            val enrollments = deps.listPeriodEnrollments(student.id, AcademicPeriod(request.year, request.term))
+            val enrollments = deps.listEnrollments.execute(ListEnrollmentsCommand(student.id, request.year, request.term))
             call.respond(enrollments.map { it.toApi() })
         }
         get<Api.Me.Sync> {
             val student = call.user(Role.STUDENT)
-            val status = deps.showSyncStatus(student.id)
+            val status = deps.getSyncStatus.execute(GetSyncStatusCommand(student.id))
                 ?: throw ProblemException(HttpStatusCode.NotFound, "No sync is scheduled for this student")
             call.respond(status.toApi())
         }
@@ -222,7 +226,7 @@ private fun Route.academic(deps: ApiDependencies) {
             post<Api.Me.Syncs> {
                 val student = call.user(Role.STUDENT)
                 val scope = scopeOf(call.receive<SyncRequest>())
-                deps.requestSync(student.id, scope)
+                deps.requestSync.execute(RequestSyncCommand(student.id, scope))
                 call.response.header(HttpHeaders.Location, "/api/v1/me/sync")
                 call.respond(HttpStatusCode.Accepted)
             }

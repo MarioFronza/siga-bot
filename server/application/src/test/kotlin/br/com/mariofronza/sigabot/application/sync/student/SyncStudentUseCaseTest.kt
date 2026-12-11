@@ -1,8 +1,8 @@
-package br.com.mariofronza.sigabot.application.academic
+package br.com.mariofronza.sigabot.application.sync.student
 
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
@@ -32,7 +32,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 
-class SyncStudentGradesTest : FunSpec({
+class SyncStudentUseCaseTest : FunSpec({
 
     val users: UserGateway = mockk(relaxed = true)
     val enrollments: EnrollmentGateway = mockk(relaxed = true)
@@ -48,7 +48,7 @@ class SyncStudentGradesTest : FunSpec({
             return block().also { insideTransaction = false; committed = true }
         }
     }
-    val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
+    val syncStudent = DefaultSyncStudentUseCase(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
 
     val period = AcademicPeriod(2026, 1)
     val user = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "login", byteArrayOf(1), "password"))
@@ -75,7 +75,7 @@ class SyncStudentGradesTest : FunSpec({
         val saved = slot<Enrollment>()
         coEvery { enrollments.save(capture(saved)) } returns Unit
 
-        succeeding { sync(user, SyncScope.Period(period)) } shouldBe listOf(period)
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success() shouldBe SyncStudentOutput(listOf(period))
 
         saved.captured shouldBe stored(8.0)
         coVerify { users.save(user.rename("Ana Souza")) }
@@ -88,7 +88,7 @@ class SyncStudentGradesTest : FunSpec({
         var queuedInsideTransaction = false
         coEvery { outbox.add(any(), any()) } answers { queuedInsideTransaction = insideTransaction }
 
-        succeeding { sync(user, SyncScope.Period(period)) }
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
 
         coVerify { outbox.add(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados") }
         queuedInsideTransaction shouldBe true
@@ -98,7 +98,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
 
-        succeeding { sync(user, SyncScope.Period(period)) }
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
 
         coVerify { notifications.create(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados", NotificationKind.GRADE_POSTED) }
     }
@@ -107,7 +107,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
-        succeeding { sync(user.rename("Ana Souza"), SyncScope.Period(period)) }
+        syncStudent.execute(SyncStudentCommand(user.rename("Ana Souza"), SyncScope.Period(period))).success()
 
         coVerify(exactly = 0) { users.save(any()) }
         coVerify(exactly = 0) { enrollments.save(any()) }
@@ -117,7 +117,7 @@ class SyncStudentGradesTest : FunSpec({
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5))
 
-        succeeding { sync(user, SyncScope.Period(period)) }
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
     }
@@ -127,7 +127,7 @@ class SyncStudentGradesTest : FunSpec({
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))
         coEvery { enrollments.save(any()) } throws IllegalStateException("database down")
 
-        shouldThrow<IllegalStateException> { succeeding { sync(user, SyncScope.Period(period)) } }
+        shouldThrow<IllegalStateException> { syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success() }
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
         coVerify(exactly = 0) { notifications.create(any(), any(), any()) }

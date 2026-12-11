@@ -12,7 +12,7 @@ import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentID
 import br.com.mariofronza.sigabot.domain.enrollment.GradePosted
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope

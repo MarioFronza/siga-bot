@@ -6,10 +6,10 @@ import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
-import br.com.mariofronza.sigabot.domain.error.SigaCredentialRejected
-import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
-import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.SigaCredentialRejected
+import br.com.mariofronza.sigabot.domain.exceptions.SigaLayoutChanged
+import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope

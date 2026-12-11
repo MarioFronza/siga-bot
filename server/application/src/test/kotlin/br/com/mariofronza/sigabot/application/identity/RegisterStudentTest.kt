@@ -10,11 +10,12 @@ import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.InvalidField
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.UserError
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.validation.Error
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.Institution
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.Email
@@ -103,11 +104,13 @@ class RegisterStudentTest : FunSpec({
         val error = assertRaised { registerStudent(RegisterStudent.Command(email = "not-an-email", password = "", cpf = " ", sigaPassword = "")) }
 
         error shouldBe InvalidInput(
-            nonEmptyListOf(
-                InvalidField("email", "must be a well-formed email address"),
-                InvalidField("password", "must not be blank"),
-                InvalidField("cpf", "must not be blank"),
-                InvalidField("sigaPassword", "must not be blank"),
+            Notification(
+                nonEmptyListOf(
+                    Error("email", "must be a well-formed email address"),
+                    Error("password", "must not be blank"),
+                    Error("cpf", "must not be blank"),
+                    Error("sigaPassword", "must not be blank"),
+                ),
             ),
         )
     }

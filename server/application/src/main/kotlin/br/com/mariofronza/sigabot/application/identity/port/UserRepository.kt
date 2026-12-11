@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.application.identity.port
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.error.UserError
+import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery

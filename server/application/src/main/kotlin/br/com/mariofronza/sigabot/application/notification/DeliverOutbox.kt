@@ -4,7 +4,7 @@ import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.application.notification.port.PushSender
-import br.com.mariofronza.sigabot.domain.error.NotificationError
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration

@@ -3,7 +3,7 @@ package br.com.mariofronza.sigabot.domain.user
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensureNotNull
 import br.com.mariofronza.sigabot.domain.AggregateRoot
-import br.com.mariofronza.sigabot.domain.error.NoAcademicAccount
+import br.com.mariofronza.sigabot.domain.exceptions.NoAcademicAccount
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 
 data class User(

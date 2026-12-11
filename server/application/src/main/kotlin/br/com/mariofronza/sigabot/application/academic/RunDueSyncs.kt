@@ -4,7 +4,7 @@ import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
 import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob
 import br.com.mariofronza.sigabot.domain.sync.SyncScope

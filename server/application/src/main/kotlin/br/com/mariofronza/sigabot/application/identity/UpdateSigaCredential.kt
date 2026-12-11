@@ -1,20 +1,16 @@
 package br.com.mariofronza.sigabot.application.identity
 
 import arrow.core.raise.Raise
-import arrow.core.raise.context.accumulate
-import arrow.core.raise.context.accumulating
-import arrow.core.raise.context.withError
 import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.UserError
-import br.com.mariofronza.sigabot.domain.error.field
-import br.com.mariofronza.sigabot.domain.error.notBlank
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.AcademicAccountValidator
 import br.com.mariofronza.sigabot.domain.user.Cpf
 import br.com.mariofronza.sigabot.domain.user.User
 import java.time.Clock
@@ -31,7 +27,8 @@ class UpdateSigaCredential(
 
     context(_: Raise<InvalidInput>, failure: Raise<UserError>)
     suspend operator fun invoke(student: User, command: Command) {
-        val cpf = command.validated()
+        InvalidInput.validate(AcademicAccountValidator(command.cpf, command.password))
+        val cpf = Cpf.of(command.cpf)
         val institution = InstitutionCode.UDESC
         val loginDigest = secretCipher.digest(cpf.value)
         val ownDigest = context(failure) { student.accountAt(institution) }.loginDigest
@@ -51,12 +48,4 @@ class UpdateSigaCredential(
         }
     }
 
-    context(_: Raise<InvalidInput>)
-    private fun Command.validated(): Cpf = withError(::InvalidInput) {
-        accumulate {
-            val cpf by accumulating { field("cpf") { Cpf.parse(cpf) } }
-            accumulating { field("password") { notBlank(password) } }
-            cpf
-        }
-    }
 }

@@ -4,7 +4,7 @@ import br.com.mariofronza.sigabot.application.assertRaised
 import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.succeeding
-import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email

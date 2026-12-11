@@ -3,7 +3,7 @@ package br.com.mariofronza.sigabot.application.academic.port
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope

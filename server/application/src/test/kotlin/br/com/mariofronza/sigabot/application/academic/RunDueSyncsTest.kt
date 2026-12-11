@@ -4,9 +4,9 @@ import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
 import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
-import br.com.mariofronza.sigabot.domain.error.SigaCredentialRejected
-import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.SigaCredentialRejected
+import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob

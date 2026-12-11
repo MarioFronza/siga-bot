@@ -1,9 +1,12 @@
 package br.com.mariofronza.sigabot.domain.user
 
+import arrow.core.nonEmptyListOf
 import br.com.mariofronza.sigabot.domain.assertRaised
-import br.com.mariofronza.sigabot.domain.error.NoAcademicAccount
+import br.com.mariofronza.sigabot.domain.exceptions.NoAcademicAccount
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.succeeding
+import br.com.mariofronza.sigabot.domain.validation.Error
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -85,6 +88,27 @@ class UserTest : FunSpec({
 
     test("keeps only the digits of a cpf") {
         Cpf.of("123.456.789-00").value shouldBe "12345678900"
+    }
+
+    test("validates every field of a sign up at once") {
+        val notification = assertRaised<Notification> {
+            Notification.validate(UserValidator("not-an-email", ""), AcademicAccountValidator(" ", "", passwordField = "sigaPassword"))
+        }
+
+        notification shouldBe Notification(
+            nonEmptyListOf(
+                Error("email", "must be a well-formed email address"),
+                Error("password", "must not be blank"),
+                Error("cpf", "must not be blank"),
+                Error("sigaPassword", "must not be blank"),
+            ),
+        )
+    }
+
+    test("accepts a valid sign up") {
+        succeeding<Notification, Unit> {
+            Notification.validate(UserValidator("ana@test.com", "secret"), AcademicAccountValidator("123.456.789-00", "siga"))
+        }
     }
 
     test("rejects a cpf without digits") {

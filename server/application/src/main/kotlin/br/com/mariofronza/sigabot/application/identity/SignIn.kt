@@ -5,8 +5,8 @@ import arrow.core.raise.context.ensureNotNull
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
-import br.com.mariofronza.sigabot.domain.error.SessionError
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.exceptions.SessionError
 import br.com.mariofronza.sigabot.domain.user.Email
 
 class SignIn(

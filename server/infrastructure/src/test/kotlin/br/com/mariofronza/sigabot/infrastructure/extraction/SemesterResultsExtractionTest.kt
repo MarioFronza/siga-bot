@@ -3,8 +3,8 @@ package br.com.mariofronza.sigabot.infrastructure.extraction
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin.CookieExtractor
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
 import io.kotest.assertions.throwables.shouldThrow

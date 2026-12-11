@@ -1,9 +1,9 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
-import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.user.AcademicAccount
-import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.sync.JooqSyncQueue
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository

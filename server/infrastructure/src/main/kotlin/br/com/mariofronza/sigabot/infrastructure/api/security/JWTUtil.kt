@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.api.security
 
-import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.domain.user.User
 import com.auth0.jwt.JWT
 import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm

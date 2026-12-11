@@ -1,10 +1,10 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
-import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
-import br.com.mariofronza.sigabot.entity.error.SigaCredentialRejected
-import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
-import br.com.mariofronza.sigabot.entity.error.SigaPeriodNotFound
-import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.error.SigaCredentialRejected
+import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.domain.error.SigaPeriodNotFound
+import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
 
 internal sealed class SigaFailure(val error: AcademicSystemError) : RuntimeException(error.toString()) {
     class CredentialRejected : SigaFailure(SigaCredentialRejected)

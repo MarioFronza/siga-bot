@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 
 internal fun selectPeriods(periods: Map<String, String>, scope: SyncScope): List<String> = when (scope) {
     SyncScope.Everything -> periods.values.toList()

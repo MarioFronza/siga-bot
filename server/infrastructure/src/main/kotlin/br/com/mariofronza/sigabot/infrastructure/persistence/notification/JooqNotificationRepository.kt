@@ -3,17 +3,17 @@ package br.com.mariofronza.sigabot.infrastructure.persistence.notification
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
-import br.com.mariofronza.sigabot.entity.notification.Notification
-import br.com.mariofronza.sigabot.entity.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import org.jooq.impl.DSL.inline
 import org.jooq.impl.DSL.select
-import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.NOTIFICATIONS
-import br.com.mariofronza.sigabot.usecases.notification.port.NotificationRepository
+import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
 import org.jooq.DSLContext
-import br.com.mariofronza.sigabot.usecases.shared.Page
-import br.com.mariofronza.sigabot.usecases.shared.PageRequest
+import br.com.mariofronza.sigabot.application.shared.Page
+import br.com.mariofronza.sigabot.application.shared.PageRequest
 
 class JooqNotificationRepository(
     private val dsl: DSLContext,

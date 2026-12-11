@@ -1,13 +1,13 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.notification
 
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.OUTBOX
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
-import br.com.mariofronza.sigabot.usecases.notification.port.OutboxMessage
+import br.com.mariofronza.sigabot.application.notification.port.Outbox
+import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import org.jooq.Condition
 import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext

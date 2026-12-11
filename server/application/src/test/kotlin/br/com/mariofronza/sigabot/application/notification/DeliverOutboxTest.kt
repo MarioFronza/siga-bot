@@ -1,18 +1,18 @@
 package br.com.mariofronza.sigabot.application.notification
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.PushFailed
-import io.mockk.MockKMatcherScope
-import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.application.notification.port.PushSender
+import br.com.mariofronza.sigabot.domain.error.NotificationError
+import br.com.mariofronza.sigabot.domain.error.PushFailed
+import br.com.mariofronza.sigabot.domain.user.UserID
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.MockKMatcherScope
 import io.mockk.coEvery
-import io.mockk.mockk
 import io.mockk.coVerify
+import io.mockk.mockk
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -27,9 +27,9 @@ class DeliverOutboxTest : FunSpec({
     test("delivers claimed pushes and backs off the ones that fail") {
         val outbox: Outbox = mockk(relaxed = true)
         val pushSender: PushSender = mockk()
-        val ana = UserId.generate()
-        val bia = UserId.generate()
-        val caio = UserId.generate()
+        val ana = UserID.generate()
+        val bia = UserID.generate()
+        val caio = UserID.generate()
         coEvery { outbox.claimPending(now, 50, Duration.ofMinutes(5), DeliverOutbox.MAX_ATTEMPTS) } returns
             listOf(OutboxMessage(1, ana, "oi Ana", attempts = 0), OutboxMessage(2, bia, "oi Bia", attempts = 2), OutboxMessage(3, caio, "oi Caio", attempts = 0))
         coEvery { context(anyRaise()) { pushSender.sendTo(ana, "oi Ana") } } returns Unit

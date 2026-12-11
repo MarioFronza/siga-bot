@@ -1,6 +1,7 @@
 package br.com.mariofronza.sigabot.domain.session
 
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.AggregateRoot
+import br.com.mariofronza.sigabot.domain.user.UserID
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Duration
@@ -9,13 +10,13 @@ import java.util.Base64
 import java.util.UUID
 
 class RefreshToken(
-    val id: UUID,
-    val userId: UserId,
+    override val id: SessionID,
+    val userId: UserID,
     val familyId: UUID,
     val tokenHash: ByteArray,
     val expiresAt: Instant,
     val revokedAt: Instant? = null,
-) {
+) : AggregateRoot<SessionID>() {
 
     val isRevoked: Boolean get() = revokedAt != null
 
@@ -28,9 +29,9 @@ class RefreshToken(
         private val random = SecureRandom()
         private val encoder = Base64.getUrlEncoder().withoutPadding()
 
-        fun issue(userId: UserId, familyId: UUID?, now: Instant, ttl: Duration): Pair<RefreshToken, String> {
+        fun issue(userId: UserID, familyId: UUID?, now: Instant, ttl: Duration): Pair<RefreshToken, String> {
             val raw = encoder.encodeToString(ByteArray(TOKEN_BYTES).also(random::nextBytes))
-            val token = RefreshToken(UUID.randomUUID(), userId, familyId ?: UUID.randomUUID(), hash(raw), now.plus(ttl))
+            val token = RefreshToken(SessionID.generate(), userId, familyId ?: UUID.randomUUID(), hash(raw), now.plus(ttl))
             return token to raw
         }
 

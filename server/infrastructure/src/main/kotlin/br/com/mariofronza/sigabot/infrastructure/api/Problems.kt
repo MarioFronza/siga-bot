@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
-import br.com.mariofronza.sigabot.api.Problem
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
+import br.com.mariofronza.sigabot.api.Problem
 import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.error.DomainError
@@ -13,7 +13,6 @@ import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.error.NoAcademicAccount
 import br.com.mariofronza.sigabot.domain.error.NotificationError
 import br.com.mariofronza.sigabot.domain.error.UserNotFound
-import io.ktor.server.routing.RoutingContext
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -21,6 +20,7 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.ktor.server.request.path
 import io.ktor.server.response.respondText
+import io.ktor.server.routing.RoutingContext
 import org.slf4j.LoggerFactory
 
 val ProblemJson = ContentType("application", "problem+json")

@@ -4,6 +4,12 @@ import arrow.core.raise.Raise
 import arrow.core.raise.context.accumulate
 import arrow.core.raise.context.accumulating
 import arrow.core.raise.context.withError
+import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
+import br.com.mariofronza.sigabot.application.identity.port.InstitutionRepository
+import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
+import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.InvalidInput
@@ -16,12 +22,6 @@ import br.com.mariofronza.sigabot.domain.user.Cpf
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.application.identity.port.InstitutionRepository
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import java.time.Clock
 
 class RegisterStudent(

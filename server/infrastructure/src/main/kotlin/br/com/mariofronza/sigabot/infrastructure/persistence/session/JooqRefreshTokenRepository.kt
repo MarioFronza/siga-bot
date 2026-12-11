@@ -1,12 +1,13 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.session
 
-import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
+import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.session.SessionID
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.REFRESH_TOKENS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.excluded
 import java.time.Instant
@@ -20,7 +21,7 @@ class JooqRefreshTokenRepository(
 
     override suspend fun save(token: RefreshToken): Unit = jdbc {
         dsl.insertInto(REFRESH_TOKENS)
-            .set(REFRESH_TOKENS.ID, token.id)
+            .set(REFRESH_TOKENS.ID, token.id.value)
             .set(REFRESH_TOKENS.USER_ID, userKey(token.userId))
             .set(REFRESH_TOKENS.FAMILY_ID, token.familyId)
             .set(REFRESH_TOKENS.TOKEN_HASH, token.tokenHash)
@@ -38,8 +39,8 @@ class JooqRefreshTokenRepository(
             .where(REFRESH_TOKENS.TOKEN_HASH.eq(tokenHash))
             .fetchOne { (token, externalId) ->
                 RefreshToken(
-                    id = token.id,
-                    userId = UserId(checkNotNull(externalId) { "users.external_id is NOT NULL in the schema" }),
+                    id = SessionID(token.id),
+                    userId = UserID(checkNotNull(externalId) { "users.external_id is NOT NULL in the schema" }),
                     familyId = token.familyId,
                     tokenHash = token.tokenHash,
                     expiresAt = token.expiresAt.toInstant(),

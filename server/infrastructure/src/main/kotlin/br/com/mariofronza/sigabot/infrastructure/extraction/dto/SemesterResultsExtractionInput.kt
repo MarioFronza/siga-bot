@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.dto
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 
 data class SemesterResultsExtractionInput(
     val sigaCredentialInput: SigaCredentialInput,

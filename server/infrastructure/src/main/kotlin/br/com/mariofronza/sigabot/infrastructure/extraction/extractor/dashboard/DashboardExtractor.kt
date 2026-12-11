@@ -1,14 +1,14 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.extractor.dashboard
 
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
-import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
-import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 
 class DashboardExtractor(
     private val loginStep: LoginStep,

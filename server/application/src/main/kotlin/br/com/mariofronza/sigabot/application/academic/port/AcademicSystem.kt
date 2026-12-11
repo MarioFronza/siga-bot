@@ -1,11 +1,12 @@
 package br.com.mariofronza.sigabot.application.academic.port
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 
 interface AcademicSystem {
 
@@ -15,12 +16,6 @@ interface AcademicSystem {
     suspend fun fetch(credentials: Credentials, scope: SyncScope): AcademicRecord
 
     data class Credentials(val login: String, val password: String)
-}
-
-sealed interface SyncScope {
-    data class Period(val period: AcademicPeriod) : SyncScope
-    data object Everything : SyncScope
-    data object Latest : SyncScope
 }
 
 data class AcademicRecord(

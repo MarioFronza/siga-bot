@@ -1,20 +1,21 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
 import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.succeeding
-import io.kotest.matchers.types.shouldBeInstanceOf
-import br.com.mariofronza.sigabot.domain.session.RefreshToken
-import br.com.mariofronza.sigabot.domain.user.AcademicAccount
-import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.session.SessionID
+import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.User
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.time.Clock
@@ -25,7 +26,7 @@ import java.util.UUID
 class SessionsTest : FunSpec({
 
     class InMemoryTokens : RefreshTokenRepository {
-        val all = mutableMapOf<UUID, RefreshToken>()
+        val all = mutableMapOf<SessionID, RefreshToken>()
         override suspend fun save(token: RefreshToken) { all[token.id] = token }
         override suspend fun findByHash(tokenHash: ByteArray) = all.values.firstOrNull { it.tokenHash.contentEquals(tokenHash) }
         override suspend fun revokeFamily(familyId: UUID, now: Instant) {

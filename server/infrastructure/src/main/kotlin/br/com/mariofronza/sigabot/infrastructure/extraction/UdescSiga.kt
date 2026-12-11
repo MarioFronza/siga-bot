@@ -1,15 +1,18 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
-import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
-import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
+import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
+import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginRedirectStep
@@ -19,6 +22,10 @@ import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterres
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterresults.SemesterResultsStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterresults.SemesterResultsWithQueryStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultOutput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.dashboard.DashboardExtractor
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.periods.PeriodsExtractor
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin.CookieExtractor
@@ -28,13 +35,6 @@ import br.com.mariofronza.sigabot.infrastructure.extraction.parser.dashboard.Das
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.periods.PeriodsParser
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.semesterresults.SemesterResultsParser
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultOutput
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import java.io.IOException
 
 class UdescSiga(

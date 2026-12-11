@@ -1,15 +1,15 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.notification
 
+import br.com.mariofronza.sigabot.application.notification.port.Outbox
+import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.OUTBOX
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.currentOffsetDateTime
 import java.time.Duration
@@ -21,7 +21,7 @@ class JooqOutbox(
     private val dsl: DSLContext,
 ) : Outbox {
 
-    override suspend fun add(recipient: UserId, message: String): Unit = jdbc {
+    override suspend fun add(recipient: UserID, message: String): Unit = jdbc {
         dsl.insertInto(OUTBOX)
             .set(OUTBOX.USER_ID, userKey(recipient))
             .set(OUTBOX.MESSAGE, message)
@@ -43,7 +43,7 @@ class JooqOutbox(
             .fetch {
                 OutboxMessage(
                     id = it.notNull(OUTBOX.ID),
-                    recipient = UserId(it.notNull(USERS.EXTERNAL_ID)),
+                    recipient = UserID(it.notNull(USERS.EXTERNAL_ID)),
                     message = it.notNull(OUTBOX.MESSAGE),
                     attempts = it.notNull(OUTBOX.ATTEMPTS),
                 )

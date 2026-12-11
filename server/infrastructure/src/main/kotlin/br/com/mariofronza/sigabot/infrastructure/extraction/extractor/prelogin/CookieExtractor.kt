@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin
 
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse
-import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.prelogin.CookieStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.prelogin.CookieStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 

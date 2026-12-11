@@ -1,10 +1,10 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login
 
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.Step as Step1
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
-import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
-import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.Step as Step1
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 
 class LoginStep : Step1() {
 

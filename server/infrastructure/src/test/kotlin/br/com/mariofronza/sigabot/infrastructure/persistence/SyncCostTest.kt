@@ -2,13 +2,18 @@ package br.com.mariofronza.sigabot.infrastructure.persistence
 
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
+import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
+import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
@@ -16,11 +21,6 @@ import br.com.mariofronza.sigabot.infrastructure.persistence.enrollment.JooqEnro
 import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqNotificationRepository
 import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqOutbox
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
-import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe

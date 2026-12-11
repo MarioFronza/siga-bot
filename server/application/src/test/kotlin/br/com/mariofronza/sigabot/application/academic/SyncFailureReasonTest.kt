@@ -4,7 +4,7 @@ import br.com.mariofronza.sigabot.domain.error.SigaCredentialRejected
 import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
 import br.com.mariofronza.sigabot.domain.error.SigaPeriodNotFound
 import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
-import br.com.mariofronza.sigabot.application.academic.port.SyncFailureReason
+import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

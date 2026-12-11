@@ -2,6 +2,8 @@ package br.com.mariofronza.sigabot.infrastructure.extraction
 
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.dashboard.DashboardExtractor
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.periods.PeriodsExtractor
@@ -12,8 +14,6 @@ import br.com.mariofronza.sigabot.infrastructure.extraction.parser.dashboard.Das
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.periods.PeriodsParser
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.infrastructure.extraction.parser.semesterresults.SemesterResultsParser
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
-import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
 
 class SemesterResultsExtraction(
     private val cookieExtractor: CookieExtractor,

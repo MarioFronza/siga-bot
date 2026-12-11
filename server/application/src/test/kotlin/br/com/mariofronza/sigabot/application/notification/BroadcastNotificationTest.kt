@@ -2,18 +2,18 @@ package br.com.mariofronza.sigabot.application.notification
 
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
+import br.com.mariofronza.sigabot.application.notification.port.PushSender
+import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.error.InvalidField
 import br.com.mariofronza.sigabot.domain.error.InvalidInput
 import br.com.mariofronza.sigabot.domain.error.NotificationError
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
-import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.succeeding
-import io.kotest.matchers.shouldBe
-import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
-import br.com.mariofronza.sigabot.application.notification.port.PushSender
 import io.kotest.core.spec.style.FunSpec
-import io.mockk.mockk
+import io.kotest.matchers.shouldBe
 import io.mockk.coVerifyOrder
+import io.mockk.mockk
 
 class BroadcastNotificationTest : FunSpec({
 

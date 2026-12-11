@@ -1,41 +1,41 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.user
 
 import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.UserError
-import org.jooq.exception.DataAccessException
-import org.postgresql.util.PSQLException
-import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import org.jooq.impl.DSL.value
-import org.jooq.impl.DSL.field
-import org.jooq.Field
-import br.com.mariofronza.sigabot.domain.user.UserId
-import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.pagination.Pagination
+import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.institution.institutionKey
+import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.ACADEMIC_ACCOUNTS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.INSTITUTIONS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.ROLES
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USER_ROLES
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.application.shared.Page
-import br.com.mariofronza.sigabot.application.shared.PageRequest
+import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL.currentOffsetDateTime
 import org.jooq.impl.DSL.excluded
-import org.jooq.impl.DSL.row
+import org.jooq.impl.DSL.field
 import org.jooq.impl.DSL.multiset
+import org.jooq.impl.DSL.row
 import org.jooq.impl.DSL.select
+import org.jooq.impl.DSL.value
+import org.postgresql.util.PSQLException
 
-internal fun userKey(id: UserId): Field<Long?> =
+internal fun userKey(id: UserID): Field<Long?> =
     field(select(USERS.ID).from(USERS).where(USERS.EXTERNAL_ID.eq(id.value)))
 
 class JooqUserRepository(
@@ -44,13 +44,13 @@ class JooqUserRepository(
 
     override suspend fun findAllActive(): List<User> = jdbc { fetch(USERS.ACTIVE.isTrue) }
 
-    override suspend fun findById(id: UserId): User? = jdbc { fetch(USERS.EXTERNAL_ID.eq(id.value)).singleOrNull() }
+    override suspend fun findById(id: UserID): User? = jdbc { fetch(USERS.EXTERNAL_ID.eq(id.value)).singleOrNull() }
 
     override suspend fun findByEmail(email: Email): User? = jdbc { fetch(USERS.EMAIL.eq(email.value)).singleOrNull() }
 
-    override suspend fun search(query: String, request: PageRequest): Page<User> = jdbc {
-        val matches = USERS.EMAIL.containsIgnoreCase(query).or(USERS.FULL_NAME.containsIgnoreCase(query))
-        Page(fetch(matches, request), request, dsl.fetchCount(USERS, matches).toLong())
+    override suspend fun search(query: SearchQuery): Pagination<User> = jdbc {
+        val matches = USERS.EMAIL.containsIgnoreCase(query.terms).or(USERS.FULL_NAME.containsIgnoreCase(query.terms))
+        Pagination(query.page, query.perPage, dsl.fetchCount(USERS, matches).toLong(), fetch(matches, query))
     }
 
     override suspend fun existsByLoginDigest(institution: InstitutionCode, loginDigest: ByteArray): Boolean = jdbc {
@@ -76,7 +76,7 @@ class JooqUserRepository(
         user
     } }
 
-    private fun fetch(condition: Condition, page: PageRequest? = null): List<User> =
+    private fun fetch(condition: Condition, page: SearchQuery? = null): List<User> =
         dsl.select(
             USERS,
             multiset(
@@ -104,11 +104,11 @@ class JooqUserRepository(
             .from(USERS)
             .where(condition)
             .orderBy(USERS.FULL_NAME, USERS.EMAIL)
-            .limit(page?.size ?: Int.MAX_VALUE)
+            .limit(page?.perPage ?: Int.MAX_VALUE)
             .offset(page?.offset ?: 0)
             .fetch { (row, roles, accounts) ->
                 User(
-                    id = UserId(row.notNull(USERS.EXTERNAL_ID)),
+                    id = UserID(row.notNull(USERS.EXTERNAL_ID)),
                     isActive = row.notNull(USERS.ACTIVE),
                     fullName = row.notNull(USERS.FULL_NAME),
                     email = Email.of(row.email),

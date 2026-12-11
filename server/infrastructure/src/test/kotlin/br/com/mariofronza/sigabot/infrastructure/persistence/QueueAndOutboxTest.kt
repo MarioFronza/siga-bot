@@ -1,18 +1,18 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
+import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
+import br.com.mariofronza.sigabot.domain.sync.SyncJob
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.sync.SyncStatus
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqOutbox
 import br.com.mariofronza.sigabot.infrastructure.persistence.sync.JooqSyncQueue
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.application.academic.port.SyncFailureReason
-import br.com.mariofronza.sigabot.application.academic.port.SyncJob
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
-import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe

@@ -2,36 +2,10 @@ package br.com.mariofronza.sigabot.infrastructure.api
 
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
-import br.com.mariofronza.sigabot.domain.error.InvalidField
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.SessionError
-import br.com.mariofronza.sigabot.domain.error.UserError
-import br.com.mariofronza.sigabot.domain.error.UserNotFound
-import br.com.mariofronza.sigabot.domain.enrollment.Attendance
-import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
-import br.com.mariofronza.sigabot.domain.enrollment.Grade
-import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.notification.Notification
-import br.com.mariofronza.sigabot.domain.notification.NotificationKind
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.domain.user.Role
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.user.UserId
-import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
 import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
 import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
 import br.com.mariofronza.sigabot.application.academic.RequestSync
 import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
-import br.com.mariofronza.sigabot.application.academic.port.SyncFailureReason
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
-import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
 import br.com.mariofronza.sigabot.application.identity.RefreshSession
 import br.com.mariofronza.sigabot.application.identity.RegisterStudent
 import br.com.mariofronza.sigabot.application.identity.RevokeSession
@@ -43,8 +17,35 @@ import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
-import br.com.mariofronza.sigabot.application.shared.Page
-import br.com.mariofronza.sigabot.application.shared.PageRequest
+import br.com.mariofronza.sigabot.domain.enrollment.Attendance
+import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.error.InvalidField
+import br.com.mariofronza.sigabot.domain.error.InvalidInput
+import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.error.NotificationError
+import br.com.mariofronza.sigabot.domain.error.SessionError
+import br.com.mariofronza.sigabot.domain.error.UserError
+import br.com.mariofronza.sigabot.domain.error.UserNotFound
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.notification.NotificationID
+import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.pagination.Pagination
+import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.sync.SyncStatus
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
@@ -68,8 +69,8 @@ import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
-import io.mockk.mockk
 import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -130,7 +131,7 @@ class ApiTest : FunSpec({
 
     fun signedIn(vararg roles: Role): User {
         val user = User(
-            id = UserId(externalId),
+            id = UserID(externalId),
             isActive = true,
             fullName = "Ana Souza",
             email = Email.of("ana@test.com"),
@@ -176,7 +177,7 @@ class ApiTest : FunSpec({
     beforeTest { clearAllMocks(answers = false) }
 
     test("signs a student up and points at the profile") {
-        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } returns User(id = UserID(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
 
         api {
             val response = client.post("/api/v1/users") { json(signUp) }
@@ -536,8 +537,8 @@ class ApiTest : FunSpec({
     test("pages the notifications of the signed in user") {
         val user = signedIn(Role.STUDENT)
         val createdAt = Instant.parse("2026-11-20T12:00:00Z")
-        coEvery { listNotifications(user.id, PageRequest(1, 5)) } returns
-            Page(listOf(Notification(7, user.id, "Nova nota", NotificationKind.GRADE_POSTED, createdAt)), PageRequest(1, 5), 6)
+        coEvery { listNotifications(user.id, SearchQuery(1, 5)) } returns
+            Pagination(1, 5, 6, listOf(Notification(NotificationID(7), user.id, "Nova nota", NotificationKind.GRADE_POSTED, createdAt)))
 
         api {
             val body = client.get("/api/v1/me/notifications?page=1&size=5") { bearer(user) }.json()
@@ -555,15 +556,15 @@ class ApiTest : FunSpec({
 
     test("pages 20 notifications by default and at most 100") {
         val user = signedIn(Role.STUDENT)
-        coEvery { listNotifications(user.id, any()) } answers { Page(emptyList(), secondArg(), 0) }
+        coEvery { listNotifications(user.id, any()) } answers { secondArg<SearchQuery>().let { Pagination(it.page, it.perPage, 0, emptyList()) } }
 
         api {
             client.get("/api/v1/me/notifications") { bearer(user) }
             client.get("/api/v1/me/notifications?page=-1&size=500") { bearer(user) }
         }
 
-        coVerify { listNotifications(user.id, PageRequest(0, 20)) }
-        coVerify { listNotifications(user.id, PageRequest(0, 100)) }
+        coVerify { listNotifications(user.id, SearchQuery(0, 20)) }
+        coVerify { listNotifications(user.id, SearchQuery(0, 100)) }
     }
 
     test("forbids students from broadcasting") {
@@ -603,7 +604,7 @@ class ApiTest : FunSpec({
 
     test("lets admins search users a page at a time") {
         val admin = signedIn(Role.ADMIN)
-        coEvery { searchUsers("ana", PageRequest(0, 20)) } returns Page(listOf(admin), PageRequest(0, 20), 1)
+        coEvery { searchUsers(SearchQuery(0, 20, "ana")) } returns Pagination(0, 20, 1, listOf(admin))
 
         api {
             val body = client.get("/api/v1/users?query=ana") { bearer(admin) }.json()
@@ -632,8 +633,8 @@ class ApiTest : FunSpec({
 
     test("lets admins notify one user") {
         val user = signedIn(Role.ADMIN)
-        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(UserId(externalId), "Oi") } } returns NotifyStudent.Sent(
-            Notification(7, UserId(externalId), "Oi", NotificationKind.ANNOUNCEMENT, Instant.parse("2026-11-20T12:00:00Z")),
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(UserID(externalId), "Oi") } } returns NotifyStudent.Sent(
+            Notification(NotificationID(7), UserID(externalId), "Oi", NotificationKind.ANNOUNCEMENT, Instant.parse("2026-11-20T12:00:00Z")),
             recipient = user,
         )
 
@@ -651,7 +652,7 @@ class ApiTest : FunSpec({
 
     test("answers 404 when notifying an unknown user") {
         val user = signedIn(Role.ADMIN)
-        val unknown = UserId.generate()
+        val unknown = UserID.generate()
         coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(unknown, "Oi") } } answers { secondArg<Raise<UserError>>().raise(UserNotFound(unknown)) }
 
         api {

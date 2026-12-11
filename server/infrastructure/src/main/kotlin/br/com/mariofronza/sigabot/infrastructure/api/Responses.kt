@@ -13,14 +13,14 @@ import br.com.mariofronza.sigabot.api.Term
 import br.com.mariofronza.sigabot.api.User as UserResponse
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.EnrollmentListOutput
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.EnrolledPeriodOutput
-import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.notification.create.direct.NotifyStudentOutput
+import br.com.mariofronza.sigabot.application.notification.retrieve.list.NotificationListOutput
 import br.com.mariofronza.sigabot.application.session.create.CreateSessionOutput
 import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionOutput
 import br.com.mariofronza.sigabot.application.sync.retrieve.get.SyncStatusOutput
 import br.com.mariofronza.sigabot.application.user.create.CreateUserOutput
 import br.com.mariofronza.sigabot.application.user.retrieve.get.UserOutput
 import br.com.mariofronza.sigabot.application.user.retrieve.list.UserListOutput
-import br.com.mariofronza.sigabot.domain.notification.Notification
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
@@ -61,16 +61,20 @@ fun SyncStatusOutput.toApi() = SyncStatusResponse(
     lastErrorReason = lastErrorReason?.let { SyncFailureReasonResponse.valueOf(it.name) },
 )
 
-fun Notification.toApi() = NotificationResponse(
+fun NotificationListOutput.toApi() = NotificationResponse(
     id = id.value,
     message = message,
     kind = NotificationKindResponse.valueOf(kind.name),
     createdAt = createdAt.toKotlinInstant(),
 )
 
-fun NotifyStudent.Sent.toApi() = notification.toApi().let {
-    SentNotification(it.id, it.message, it.kind, it.createdAt, SentNotification.Recipient(recipient.id.toString(), recipient.fullName))
-}
+fun NotifyStudentOutput.toApi() = SentNotification(
+    id = id.value,
+    message = message,
+    kind = NotificationKindResponse.valueOf(kind.name),
+    createdAt = createdAt.toKotlinInstant(),
+    recipient = SentNotification.Recipient(recipientId.toString(), recipientName),
+)
 
 fun <T, R> Pagination<T>.toApi(transform: (T) -> R) = PageResponse(
     content = items.map(transform),

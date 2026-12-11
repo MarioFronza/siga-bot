@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
+import br.com.mariofronza.sigabot.application.notification.deliver.DefaultDeliverOutboxUseCase
 import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import io.kotest.core.spec.style.FunSpec
@@ -19,7 +19,7 @@ class BacklogMetricsTest : FunSpec({
         val queue: SyncJobGateway = mockk()
         val outbox: PushOutboxGateway = mockk()
         coEvery { queue.countDue(now) } returns 3
-        coEvery { outbox.countPending(DeliverOutbox.MAX_ATTEMPTS) } returns 5
+        coEvery { outbox.countPending(DefaultDeliverOutboxUseCase.MAX_ATTEMPTS) } returns 5
         val registry = SimpleMeterRegistry()
         val backlog = BacklogMetrics(queue, outbox, Clock.fixed(now, ZoneOffset.UTC)).also { it.bindTo(registry) }
 

@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
+import br.com.mariofronza.sigabot.application.notification.deliver.DefaultDeliverOutboxUseCase
 import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import io.micrometer.core.instrument.Gauge
@@ -20,7 +20,7 @@ class BacklogMetrics(
 
     suspend fun refresh() {
         queueDue.set(queue.countDue(clock.instant()))
-        outboxPending.set(outbox.countPending(DeliverOutbox.MAX_ATTEMPTS))
+        outboxPending.set(outbox.countPending(DefaultDeliverOutboxUseCase.MAX_ATTEMPTS))
     }
 
     override fun bindTo(registry: MeterRegistry) {

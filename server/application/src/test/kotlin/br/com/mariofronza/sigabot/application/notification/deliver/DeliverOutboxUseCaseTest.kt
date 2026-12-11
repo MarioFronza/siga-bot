@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.application.notification
+package br.com.mariofronza.sigabot.application.notification.deliver
 
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
@@ -20,7 +20,7 @@ import java.time.ZoneOffset
 
 private fun MockKMatcherScope.anyRaise(): Raise<NotificationError> = any()
 
-class DeliverOutboxTest : FunSpec({
+class DeliverOutboxUseCaseTest : FunSpec({
 
     val now = Instant.parse("2026-11-20T12:00:00Z")
 
@@ -30,13 +30,13 @@ class DeliverOutboxTest : FunSpec({
         val ana = UserID.generate()
         val bia = UserID.generate()
         val caio = UserID.generate()
-        coEvery { outbox.claimPending(now, 50, Duration.ofMinutes(5), DeliverOutbox.MAX_ATTEMPTS) } returns
+        coEvery { outbox.claimPending(now, 50, Duration.ofMinutes(5), DefaultDeliverOutboxUseCase.MAX_ATTEMPTS) } returns
             listOf(OutboxMessage(1, ana, "oi Ana", attempts = 0), OutboxMessage(2, bia, "oi Bia", attempts = 2), OutboxMessage(3, caio, "oi Caio", attempts = 0))
         coEvery { context(anyRaise()) { pushSender.sendTo(ana, "oi Ana") } } returns Unit
         coEvery { context(anyRaise()) { pushSender.sendTo(bia, "oi Bia") } } answers { firstArg<Raise<NotificationError>>().raise(PushFailed("OneSignal answered 400")) }
         coEvery { context(anyRaise()) { pushSender.sendTo(caio, "oi Caio") } } throws IllegalStateException("OneSignal down")
 
-        DeliverOutbox(outbox, pushSender, Clock.fixed(now, ZoneOffset.UTC))() shouldBe 1
+        DefaultDeliverOutboxUseCase(outbox, pushSender, Clock.fixed(now, ZoneOffset.UTC)).execute() shouldBe DeliverOutboxOutput(1)
 
         coVerify { outbox.delivered(1) }
         coVerify { outbox.failed(2, now.plus(Duration.ofMinutes(2))) }
@@ -45,7 +45,7 @@ class DeliverOutboxTest : FunSpec({
     }
 
     test("doubles the retry delay up to a ceiling") {
-        val deliver = DeliverOutbox(mockk(), mockk(), Clock.fixed(now, ZoneOffset.UTC))
+        val deliver = DefaultDeliverOutboxUseCase(mockk(), mockk(), Clock.fixed(now, ZoneOffset.UTC))
 
         deliver.retryDelay(1) shouldBe Duration.ofSeconds(30)
         deliver.retryDelay(3) shouldBe Duration.ofMinutes(2)

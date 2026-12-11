@@ -35,7 +35,7 @@ cp .env.example .env
 With Docker Compose, after building the distribution the image packages:
 
 ```bash
-./gradlew :server:application:distTar
+./gradlew :server:infrastructure:distTar
 docker compose up --build
 ```
 
@@ -46,8 +46,8 @@ Without the app container (needs Java 25 and a running Postgres):
 ```bash
 export $(grep -v '^#' .env | xargs)
 export DATASOURCE_URL=jdbc:postgresql://localhost:5432/sigabot
-./gradlew :server:application:installDist
-server/application/build/install/application/bin/application
+./gradlew :server:infrastructure:installDist
+server/infrastructure/build/install/siga-bot/bin/siga-bot
 ```
 
 Run the tests:
@@ -76,7 +76,7 @@ By default the apps call `http://10.0.2.2:8080` on the Android emulator, which i
 
 The Android app receives pushes through OneSignal. After sign in it logs the device in under the user id the server sends to OneSignal, and asks for the notification permission on Android 13 and later. It uses the same OneSignal app as the legacy app, and `ONESIGNAL_APP_ID` or `-PoneSignalAppId` points it at another one. Desktop, web and iOS do not receive pushes yet.
 
-The server ships the web app. Building `server/application` compiles the production wasm bundle into its resources, and the server serves it at `/`, so the image is still one deployable and the app calls the API on its own origin. Any path outside `/api`, `/health` and `/metrics` answers with `index.html`, so a deep link opens the app on that screen. Unknown `/api` paths still answer a problem `404`.
+The server ships the web app. Building `server/infrastructure` compiles the production wasm bundle into its resources, and the server serves it at `/`, so the image is still one deployable and the app calls the API on its own origin. Any path outside `/api`, `/health` and `/metrics` answers with `index.html`, so a deep link opens the app on that screen. Unknown `/api` paths still answer a problem `404`.
 
 ### Installing
 
@@ -143,7 +143,7 @@ Prometheus metrics, served at `GET /metrics`: `siga_sync_duration_seconds`, `sig
 
 ## Database
 
-[Flyway](https://documentation.red-gate.com/flyway) creates and migrates the schema on startup from `server/persistence/src/main/resources/db/migration`, and the build generates the [jOOQ](https://www.jooq.org) classes from those same migrations. It applies them to a throwaway Postgres 18 container, so a query that no longer matches the schema fails to compile. Building `persistence` therefore needs Docker, the same as its tests. The generation is skipped while the migrations are unchanged.
+[Flyway](https://documentation.red-gate.com/flyway) creates and migrates the schema on startup from `server/infrastructure/src/main/resources/db/migration`, and the build generates the [jOOQ](https://www.jooq.org) classes from those same migrations. It applies them to a throwaway Postgres 18 container, so a query that no longer matches the schema fails to compile. Building `infrastructure` therefore needs Docker, the same as its tests. The generation is skipped while the migrations are unchanged.
 
 - Add a new `V<n>__<description>.sql` for every schema change. Never edit a migration that already ran, because Flyway checks their checksums.
 - `./gradlew test` runs the repository tests against a throwaway Postgres 18 through Testcontainers, so Docker must be running.
@@ -160,7 +160,7 @@ docker exec -i <db-container> psql -U sigabot sigabot < siga-bot.sql
 
 The API is versioned in the path, under `/api/v1`. A version the server does not serve answers `400`. Protected routes need `Authorization: Bearer <accessToken>`. Access tokens last 10 minutes. Refresh tokens are opaque, stored only as a SHA-256 hash, and rotate on every refresh with a 30-day lifetime. Sign-up, login, refresh, `POST /me/syncs` and `PUT /me/siga-credential` are each limited to 10 requests per minute per client address. Going over answers `429` with `Retry-After` in seconds. Behind a reverse proxy on a private network, the address comes from `X-Forwarded-For`.
 
-The OpenAPI contract is served at `GET /api/v1/openapi.json`. It is written by hand in `server/http/src/main/resources/openapi.json`, and a test fails when a route is missing from it or it lists a route the server does not have.
+The OpenAPI contract is served at `GET /api/v1/openapi.json`. It is written by hand in `server/infrastructure/src/main/resources/openapi.json`, and a test fails when a route is missing from it or it lists a route the server does not have.
 
 Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) and come as `application/problem+json`. A conflict says which field it is about:
 

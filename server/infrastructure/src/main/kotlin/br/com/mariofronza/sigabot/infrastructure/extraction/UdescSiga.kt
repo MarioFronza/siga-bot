@@ -1,0 +1,90 @@
+package br.com.mariofronza.sigabot.infrastructure.extraction
+
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
+import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
+import br.com.mariofronza.sigabot.entity.enrollment.Attendance
+import br.com.mariofronza.sigabot.entity.enrollment.Grade
+import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
+import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardRedirectStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginRedirectStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.prelogin.CookieStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterresults.DashboardSemesterResultsStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterresults.SemesterResultsStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.semesterresults.SemesterResultsWithQueryStep
+import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnector
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.dashboard.DashboardExtractor
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.periods.PeriodsExtractor
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin.CookieExtractor
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.semesterresults.DashboardSemesterResultsExtractor
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.semesterresults.SemesterResultsExtractor
+import br.com.mariofronza.sigabot.infrastructure.extraction.parser.dashboard.DashboardParser
+import br.com.mariofronza.sigabot.infrastructure.extraction.parser.periods.PeriodsParser
+import br.com.mariofronza.sigabot.infrastructure.extraction.parser.prelogin.CookieParser
+import br.com.mariofronza.sigabot.infrastructure.extraction.parser.semesterresults.SemesterResultsParser
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultOutput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
+import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
+import br.com.mariofronza.sigabot.usecases.academic.port.AcademicRecord
+import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import java.io.IOException
+
+class UdescSiga(
+    private val extraction: SemesterResultsExtraction,
+) : AcademicSystem {
+
+    override val institution = InstitutionCode.UDESC
+
+    context(failure: Raise<AcademicSystemError>)
+    override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope): AcademicRecord {
+        val output = try {
+            extraction.extract(SemesterResultsExtractionInput(SigaCredentialInput(credentials.login, credentials.password), scope))
+        } catch (e: IOException) {
+            failure.raise(SigaUnavailable("SIGA did not answer: $e"))
+        } catch (e: SigaFailure) {
+            failure.raise(e.error)
+        }
+        return try {
+            recordOf(output)
+        } catch (e: IllegalArgumentException) {
+            failure.raise(SigaLayoutChanged("SIGA showed data the domain rejects: ${e.message}"))
+        }
+    }
+
+    private fun recordOf(output: SemesterResultsExtractionOutput): AcademicRecord {
+        val periods = output.semesterResultsPeriod.map { AcademicPeriod.parse(it.period) to it.semesterResults }
+        return AcademicRecord(
+            studentName = output.studentName,
+            periods = periods.map { (period, _) -> period },
+            results = periods.flatMap { (period, results) -> results.map { resultOf(period, output.course, it) } },
+        )
+    }
+
+    private fun resultOf(period: AcademicPeriod, course: String, result: SemesterResultOutput) = AcademicRecord.Result(
+        offering = SubjectOffering(institution, period, course, result.groupName, result.subjectName, result.courseLoad),
+        outcome = SemesterOutcome(result.finalGrade?.let(::Grade), result.absencesCount, result.attendancePercentage?.let(::Attendance), result.result),
+    )
+}
+
+fun udescSiga(siga: SigaConnector = SigaConnector()): AcademicSystem = UdescSiga(
+    SemesterResultsExtraction(
+        CookieExtractor(CookieStep()),
+        DashboardExtractor(LoginStep(), LoginRedirectStep(), DashboardRedirectStep(), DashboardStep()),
+        DashboardSemesterResultsExtractor(DashboardSemesterResultsStep()),
+        PeriodsExtractor(SemesterResultsStep()),
+        SemesterResultsExtractor(SemesterResultsWithQueryStep()),
+        CookieParser(),
+        DashboardParser(),
+        PeriodsParser(),
+        SemesterResultsParser(),
+        siga,
+    )
+)

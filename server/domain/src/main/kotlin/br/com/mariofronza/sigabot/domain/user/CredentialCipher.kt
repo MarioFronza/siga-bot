@@ -1,6 +1,6 @@
-package br.com.mariofronza.sigabot.application.identity.port
+package br.com.mariofronza.sigabot.domain.user
 
-interface SecretCipher {
+interface CredentialCipher {
 
     fun encrypt(plainText: String): String
 

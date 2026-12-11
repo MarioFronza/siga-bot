@@ -1,17 +1,17 @@
 package br.com.mariofronza.sigabot.application.notification
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
-import br.com.mariofronza.sigabot.application.notification.port.PushSender
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
+import br.com.mariofronza.sigabot.domain.notification.OutboxMessage
+import br.com.mariofronza.sigabot.domain.notification.PushGateway
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
 
 class DeliverOutbox(
-    private val outbox: Outbox,
-    private val pushSender: PushSender,
+    private val outbox: PushOutboxGateway,
+    private val pushSender: PushGateway,
     private val clock: Clock,
     private val settings: Settings = Settings(),
 ) {

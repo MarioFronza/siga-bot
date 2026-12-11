@@ -1,15 +1,12 @@
-package br.com.mariofronza.sigabot.application.identity.port
+package br.com.mariofronza.sigabot.domain.user
 
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
-import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.user.UserID
 
-interface UserRepository {
+interface UserGateway {
 
     suspend fun findAllActive(): List<User>
 

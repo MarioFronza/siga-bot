@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.institution
 
-import br.com.mariofronza.sigabot.application.identity.port.InstitutionRepository
 import br.com.mariofronza.sigabot.domain.institution.Institution
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.institution.InstitutionGateway
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.INSTITUTIONS
 import org.jooq.DSLContext
@@ -15,7 +15,7 @@ internal fun institutionKey(code: InstitutionCode): Field<Long?> =
 
 class JooqInstitutionRepository(
     private val dsl: DSLContext,
-) : InstitutionRepository {
+) : InstitutionGateway {
 
     override suspend fun findByCode(code: InstitutionCode): Institution? = jdbc {
         dsl.selectFrom(INSTITUTIONS)

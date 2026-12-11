@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.session
 
-import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.session.SessionGateway
 import br.com.mariofronza.sigabot.domain.session.SessionID
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
@@ -17,7 +17,7 @@ import java.util.UUID
 
 class JooqRefreshTokenRepository(
     private val dsl: DSLContext,
-) : RefreshTokenRepository {
+) : SessionGateway {
 
     override suspend fun save(token: RefreshToken): Unit = jdbc {
         dsl.insertInto(REFRESH_TOKENS)

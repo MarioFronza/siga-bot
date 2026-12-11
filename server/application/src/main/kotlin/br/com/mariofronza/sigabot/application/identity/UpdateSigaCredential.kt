@@ -1,24 +1,24 @@
 package br.com.mariofronza.sigabot.application.identity
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.AcademicAccountValidator
 import br.com.mariofronza.sigabot.domain.user.Cpf
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import java.time.Clock
 
 class UpdateSigaCredential(
-    private val users: UserRepository,
-    private val secretCipher: SecretCipher,
-    private val syncQueue: SyncQueue,
+    private val users: UserGateway,
+    private val secretCipher: CredentialCipher,
+    private val syncQueue: SyncJobGateway,
     private val transaction: TransactionRunner,
     private val clock: Clock,
 ) {

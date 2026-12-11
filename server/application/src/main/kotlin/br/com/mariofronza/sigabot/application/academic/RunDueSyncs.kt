@@ -2,12 +2,12 @@ package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -16,8 +16,8 @@ import java.time.Clock
 import java.time.Duration
 
 class RunDueSyncs(
-    private val queue: SyncQueue,
-    private val users: UserRepository,
+    private val queue: SyncJobGateway,
+    private val users: UserGateway,
     private val syncStudentGrades: SyncStudentGrades,
     private val observer: SyncObserver,
     private val clock: Clock,

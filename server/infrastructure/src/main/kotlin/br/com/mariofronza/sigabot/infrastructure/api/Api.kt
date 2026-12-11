@@ -19,7 +19,6 @@ import br.com.mariofronza.sigabot.application.identity.RevokeSession
 import br.com.mariofronza.sigabot.application.identity.SearchUsers
 import br.com.mariofronza.sigabot.application.identity.SignIn
 import br.com.mariofronza.sigabot.application.identity.UpdateSigaCredential
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
@@ -31,6 +30,7 @@ import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.domain.validation.handler.Notification
 import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
@@ -74,7 +74,7 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 
 class ApiDependencies(
-    val users: UserRepository,
+    val users: UserGateway,
     val jwt: JWTUtil,
     val signIn: SignIn,
     val refreshSession: RefreshSession,

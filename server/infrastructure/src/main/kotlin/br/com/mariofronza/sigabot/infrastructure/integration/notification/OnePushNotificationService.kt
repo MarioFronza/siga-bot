@@ -1,9 +1,9 @@
 package br.com.mariofronza.sigabot.infrastructure.integration.notification
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.notification.port.PushSender
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.exceptions.PushFailed
+import br.com.mariofronza.sigabot.domain.notification.PushGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalRejectedException
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
@@ -11,7 +11,7 @@ import java.io.IOException
 
 class OnePushNotificationService(
     private val oneSignalService: OneSignalService
-) : PushSender {
+) : PushGateway {
 
     context(failure: Raise<NotificationError>)
     override suspend fun sendToAll(message: String) = pushing { oneSignalService.sendMessageToAllUsers(message) }

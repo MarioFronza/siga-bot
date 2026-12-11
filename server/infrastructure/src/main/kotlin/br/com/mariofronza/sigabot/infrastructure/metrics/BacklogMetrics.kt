@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.binder.MeterBinder
@@ -10,8 +10,8 @@ import java.time.Clock
 import java.util.concurrent.atomic.AtomicLong
 
 class BacklogMetrics(
-    private val queue: SyncQueue,
-    private val outbox: Outbox,
+    private val queue: SyncJobGateway,
+    private val outbox: PushOutboxGateway,
     private val clock: Clock,
 ) : MeterBinder {
 

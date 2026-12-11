@@ -1,9 +1,9 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.sync
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.sync.SyncStatus
 import br.com.mariofronza.sigabot.domain.user.UserID
@@ -25,7 +25,7 @@ import java.time.ZoneOffset
 
 class JooqSyncQueue(
     private val dsl: DSLContext,
-) : SyncQueue {
+) : SyncJobGateway {
 
     override suspend fun enqueue(userId: UserID, runAt: Instant): Unit = jdbc {
         dsl.insertInto(SYNC_JOBS)

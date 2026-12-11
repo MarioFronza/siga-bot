@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.crypto
 
 import at.favre.lib.crypto.bcrypt.BCrypt
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.domain.user.PasswordHasher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

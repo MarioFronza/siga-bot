@@ -1,11 +1,11 @@
 package br.com.mariofronza.sigabot.application.notification
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
-import br.com.mariofronza.sigabot.application.notification.port.PushSender
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.exceptions.PushFailed
+import br.com.mariofronza.sigabot.domain.notification.OutboxMessage
+import br.com.mariofronza.sigabot.domain.notification.PushGateway
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -25,8 +25,8 @@ class DeliverOutboxTest : FunSpec({
     val now = Instant.parse("2026-11-20T12:00:00Z")
 
     test("delivers claimed pushes and backs off the ones that fail") {
-        val outbox: Outbox = mockk(relaxed = true)
-        val pushSender: PushSender = mockk()
+        val outbox: PushOutboxGateway = mockk(relaxed = true)
+        val pushSender: PushGateway = mockk()
         val ana = UserID.generate()
         val bia = UserID.generate()
         val caio = UserID.generate()

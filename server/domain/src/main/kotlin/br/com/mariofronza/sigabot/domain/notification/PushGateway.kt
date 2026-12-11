@@ -1,10 +1,10 @@
-package br.com.mariofronza.sigabot.application.notification.port
+package br.com.mariofronza.sigabot.domain.notification
 
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.user.UserID
 
-interface PushSender {
+interface PushGateway {
 
     context(_: Raise<NotificationError>)
     suspend fun sendToAll(message: String)

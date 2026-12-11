@@ -1,32 +1,32 @@
 package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentGateway
 import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentID
 import br.com.mariofronza.sigabot.domain.enrollment.GradePosted
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.notification.NotificationGateway
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import org.slf4j.LoggerFactory
 
 class SyncStudentGrades(
-    private val users: UserRepository,
-    private val enrollments: EnrollmentRepository,
-    private val academicSystems: List<AcademicSystem>,
-    private val secretCipher: SecretCipher,
-    private val outbox: Outbox,
-    private val notifications: NotificationRepository,
+    private val users: UserGateway,
+    private val enrollments: EnrollmentGateway,
+    private val academicSystems: List<AcademicSystemGateway>,
+    private val secretCipher: CredentialCipher,
+    private val outbox: PushOutboxGateway,
+    private val notifications: NotificationGateway,
     private val transaction: TransactionRunner,
 ) {
 
@@ -72,7 +72,7 @@ class SyncStudentGrades(
             "No academic system for ${account.institution}"
         }
 
-    private fun credentialsOf(account: AcademicAccount) = AcademicSystem.Credentials(
+    private fun credentialsOf(account: AcademicAccount) = AcademicSystemGateway.Credentials(
         login = secretCipher.decrypt(account.loginCiphertext),
         password = secretCipher.decrypt(account.passwordCiphertext),
     )

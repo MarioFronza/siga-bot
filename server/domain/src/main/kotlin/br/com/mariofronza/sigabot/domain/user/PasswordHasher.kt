@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.application.identity.port
+package br.com.mariofronza.sigabot.domain.user
 
 interface PasswordHasher {
 

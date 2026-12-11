@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.notification
 
-import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.notification.NotificationGateway
 import br.com.mariofronza.sigabot.domain.notification.NotificationID
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
@@ -18,7 +18,7 @@ import org.jooq.impl.DSL.select
 
 class JooqNotificationRepository(
     private val dsl: DSLContext,
-) : NotificationRepository {
+) : NotificationGateway {
 
     override suspend fun findByRecipient(recipient: UserID, query: SearchQuery): Pagination<Notification> = jdbc {
         val ofUser = NOTIFICATIONS.USER_ID.eq(userKey(recipient))

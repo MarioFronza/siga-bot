@@ -1,11 +1,11 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -16,7 +16,7 @@ class GrantAdminsTest : FunSpec({
 
     test("grants ADMIN to the listed users that exist and are not admins yet") {
         val ana = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
-        val users: UserRepository = mockk(relaxed = true)
+        val users: UserGateway = mockk(relaxed = true)
         coEvery { users.findByEmail(Email.of("ana@test.com")) } returns ana
         coEvery { users.findByEmail(Email.of("nobody@test.com")) } returns null
 

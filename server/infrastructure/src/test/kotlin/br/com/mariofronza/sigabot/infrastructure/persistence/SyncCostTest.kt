@@ -3,9 +3,8 @@ package br.com.mariofronza.sigabot.infrastructure.persistence
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
@@ -15,6 +14,7 @@ import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.enrollment.JooqEnrollmentRepository
@@ -39,11 +39,11 @@ class SyncCostTest : FunSpec() {
     private val dsl = TestDatabase.dsl
 
     private val period = AcademicPeriod(2026, 1)
-    private val siga = object : AcademicSystem {
+    private val siga = object : AcademicSystemGateway {
         override val institution = InstitutionCode.UDESC
         var grade = 8.0
         context(_: Raise<AcademicSystemError>)
-        override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope) = AcademicRecord(
+        override suspend fun fetch(credentials: AcademicSystemGateway.Credentials, scope: SyncScope) = AcademicRecord(
             studentName = "Ana Souza",
             periods = listOf(period),
             results = (1..6).map {
@@ -54,7 +54,7 @@ class SyncCostTest : FunSpec() {
             },
         )
     }
-    private val cipher = object : SecretCipher {
+    private val cipher = object : CredentialCipher {
         override fun encrypt(plainText: String) = plainText
         override fun decrypt(cipherText: String) = cipherText
         override fun digest(value: String) = value.toByteArray()

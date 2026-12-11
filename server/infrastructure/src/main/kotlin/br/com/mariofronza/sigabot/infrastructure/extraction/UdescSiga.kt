@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
@@ -39,12 +39,12 @@ import java.io.IOException
 
 class UdescSiga(
     private val extraction: SemesterResultsExtraction,
-) : AcademicSystem {
+) : AcademicSystemGateway {
 
     override val institution = InstitutionCode.UDESC
 
     context(failure: Raise<AcademicSystemError>)
-    override suspend fun fetch(credentials: AcademicSystem.Credentials, scope: SyncScope): AcademicRecord {
+    override suspend fun fetch(credentials: AcademicSystemGateway.Credentials, scope: SyncScope): AcademicRecord {
         val output = try {
             extraction.extract(SemesterResultsExtractionInput(SigaCredentialInput(credentials.login, credentials.password), scope))
         } catch (e: IOException) {
@@ -74,7 +74,7 @@ class UdescSiga(
     )
 }
 
-fun udescSiga(siga: SigaConnector = SigaConnector()): AcademicSystem = UdescSiga(
+fun udescSiga(siga: SigaConnector = SigaConnector()): AcademicSystemGateway = UdescSiga(
     SemesterResultsExtraction(
         CookieExtractor(CookieStep()),
         DashboardExtractor(LoginStep(), LoginRedirectStep(), DashboardRedirectStep(), DashboardStep()),

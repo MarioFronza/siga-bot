@@ -1,10 +1,9 @@
-package br.com.mariofronza.sigabot.application.identity.port
+package br.com.mariofronza.sigabot.domain.session
 
-import br.com.mariofronza.sigabot.domain.session.RefreshToken
 import java.time.Instant
 import java.util.UUID
 
-interface RefreshTokenRepository {
+interface SessionGateway {
 
     suspend fun save(token: RefreshToken)
 

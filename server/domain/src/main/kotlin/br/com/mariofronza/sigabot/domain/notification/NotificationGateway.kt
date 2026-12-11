@@ -1,12 +1,10 @@
-package br.com.mariofronza.sigabot.application.notification.port
+package br.com.mariofronza.sigabot.domain.notification
 
-import br.com.mariofronza.sigabot.domain.notification.Notification
-import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.user.UserID
 
-interface NotificationRepository {
+interface NotificationGateway {
 
     suspend fun findByRecipient(recipient: UserID, query: SearchQuery): Pagination<Notification>
 

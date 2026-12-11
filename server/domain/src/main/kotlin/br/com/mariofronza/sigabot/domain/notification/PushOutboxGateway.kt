@@ -1,10 +1,10 @@
-package br.com.mariofronza.sigabot.application.notification.port
+package br.com.mariofronza.sigabot.domain.notification
 
 import br.com.mariofronza.sigabot.domain.user.UserID
 import java.time.Duration
 import java.time.Instant
 
-interface Outbox {
+interface PushOutboxGateway {
 
     suspend fun add(recipient: UserID, message: String)
 

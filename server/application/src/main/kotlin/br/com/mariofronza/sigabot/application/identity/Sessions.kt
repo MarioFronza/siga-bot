@@ -2,14 +2,14 @@ package br.com.mariofronza.sigabot.application.identity
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
-import br.com.mariofronza.sigabot.application.identity.port.AccessTokenIssuer
-import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.exceptions.SessionError
+import br.com.mariofronza.sigabot.domain.session.AccessTokenGateway
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.session.SessionGateway
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import java.time.Clock
 import java.time.Duration
@@ -18,8 +18,8 @@ import java.util.UUID
 data class Session(val accessToken: String, val refreshToken: String, val userId: UserID)
 
 class OpenSession(
-    private val tokens: RefreshTokenRepository,
-    private val accessTokens: AccessTokenIssuer,
+    private val tokens: SessionGateway,
+    private val accessTokens: AccessTokenGateway,
     private val clock: Clock,
     private val refreshTtl: Duration = Duration.ofDays(30),
 ) {
@@ -34,8 +34,8 @@ class OpenSession(
 }
 
 class RefreshSession(
-    private val tokens: RefreshTokenRepository,
-    private val users: UserRepository,
+    private val tokens: SessionGateway,
+    private val users: UserGateway,
     private val openSession: OpenSession,
     private val transaction: TransactionRunner,
     private val clock: Clock,
@@ -67,7 +67,7 @@ class RefreshSession(
 }
 
 class RevokeSession(
-    private val tokens: RefreshTokenRepository,
+    private val tokens: SessionGateway,
     private val clock: Clock,
 ) {
 

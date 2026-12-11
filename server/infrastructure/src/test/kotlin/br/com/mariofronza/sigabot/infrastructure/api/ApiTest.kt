@@ -1,0 +1,692 @@
+package br.com.mariofronza.sigabot.infrastructure.api
+
+import arrow.core.nonEmptyListOf
+import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.entity.error.InvalidCredentials
+import br.com.mariofronza.sigabot.entity.error.InvalidField
+import br.com.mariofronza.sigabot.entity.error.InvalidInput
+import br.com.mariofronza.sigabot.entity.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.entity.error.NotificationError
+import br.com.mariofronza.sigabot.entity.error.SessionError
+import br.com.mariofronza.sigabot.entity.error.UserError
+import br.com.mariofronza.sigabot.entity.error.UserNotFound
+import br.com.mariofronza.sigabot.entity.enrollment.Attendance
+import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
+import br.com.mariofronza.sigabot.entity.enrollment.Grade
+import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
+import br.com.mariofronza.sigabot.entity.notification.Notification
+import br.com.mariofronza.sigabot.entity.notification.NotificationKind
+import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
+import br.com.mariofronza.sigabot.entity.user.Email
+import br.com.mariofronza.sigabot.entity.user.Role
+import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
+import br.com.mariofronza.sigabot.usecases.academic.ListEnrolledPeriods
+import br.com.mariofronza.sigabot.usecases.academic.ListPeriodEnrollments
+import br.com.mariofronza.sigabot.usecases.academic.RequestSync
+import br.com.mariofronza.sigabot.usecases.academic.ShowSyncStatus
+import br.com.mariofronza.sigabot.usecases.academic.port.SyncFailureReason
+import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import br.com.mariofronza.sigabot.usecases.academic.port.SyncStatus
+import br.com.mariofronza.sigabot.usecases.identity.RefreshSession
+import br.com.mariofronza.sigabot.usecases.identity.RegisterStudent
+import br.com.mariofronza.sigabot.usecases.identity.RevokeSession
+import br.com.mariofronza.sigabot.usecases.identity.SearchUsers
+import br.com.mariofronza.sigabot.usecases.identity.Session
+import br.com.mariofronza.sigabot.usecases.identity.SignIn
+import br.com.mariofronza.sigabot.usecases.identity.UpdateSigaCredential
+import br.com.mariofronza.sigabot.usecases.identity.port.UserRepository
+import br.com.mariofronza.sigabot.usecases.notification.BroadcastNotification
+import br.com.mariofronza.sigabot.usecases.notification.ListNotifications
+import br.com.mariofronza.sigabot.usecases.notification.NotifyStudent
+import br.com.mariofronza.sigabot.usecases.shared.Page
+import br.com.mariofronza.sigabot.usecases.shared.PageRequest
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldStartWith
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import io.micrometer.prometheusmetrics.PrometheusConfig
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
+import io.mockk.clearAllMocks
+import io.mockk.coEvery
+import io.mockk.mockk
+import io.mockk.coVerify
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
+import java.util.UUID
+
+class ApiTest : FunSpec({
+
+    val jwt = JWTUtil("test-secret-test-secret-test-secret-0123")
+    val users: UserRepository = mockk()
+    val signIn: SignIn = mockk()
+    val refreshSession: RefreshSession = mockk()
+    val revokeSession: RevokeSession = mockk(relaxed = true)
+    val registerStudent: RegisterStudent = mockk()
+    val searchUsers: SearchUsers = mockk()
+    val updateSigaCredential: UpdateSigaCredential = mockk(relaxed = true)
+    val requestSync: RequestSync = mockk(relaxed = true)
+    val showSyncStatus: ShowSyncStatus = mockk()
+    val listEnrolledPeriods: ListEnrolledPeriods = mockk()
+    val listPeriodEnrollments: ListPeriodEnrollments = mockk()
+    val listNotifications: ListNotifications = mockk()
+    val broadcastNotification: BroadcastNotification = mockk(relaxed = true)
+    val notifyStudent: NotifyStudent = mockk()
+
+    fun dependencies(ready: Boolean = true) = ApiDependencies(
+        users = users,
+        jwt = jwt,
+        signIn = signIn,
+        refreshSession = refreshSession,
+        revokeSession = revokeSession,
+        registerStudent = registerStudent,
+        searchUsers = searchUsers,
+        updateSigaCredential = updateSigaCredential,
+        requestSync = requestSync,
+        showSyncStatus = showSyncStatus,
+        listEnrolledPeriods = listEnrolledPeriods,
+        listPeriodEnrollments = listPeriodEnrollments,
+        listNotifications = listNotifications,
+        broadcastNotification = broadcastNotification,
+        notifyStudent = notifyStudent,
+        metrics = PrometheusMeterRegistry(PrometheusConfig.DEFAULT),
+        isReady = { ready },
+        rateLimitPerMinute = 1000,
+    )
+
+    fun api(ready: Boolean = true, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        application { api(dependencies(ready)) }
+        block()
+    }
+
+    val externalId = UUID.fromString("01a1f973-13ad-7a5c-80df-bf421ada5df1")
+
+    fun signedIn(vararg roles: Role): User {
+        val user = User(
+            id = UserId(externalId),
+            isActive = true,
+            fullName = "Ana Souza",
+            email = Email.of("ana@test.com"),
+            passwordHash = "hash",
+            roles = roles.toSet(),
+            academicAccounts = emptyList(),
+        )
+        coEvery { users.findByEmail(Email.of("ana@test.com")) } returns user
+        return user
+    }
+
+    fun HttpRequestBuilder.bearer(user: User) = header(HttpHeaders.Authorization, "Bearer ${jwt.generateAccessToken(user)}")
+
+    fun HttpRequestBuilder.json(body: String) {
+        contentType(ContentType.Application.Json)
+        setBody(body)
+    }
+
+    suspend fun HttpResponse.json(): JsonElement = Json.parseToJsonElement(bodyAsText())
+
+    fun JsonElement.at(vararg path: Any): JsonElement = path.fold(this) { node, key ->
+        when (key) {
+            is Int -> node.jsonArray[key]
+            else -> node.jsonObject.getValue(key.toString())
+        }
+    }
+
+    fun JsonElement.text() = jsonPrimitive.content
+
+    fun HttpResponse.isProblem() = contentType()?.withoutParameters() shouldBe ContentType("application", "problem+json")
+
+    fun enrollment(user: User) = Enrollment(
+        studentId = user.id,
+        offering = SubjectOffering(InstitutionCode.UDESC, AcademicPeriod(2026, 1), "ESO", "ESO-1", "Banco de Dados", courseLoad = 72),
+        grade = Grade(8.5),
+        absences = 2,
+        attendance = Attendance(95.0),
+        result = "Aprovado",
+    )
+
+    val signUp = """{"email":"ana@test.com","password":"app-password","sigaCredential":{"cpf":"000","password":"siga"}}"""
+
+    beforeTest { clearAllMocks(answers = false) }
+
+    test("signs a student up and points at the profile") {
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } returns User(id = UserId(externalId), isActive = true, email = Email.of("ana@test.com"), passwordHash = "hash", roles = setOf(Role.STUDENT), academicAccounts = emptyList())
+
+        api {
+            val response = client.post("/api/v1/users") { json(signUp) }
+
+            response.status shouldBe HttpStatusCode.Created
+            response.headers[HttpHeaders.Location] shouldBe "/api/v1/me"
+            response.json().at("id").text() shouldBe externalId.toString()
+            response.json().at("roles") shouldBe JsonArray(listOf(JsonPrimitive("STUDENT")))
+        }
+    }
+
+    test("rejects an invalid sign up as a problem") {
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(
+                InvalidInput(
+                    nonEmptyListOf(
+                        InvalidField("email", "must be a well-formed email address"),
+                        InvalidField("password", "must not be blank"),
+                        InvalidField("cpf", "must not be blank"),
+                    ),
+                ),
+            )
+        }
+
+        api {
+            val response = client.post("/api/v1/users") {
+                json("""{"email":"not-an-email","password":"","sigaCredential":{"cpf":"","password":"siga"}}""")
+            }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.isProblem()
+            val body = response.json()
+            body.at("detail").text() shouldBe "Invalid request content."
+            body.at("instance").text() shouldBe "/api/v1/users"
+            body.at("errors").jsonArray.map { it.at("field").text() } shouldContainExactlyInAnyOrder listOf("email", "password", "sigaCredential.cpf")
+            body.at("errors", 0, "message").text().shouldNotBeEmpty()
+        }
+    }
+
+    test("rejects a body it cannot read as a problem") {
+        api {
+            val response = client.post("/api/v1/users") { json("""{"email":"ana@test.com"}""") }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.isProblem()
+        }
+    }
+
+    test("answers 409 when the email is already registered") {
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers { secondArg<Raise<UserError>>().raise(EmailAlreadyRegistered) }
+
+        api {
+            val response = client.post("/api/v1/users") { json(signUp) }
+
+            response.status shouldBe HttpStatusCode.Conflict
+            response.isProblem()
+            val body = response.json()
+            body.at("type").text() shouldBe "urn:siga-bot:problem:email-already-registered"
+            body.at("title").text() shouldBe "Conflict"
+            body.at("detail").text() shouldBe "User already exists"
+            body.at("field").text() shouldBe "email"
+        }
+    }
+
+    test("answers 409 on the cpf field when the SIGA credential is already registered") {
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers { secondArg<Raise<UserError>>().raise(AcademicAccountAlreadyRegistered) }
+
+        api {
+            val response = client.post("/api/v1/users") { json(signUp) }
+
+            response.status shouldBe HttpStatusCode.Conflict
+            response.json().at("type").text() shouldBe "urn:siga-bot:problem:siga-credential-already-registered"
+            response.json().at("field").text() shouldBe "cpf"
+        }
+    }
+
+    test("opens a session with the app credentials") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { context(any<Raise<SessionError>>()) { signIn("ana@test.com", "app-password") } } returns Session("access", "refresh", user.id)
+
+        api {
+            val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"app-password"}""") }
+
+            response.status shouldBe HttpStatusCode.OK
+            response.headers[HttpHeaders.Authorization] shouldBe "Bearer access"
+            val body = response.json()
+            body.at("accessToken").text() shouldBe "access"
+            body.at("refreshToken").text() shouldBe "refresh"
+            body.at("userId").text() shouldBe externalId.toString()
+        }
+    }
+
+    test("refuses a session with a wrong password") {
+        coEvery { context(any<Raise<SessionError>>()) { signIn("ana@test.com", "wrong") } } answers { firstArg<Raise<SessionError>>().raise(InvalidCredentials) }
+
+        api {
+            val response = client.post("/api/v1/sessions") { json("""{"email":"ana@test.com","password":"wrong"}""") }
+
+            response.status shouldBe HttpStatusCode.Unauthorized
+            response.isProblem()
+        }
+    }
+
+    test("refreshes a session from the refresh token in the body") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { context(any<Raise<SessionError>>()) { refreshSession("current") } } returns Session("new-access", "next", user.id)
+
+        api {
+            val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"current"}""") }
+
+            response.status shouldBe HttpStatusCode.OK
+            response.json().at("accessToken").text() shouldBe "new-access"
+            response.json().at("refreshToken").text() shouldBe "next"
+        }
+    }
+
+    test("logs out by revoking the session of a refresh token") {
+        api {
+            client.post("/api/v1/sessions/revoke") { json("""{"refreshToken":"current"}""") }.status shouldBe HttpStatusCode.NoContent
+        }
+
+        coVerify { revokeSession("current") }
+    }
+
+    test("answers 401 as a problem when the refresh token is rejected") {
+        coEvery { context(any<Raise<SessionError>>()) { refreshSession("invalid") } } answers { firstArg<Raise<SessionError>>().raise(InvalidRefreshToken("unknown token")) }
+
+        api {
+            val response = client.post("/api/v1/sessions/refresh") { json("""{"refreshToken":"invalid"}""") }
+
+            response.status shouldBe HttpStatusCode.Unauthorized
+            response.isProblem()
+        }
+    }
+
+    test("answers 401 as a problem to a request without a token") {
+        api {
+            val response = client.get("/api/v1/me")
+
+            response.status shouldBe HttpStatusCode.Unauthorized
+            response.isProblem()
+        }
+    }
+
+    test("answers 401 to an invalid token") {
+        api {
+            client.get("/api/v1/me") { header(HttpHeaders.Authorization, "Bearer invalid") }.status shouldBe HttpStatusCode.Unauthorized
+        }
+    }
+
+    test("refuses a token for a user that no longer exists") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { users.findByEmail(Email.of("ana@test.com")) } returns null
+
+        api {
+            client.get("/api/v1/me") { bearer(user) }.status shouldBe HttpStatusCode.Unauthorized
+        }
+    }
+
+    test("shows the signed in user") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            val response = client.get("/api/v1/me") { bearer(user) }
+
+            response.status shouldBe HttpStatusCode.OK
+            val body = response.json()
+            body.at("id").text() shouldBe externalId.toString()
+            body.at("email").text() shouldBe "ana@test.com"
+            body.at("fullName").text() shouldBe "Ana Souza"
+        }
+    }
+
+    test("shows the roles of the signed in user") {
+        val user = signedIn(Role.STUDENT, Role.ADMIN)
+
+        api {
+            client.get("/api/v1/me") { bearer(user) }.json().at("roles").jsonArray.map { it.text() } shouldContainExactlyInAnyOrder listOf("STUDENT", "ADMIN")
+        }
+    }
+
+    test("rejects an unsupported api version") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            val response = client.get("/api/v2/me") { bearer(user) }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.isProblem()
+        }
+    }
+
+    test("answers 404 as a problem for an unknown route") {
+        api {
+            val response = client.get("/api/v1/nothing-here")
+
+            response.status shouldBe HttpStatusCode.NotFound
+            response.isProblem()
+        }
+    }
+
+    test("lists the terms the student is enrolled in") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { listEnrolledPeriods(user.id) } returns listOf(AcademicPeriod(2026, 2), AcademicPeriod(2026, 1))
+
+        api {
+            val body = client.get("/api/v1/me/terms") { bearer(user) }.json()
+
+            body.at(0, "year").text() shouldBe "2026"
+            body.at(0, "term").text() shouldBe "2"
+            body.at(1, "term").text() shouldBe "1"
+        }
+    }
+
+    test("forbids an admin without the student role from reading grades") {
+        val user = signedIn(Role.ADMIN)
+
+        api {
+            client.get("/api/v1/me/terms") { bearer(user) }.status shouldBe HttpStatusCode.Forbidden
+        }
+    }
+
+    test("lists the enrollments of a term") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user))
+
+        api {
+            val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0)
+
+            first.at("subject").text() shouldBe "Banco de Dados"
+            first.at("classSection").text() shouldBe "ESO-1"
+            first.at("courseLoad").text() shouldBe "72"
+            first.at("finalGrade").text() shouldBe "8.5"
+            first.at("absences").text() shouldBe "2"
+            first.at("attendancePercentage").text() shouldBe "95.0"
+            first.at("result").text() shouldBe "Aprovado"
+        }
+    }
+
+    test("writes the grades SIGA has no value for as null") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user).copy(grade = null, attendance = null))
+
+        api {
+            val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0).jsonObject
+
+            first["finalGrade"] shouldBe JsonNull
+            first["attendancePercentage"] shouldBe JsonNull
+        }
+    }
+
+    test("queues a sync of one term and points at the sync status") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            val response = client.post("/api/v1/me/syncs") { bearer(user); json("""{"year":2026,"term":1}""") }
+
+            response.status shouldBe HttpStatusCode.Accepted
+            response.headers[HttpHeaders.Location] shouldBe "/api/v1/me/sync"
+        }
+
+        coVerify { requestSync(user.id, SyncScope.Period(AcademicPeriod(2026, 1))) }
+    }
+
+    test("queues a sync of every term") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            client.post("/api/v1/me/syncs") { bearer(user); json("""{"scope":"full"}""") }.status shouldBe HttpStatusCode.Accepted
+        }
+
+        coVerify { requestSync(user.id, SyncScope.Everything) }
+    }
+
+    test("asks for the term when syncing one term") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            val response = client.post("/api/v1/me/syncs") { bearer(user); json("""{"year":2026}""") }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.isProblem()
+            response.json().at("detail").text() shouldBe "year and term are required to sync one term"
+        }
+    }
+
+    test("updates the SIGA credential of the signed in student") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":"111.111.111-11","password":"new"}""") }
+                .status shouldBe HttpStatusCode.NoContent
+        }
+
+        coVerify { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, UpdateSigaCredential.Command("111.111.111-11", "new")) } }
+    }
+
+    test("rejects a blank SIGA credential") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("cpf", "must not be blank"))))
+        }
+
+        api {
+            val response = client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":" ","password":"new"}""") }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.json().at("errors", 0, "field").text() shouldBe "cpf"
+        }
+    }
+
+    test("answers 409 on the cpf field when the new SIGA credential belongs to someone else") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, any()) } } answers { secondArg<Raise<UserError>>().raise(AcademicAccountAlreadyRegistered) }
+
+        api {
+            val response = client.put("/api/v1/me/siga-credential") { bearer(user); json("""{"cpf":"222","password":"new"}""") }
+
+            response.status shouldBe HttpStatusCode.Conflict
+            response.json().at("field").text() shouldBe "cpf"
+        }
+    }
+
+    test("shows the sync status of the signed in student") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { showSyncStatus(user.id) } returns SyncStatus(
+            lastSyncedAt = Instant.parse("2026-11-20T12:00:00Z"),
+            nextRunAt = Instant.parse("2026-11-20T13:00:00Z"),
+            running = false,
+            pending = true,
+            attempts = 2,
+            lastErrorReason = SyncFailureReason.INVALID_CREDENTIAL,
+        )
+
+        api {
+            val body = client.get("/api/v1/me/sync") { bearer(user) }.json()
+
+            body.at("lastSyncedAt").text() shouldBe "2026-11-20T12:00:00Z"
+            body.at("nextRunAt").text() shouldBe "2026-11-20T13:00:00Z"
+            body.at("running").text() shouldBe "false"
+            body.at("pending").text() shouldBe "true"
+            body.at("attempts").text() shouldBe "2"
+            body.at("lastErrorReason").text() shouldBe "INVALID_CREDENTIAL"
+            (body as JsonObject).containsKey("lastError") shouldBe false
+        }
+    }
+
+    test("answers 404 when no sync is scheduled for the student") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { showSyncStatus(user.id) } returns null
+
+        api {
+            client.get("/api/v1/me/sync") { bearer(user) }.status shouldBe HttpStatusCode.NotFound
+        }
+    }
+
+    test("pages the notifications of the signed in user") {
+        val user = signedIn(Role.STUDENT)
+        val createdAt = Instant.parse("2026-11-20T12:00:00Z")
+        coEvery { listNotifications(user.id, PageRequest(1, 5)) } returns
+            Page(listOf(Notification(7, user.id, "Nova nota", NotificationKind.GRADE_POSTED, createdAt)), PageRequest(1, 5), 6)
+
+        api {
+            val body = client.get("/api/v1/me/notifications?page=1&size=5") { bearer(user) }.json()
+
+            body.at("content", 0, "id").text() shouldBe "7"
+            body.at("content", 0, "message").text() shouldBe "Nova nota"
+            body.at("content", 0, "kind").text() shouldBe "GRADE_POSTED"
+            body.at("content", 0, "createdAt").text() shouldBe "2026-11-20T12:00:00Z"
+            body.at("page", "size").text() shouldBe "5"
+            body.at("page", "number").text() shouldBe "1"
+            body.at("page", "totalElements").text() shouldBe "6"
+            body.at("page", "totalPages").text() shouldBe "2"
+        }
+    }
+
+    test("pages 20 notifications by default and at most 100") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { listNotifications(user.id, any()) } answers { Page(emptyList(), secondArg(), 0) }
+
+        api {
+            client.get("/api/v1/me/notifications") { bearer(user) }
+            client.get("/api/v1/me/notifications?page=-1&size=500") { bearer(user) }
+        }
+
+        coVerify { listNotifications(user.id, PageRequest(0, 20)) }
+        coVerify { listNotifications(user.id, PageRequest(0, 100)) }
+    }
+
+    test("forbids students from broadcasting") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            val response = client.post("/api/v1/notifications") { bearer(user); json("""{"message":"Oi"}""") }
+
+            response.status shouldBe HttpStatusCode.Forbidden
+            response.isProblem()
+        }
+    }
+
+    test("lets admins broadcast") {
+        val user = signedIn(Role.ADMIN)
+
+        api {
+            client.post("/api/v1/notifications") { bearer(user); json("""{"message":"Oi"}""") }.status shouldBe HttpStatusCode.Accepted
+        }
+
+        coVerify { context(any<Raise<InvalidInput>>(), any<Raise<NotificationError>>()) { broadcastNotification("Oi") } }
+    }
+
+    test("rejects a notification longer than 500 characters") {
+        val user = signedIn(Role.ADMIN)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<NotificationError>>()) { broadcastNotification(any()) } } answers {
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("message", "size must be between 0 and 500"))))
+        }
+
+        api {
+            val response = client.post("/api/v1/notifications") { bearer(user); json("""{"message":"${"a".repeat(501)}"}""") }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.json().at("errors", 0, "field").text() shouldBe "message"
+        }
+    }
+
+    test("lets admins search users a page at a time") {
+        val admin = signedIn(Role.ADMIN)
+        coEvery { searchUsers("ana", PageRequest(0, 20)) } returns Page(listOf(admin), PageRequest(0, 20), 1)
+
+        api {
+            val body = client.get("/api/v1/users?query=ana") { bearer(admin) }.json()
+
+            body.at("content", 0, "id").text() shouldBe externalId.toString()
+            body.at("content", 0, "fullName").text() shouldBe "Ana Souza"
+            body.at("page", "totalElements").text() shouldBe "1"
+        }
+    }
+
+    test("asks for the query when searching users") {
+        val admin = signedIn(Role.ADMIN)
+
+        api {
+            client.get("/api/v1/users") { bearer(admin) }.status shouldBe HttpStatusCode.BadRequest
+        }
+    }
+
+    test("forbids students from searching users") {
+        val user = signedIn(Role.STUDENT)
+
+        api {
+            client.get("/api/v1/users?query=ana") { bearer(user) }.status shouldBe HttpStatusCode.Forbidden
+        }
+    }
+
+    test("lets admins notify one user") {
+        val user = signedIn(Role.ADMIN)
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(UserId(externalId), "Oi") } } returns NotifyStudent.Sent(
+            Notification(7, UserId(externalId), "Oi", NotificationKind.ANNOUNCEMENT, Instant.parse("2026-11-20T12:00:00Z")),
+            recipient = user,
+        )
+
+        api {
+            val response = client.post("/api/v1/users/$externalId/notifications") { bearer(user); json("""{"message":"Oi"}""") }
+
+            response.status shouldBe HttpStatusCode.Created
+            val body = response.json()
+            body.at("id").text() shouldBe "7"
+            body.at("kind").text() shouldBe "ANNOUNCEMENT"
+            body.at("recipient", "id").text() shouldBe externalId.toString()
+            body.at("recipient", "fullName").text() shouldBe "Ana Souza"
+        }
+    }
+
+    test("answers 404 when notifying an unknown user") {
+        val user = signedIn(Role.ADMIN)
+        val unknown = UserId.generate()
+        coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { notifyStudent(unknown, "Oi") } } answers { secondArg<Raise<UserError>>().raise(UserNotFound(unknown)) }
+
+        api {
+            val response = client.post("/api/v1/users/$unknown/notifications") { bearer(user); json("""{"message":"Oi"}""") }
+
+            response.status shouldBe HttpStatusCode.NotFound
+            response.isProblem()
+        }
+    }
+
+    test("answers 400 for a user id that is not a UUID") {
+        val user = signedIn(Role.ADMIN)
+
+        api {
+            client.post("/api/v1/users/not-a-uuid/notifications") { bearer(user); json("""{"message":"Oi"}""") }
+                .status shouldBe HttpStatusCode.BadRequest
+        }
+    }
+
+    test("reports liveness and readiness") {
+        api(ready = true) {
+            client.get("/health/live").status shouldBe HttpStatusCode.OK
+            client.get("/health/ready").status shouldBe HttpStatusCode.OK
+        }
+        api(ready = false) {
+            client.get("/health/ready").status shouldBe HttpStatusCode.ServiceUnavailable
+        }
+    }
+
+    test("serves Prometheus metrics") {
+        api {
+            val response = client.get("/metrics")
+
+            response.status shouldBe HttpStatusCode.OK
+            response.bodyAsText() shouldStartWith "#"
+        }
+    }
+})

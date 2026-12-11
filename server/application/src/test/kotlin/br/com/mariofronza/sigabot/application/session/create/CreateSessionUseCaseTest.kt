@@ -1,7 +1,9 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.session.create
 
-import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.application.failure
+import br.com.mariofronza.sigabot.application.session.Session
+import br.com.mariofronza.sigabot.application.session.SessionIssuer
+import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
@@ -14,7 +16,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
 
-class SignInTest : FunSpec({
+class CreateSessionUseCaseTest : FunSpec({
 
     val user = User.registerStudent(Email.of("ana@test.com"), "hash-of-secret", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
     val users: UserGateway = mockk()
@@ -24,23 +26,23 @@ class SignInTest : FunSpec({
         override suspend fun hash(rawPassword: String) = "hash-of-$rawPassword"
         override suspend fun matches(rawPassword: String, hash: String) = hash == "hash-of-$rawPassword"
     }
-    val openSession: OpenSession = mockk()
-    coEvery { openSession(user) } returns Session("access", "refresh", user.id)
-    val signIn = SignIn(users, hasher, openSession)
+    val issuer: SessionIssuer = mockk()
+    coEvery { issuer.issue(user) } returns Session("access", "refresh", user.id)
+    val createSession = DefaultCreateSessionUseCase(users, hasher, issuer)
 
     test("opens a session when the password matches") {
-        succeeding { signIn("ana@test.com", "secret") } shouldBe Session("access", "refresh", user.id)
+        createSession.execute(CreateSessionCommand("ana@test.com", "secret")).success() shouldBe CreateSessionOutput("access", "refresh", user.id)
     }
 
     test("refuses a wrong password") {
-        assertRaised { signIn("ana@test.com", "wrong") } shouldBe InvalidCredentials
+        createSession.execute(CreateSessionCommand("ana@test.com", "wrong")).failure() shouldBe InvalidCredentials
     }
 
     test("refuses an unknown email") {
-        assertRaised { signIn("nobody@test.com", "secret") } shouldBe InvalidCredentials
+        createSession.execute(CreateSessionCommand("nobody@test.com", "secret")).failure() shouldBe InvalidCredentials
     }
 
     test("refuses an email that is not an email") {
-        assertRaised { signIn("not-an-email", "secret") } shouldBe InvalidCredentials
+        createSession.execute(CreateSessionCommand("not-an-email", "secret")).failure() shouldBe InvalidCredentials
     }
 })

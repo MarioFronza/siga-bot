@@ -1,10 +1,10 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.user.create
 
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.failure
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
@@ -31,7 +31,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-class RegisterStudentTest : FunSpec({
+class CreateUserUseCaseTest : FunSpec({
 
     val users: UserGateway = mockk()
     val institutions: InstitutionGateway = mockk()
@@ -46,12 +46,12 @@ class RegisterStudentTest : FunSpec({
         override suspend fun hash(rawPassword: String) = "hashed-$rawPassword"
         override suspend fun matches(rawPassword: String, hash: String) = hash == "hashed-$rawPassword"
     }
-    val registerStudent = RegisterStudent(users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
+    val createUser = DefaultCreateUserUseCase(users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
 
     fun command(cpf: String = "00000000000") =
-        RegisterStudent.Command(email = "Student@Test.com", password = "secret", cpf = cpf, sigaPassword = "siga")
+        CreateUserCommand(email = "Student@Test.com", password = "secret", cpf = cpf, sigaPassword = "siga")
 
-    suspend fun register(cpf: String = "00000000000") = succeeding { registerStudent(command(cpf)) }
+    suspend fun register(cpf: String = "00000000000") = createUser.execute(command(cpf)).success()
 
     beforeTest {
         coEvery { users.findByEmail(any()) } returns null
@@ -63,22 +63,22 @@ class RegisterStudentTest : FunSpec({
     }
 
     test("registers a student with a hashed password and an encrypted SIGA account") {
-        val student = register()
+        val output = register()
 
-        student shouldBe saved.captured
-        student.roles shouldBe setOf(Role.STUDENT)
-        student.email.value shouldBe "student@test.com"
-        student.passwordHash shouldBe "hashed-secret"
-        student.academicAccounts.single().passwordCiphertext shouldBe "encrypted"
+        output shouldBe CreateUserOutput.from(saved.captured)
+        output.roles shouldBe setOf(Role.STUDENT)
+        output.email.value shouldBe "student@test.com"
+        saved.captured.passwordHash shouldBe "hashed-secret"
+        saved.captured.academicAccounts.single().passwordCiphertext shouldBe "encrypted"
     }
 
     test("grants ADMIN at sign-up only to an email the operator listed") {
-        val withAdmins = RegisterStudent(
+        val withAdmins = DefaultCreateUserUseCase(
             users, institutions, hasher, secretCipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC),
             adminEmails = setOf(Email.of("student@test.com")),
         )
 
-        succeeding { withAdmins(RegisterStudent.Command("student@test.com", "secret", "00000000000", "siga")) }.roles shouldBe setOf(Role.STUDENT, Role.ADMIN)
+        withAdmins.execute(CreateUserCommand("student@test.com", "secret", "00000000000", "siga")).success().roles shouldBe setOf(Role.STUDENT, Role.ADMIN)
     }
 
     test("queues the first sync of a new student right away") {
@@ -90,18 +90,18 @@ class RegisterStudentTest : FunSpec({
     test("rejects an email that is already registered") {
         coEvery { users.findByEmail(any()) } returns saved.captured
 
-        assertRaised { registerStudent(command()) } shouldBe EmailAlreadyRegistered
+        createUser.execute(command()).failure() shouldBe EmailAlreadyRegistered
     }
 
     test("rejects a CPF that is already registered, whatever its formatting") {
         coEvery { secretCipher.digest("00000000000") } returns byteArrayOf(7)
         coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, byteArrayOf(7)) } returns true
 
-        assertRaised { registerStudent(command(cpf = "000.000.000-00")) } shouldBe AcademicAccountAlreadyRegistered
+        createUser.execute(command(cpf = "000.000.000-00")).failure() shouldBe AcademicAccountAlreadyRegistered
     }
 
     test("lists every invalid field of the command at once") {
-        val error = assertRaised { registerStudent(RegisterStudent.Command(email = "not-an-email", password = "", cpf = " ", sigaPassword = "")) }
+        val error = createUser.execute(CreateUserCommand(email = "not-an-email", password = "", cpf = " ", sigaPassword = "")).failure()
 
         error shouldBe InvalidInput(
             Notification(

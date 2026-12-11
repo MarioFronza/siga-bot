@@ -1,11 +1,10 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.user.create
 
-import arrow.core.raise.Raise
+import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
-import br.com.mariofronza.sigabot.domain.exceptions.UserError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.institution.InstitutionGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
@@ -21,45 +20,41 @@ import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserValidator
 import java.time.Clock
 
-class RegisterStudent(
+class DefaultCreateUserUseCase(
     private val users: UserGateway,
     private val institutions: InstitutionGateway,
     private val passwordHasher: PasswordHasher,
-    private val secretCipher: CredentialCipher,
-    private val syncQueue: SyncJobGateway,
+    private val credentialCipher: CredentialCipher,
+    private val syncJobs: SyncJobGateway,
     private val transaction: TransactionRunner,
     private val clock: Clock,
     private val adminEmails: Set<Email> = emptySet(),
-) {
+) : CreateUserUseCase() {
 
-    data class Command(val email: String, val password: String, val cpf: String, val sigaPassword: String)
-
-    context(_: Raise<InvalidInput>, conflict: Raise<UserError>)
-    suspend operator fun invoke(command: Command): User {
+    override suspend fun execute(input: CreateUserCommand) = either {
         InvalidInput.validate(
-            UserValidator(command.email, command.password),
-            AcademicAccountValidator(command.cpf, command.sigaPassword, passwordField = "sigaPassword"),
+            UserValidator(input.email, input.password),
+            AcademicAccountValidator(input.cpf, input.sigaPassword, passwordField = "sigaPassword"),
         )
-        val email = Email.of(command.email)
-        val cpf = Cpf.of(command.cpf)
-        val loginDigest = secretCipher.digest(cpf.value)
+        val email = Email.of(input.email)
+        val loginDigest = credentialCipher.digest(Cpf.of(input.cpf).value)
         val institution = InstitutionCode.UDESC
 
-        if (users.findByEmail(email) != null) conflict.raise(EmailAlreadyRegistered)
+        if (users.findByEmail(email) != null) raise(EmailAlreadyRegistered)
         checkNotNull(institutions.findByCode(institution)) { "Institution $institution is not seeded" }
-        if (users.existsByLoginDigest(institution, loginDigest)) conflict.raise(AcademicAccountAlreadyRegistered)
+        if (users.existsByLoginDigest(institution, loginDigest)) raise(AcademicAccountAlreadyRegistered)
 
         val account = AcademicAccount(
             institution = institution,
-            loginCiphertext = secretCipher.encrypt(command.cpf),
+            loginCiphertext = credentialCipher.encrypt(input.cpf),
             loginDigest = loginDigest,
-            passwordCiphertext = secretCipher.encrypt(command.sigaPassword),
+            passwordCiphertext = credentialCipher.encrypt(input.sigaPassword),
         )
-        val student = User.registerStudent(email, passwordHasher.hash(command.password), account)
+        val student = User.registerStudent(email, passwordHasher.hash(input.password), account)
             .let { if (email in adminEmails) it.grant(Role.ADMIN) else it }
-        return transaction.inTransaction {
-            context(conflict) { users.register(student) }.also { syncQueue.enqueue(it.id, clock.instant()) }
+        val created = transaction.inTransaction {
+            users.register(student).also { syncJobs.enqueue(it.id, clock.instant()) }
         }
+        CreateUserOutput.from(created)
     }
-
 }

@@ -7,14 +7,14 @@ import io.mockk.mockk
 
 object ApiFixtures {
     fun dependencies(perMinute: Int = 10) = ApiDependencies(
-        users = mockk(relaxed = true),
         jwt = JWTUtil("test-secret-test-secret-test-secret-0123"),
-        signIn = mockk(relaxed = true),
+        getUserByEmail = mockk(relaxed = true),
+        createSession = mockk(relaxed = true),
         refreshSession = mockk(relaxed = true),
         revokeSession = mockk(relaxed = true),
-        registerStudent = mockk(relaxed = true),
-        searchUsers = mockk(relaxed = true),
-        updateSigaCredential = mockk(relaxed = true),
+        createUser = mockk(relaxed = true),
+        listUsers = mockk(relaxed = true),
+        updateCredential = mockk(relaxed = true),
         requestSync = mockk(relaxed = true),
         showSyncStatus = mockk(relaxed = true),
         listEnrolledPeriods = mockk(relaxed = true),

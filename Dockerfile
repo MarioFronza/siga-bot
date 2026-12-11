@@ -1,5 +1,6 @@
 FROM eclipse-temurin:25-jre
 RUN apt-get update \
+  && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends curl \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --uid 10001 app

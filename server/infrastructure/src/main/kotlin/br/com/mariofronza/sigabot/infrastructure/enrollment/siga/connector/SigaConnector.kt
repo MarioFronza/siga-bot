@@ -2,7 +2,7 @@ package br.com.mariofronza.sigabot.infrastructure.enrollment.siga.connector
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.java.Java
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.compression.ContentEncoding
@@ -22,7 +22,7 @@ import kotlin.time.Duration.Companion.seconds
 class SigaConnector(
     baseUrl: String = BASE_URL,
     requestTimeout: Duration = 30.seconds,
-    engine: HttpClientEngine = Java.create(),
+    engine: HttpClientEngine = CIO.create(),
 ) {
 
     private val base = Url(baseUrl)

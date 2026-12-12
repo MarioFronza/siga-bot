@@ -5,7 +5,7 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.StepRe
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.StepResponse.StepSuccess
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.connector.SigaResponse
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.ExtractorContext
-import org.jsoup.Jsoup
+import com.fleeksoft.ksoup.Ksoup
 
 abstract class Step {
 
@@ -17,7 +17,7 @@ abstract class Step {
 
     fun SigaResponse.rejectWhenSentBackToLogin(sessionCookies: Int): SigaResponse {
         if (!isSuccessful) return this
-        val redirect = Jsoup.parse(body).getElementsByTag("redirect").attr("url")
+        val redirect = Ksoup.parse(body).getElementsByTag("redirect").attr("url")
         val openedSession = setCookies.size >= sessionCookies
         if (!openedSession && redirect.substringBefore("?").endsWith(LOGIN_PAGE)) throw SigaFailure.CredentialRejected()
         return this
@@ -25,7 +25,7 @@ abstract class Step {
 
     fun SigaResponse.updateViewState(extractorContext: ExtractorContext): SigaResponse {
         if (isSuccessful) {
-            val document = Jsoup.parse(body)
+            val document = Ksoup.parse(body)
             val viewStateInput = document.getElementById("j_id1:javax.faces.ViewState:0")
 
             if (viewStateInput != null) {
@@ -58,7 +58,7 @@ abstract class Step {
 
     fun SigaResponse.updateEndpoint(extractorContext: ExtractorContext): SigaResponse {
         if (isSuccessful) {
-            val url = Jsoup.parse(body).getElementsByTag("redirect").attr("url")
+            val url = Ksoup.parse(body).getElementsByTag("redirect").attr("url")
             extractorContext.url = url.substringAfter(BASE_URL)
         }
         return this

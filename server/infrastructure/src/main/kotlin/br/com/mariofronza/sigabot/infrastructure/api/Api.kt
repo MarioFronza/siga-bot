@@ -12,9 +12,12 @@ import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrol
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsUseCase
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsCommand
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsUseCase
-import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
-import br.com.mariofronza.sigabot.application.notification.ListNotifications
-import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.notification.create.broadcast.BroadcastNotificationCommand
+import br.com.mariofronza.sigabot.application.notification.create.broadcast.BroadcastNotificationUseCase
+import br.com.mariofronza.sigabot.application.notification.create.direct.NotifyStudentCommand
+import br.com.mariofronza.sigabot.application.notification.create.direct.NotifyStudentUseCase
+import br.com.mariofronza.sigabot.application.notification.retrieve.list.ListNotificationsCommand
+import br.com.mariofronza.sigabot.application.notification.retrieve.list.ListNotificationsUseCase
 import br.com.mariofronza.sigabot.application.session.create.CreateSessionCommand
 import br.com.mariofronza.sigabot.application.session.create.CreateSessionUseCase
 import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionCommand
@@ -93,9 +96,9 @@ class ApiDependencies(
     val getSyncStatus: GetSyncStatusUseCase,
     val listEnrolledPeriods: ListEnrolledPeriodsUseCase,
     val listEnrollments: ListEnrollmentsUseCase,
-    val listNotifications: ListNotifications,
-    val broadcastNotification: BroadcastNotification,
-    val notifyStudent: NotifyStudent,
+    val listNotifications: ListNotificationsUseCase,
+    val broadcastNotification: BroadcastNotificationUseCase,
+    val notifyStudent: NotifyStudentUseCase,
     val metrics: PrometheusMeterRegistry,
     val isReady: () -> Boolean,
     val rateLimitPerMinute: Int = 10,
@@ -246,14 +249,14 @@ private fun Route.notifications(deps: ApiDependencies) {
     authenticate(ACCESS) {
         get<Api.Me.Notifications> { request ->
             val user = call.user()
-            val page = deps.listNotifications(user.id, searchOf(request.page, request.size))
+            val page = deps.listNotifications.execute(ListNotificationsCommand(user.id, searchOf(request.page, request.size)))
             call.respond(page.toApi { it.toApi() })
         }
         post<Api.Notifications> {
             call.user(Role.ADMIN)
             val (message) = call.receive<NotificationRequest>()
             answering {
-                deps.broadcastNotification(message)
+                deps.broadcastNotification.execute(BroadcastNotificationCommand(message)).bind()
                 call.respond(HttpStatusCode.Accepted)
             }
         }
@@ -261,7 +264,7 @@ private fun Route.notifications(deps: ApiDependencies) {
             call.user(Role.ADMIN)
             val recipient = runCatching { UserID(UUID.fromString(request.id)) }.getOrElse { throw badRequest("Invalid user id ${request.id}") }
             val (message) = call.receive<NotificationRequest>()
-            answering { call.respond(HttpStatusCode.Created, deps.notifyStudent(recipient, message).toApi()) }
+            answering { call.respond(HttpStatusCode.Created, deps.notifyStudent.execute(NotifyStudentCommand(recipient, message)).bind().toApi()) }
         }
     }
 }

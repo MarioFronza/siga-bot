@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.application.notification
+package br.com.mariofronza.sigabot.application.notification.deliver
 
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
@@ -9,12 +9,12 @@ import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
 
-class DeliverOutbox(
+class DefaultDeliverOutboxUseCase(
     private val outbox: PushOutboxGateway,
-    private val pushSender: PushGateway,
+    private val push: PushGateway,
     private val clock: Clock,
     private val settings: Settings = Settings(),
-) {
+) : DeliverOutboxUseCase() {
 
     data class Settings(
         val batchSize: Int = 50,
@@ -23,12 +23,12 @@ class DeliverOutbox(
         val maxRetry: Duration = Duration.ofHours(1),
     )
 
-    suspend operator fun invoke(): Int =
-        outbox.claimPending(clock.instant(), settings.batchSize, settings.lease, MAX_ATTEMPTS).count { deliver(it) }
+    override suspend fun execute() =
+        DeliverOutboxOutput(outbox.claimPending(clock.instant(), settings.batchSize, settings.lease, MAX_ATTEMPTS).count { deliver(it) })
 
     private suspend fun deliver(message: OutboxMessage): Boolean = recover(
         {
-            pushSender.sendTo(message.recipient, message.message)
+            push.sendTo(message.recipient, message.message)
             outbox.delivered(message.id)
             true
         },
@@ -54,6 +54,6 @@ class DeliverOutbox(
 
     companion object {
         const val MAX_ATTEMPTS = 10
-        private val logger = LoggerFactory.getLogger(DeliverOutbox::class.java)
+        private val logger = LoggerFactory.getLogger(DefaultDeliverOutboxUseCase::class.java)
     }
 }

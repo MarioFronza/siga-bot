@@ -7,10 +7,10 @@ import arrow.fx.coroutines.autoCloseable
 import arrow.fx.coroutines.resourceScope
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.DefaultListEnrollmentsUseCase
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.DefaultListEnrolledPeriodsUseCase
-import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
-import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
-import br.com.mariofronza.sigabot.application.notification.ListNotifications
-import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.notification.create.broadcast.DefaultBroadcastNotificationUseCase
+import br.com.mariofronza.sigabot.application.notification.create.direct.DefaultNotifyStudentUseCase
+import br.com.mariofronza.sigabot.application.notification.deliver.DefaultDeliverOutboxUseCase
+import br.com.mariofronza.sigabot.application.notification.retrieve.list.DefaultListNotificationsUseCase
 import br.com.mariofronza.sigabot.application.session.SessionIssuer
 import br.com.mariofronza.sigabot.application.session.create.DefaultCreateSessionUseCase
 import br.com.mariofronza.sigabot.application.session.refresh.DefaultRefreshSessionUseCase
@@ -85,7 +85,7 @@ private suspend fun ResourceScope.start(settings: Settings) {
     val sessionIssuer = SessionIssuer(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
     val syncStudent = DefaultSyncStudentUseCase(users, enrollments, listOf(udescSiga()), cipher, outbox, notifications, transaction)
     val runDueSyncs = DefaultRunDueSyncsUseCase(queue, users, syncStudent, MicrometerSyncObserver(metrics), clock)
-    val deliverOutbox = DeliverOutbox(outbox, pushSender, clock)
+    val deliverOutbox = DefaultDeliverOutboxUseCase(outbox, pushSender, clock)
 
     DefaultGrantAdminsUseCase(users, settings.adminEmails).execute()
 
@@ -106,9 +106,9 @@ private suspend fun ResourceScope.start(settings: Settings) {
                 getSyncStatus = DefaultGetSyncStatusUseCase(queue, clock),
                 listEnrolledPeriods = DefaultListEnrolledPeriodsUseCase(enrollments),
                 listEnrollments = DefaultListEnrollmentsUseCase(enrollments),
-                listNotifications = ListNotifications(notifications),
-                broadcastNotification = BroadcastNotification(notifications, pushSender),
-                notifyStudent = NotifyStudent(users, notifications, outbox, transaction),
+                listNotifications = DefaultListNotificationsUseCase(notifications),
+                broadcastNotification = DefaultBroadcastNotificationUseCase(notifications, pushSender),
+                notifyStudent = DefaultNotifyStudentUseCase(users, notifications, outbox, transaction),
                 metrics = metrics,
                 isReady = { dataSource.connection.use { it.isValid(READINESS_TIMEOUT_SECONDS) } },
                 rateLimitPerMinute = settings.rateLimitPerMinute,
@@ -122,7 +122,7 @@ private suspend fun ResourceScope.start(settings: Settings) {
     coroutineScope {
         val workers = this
         every(5.seconds, "Sync poll", Dispatchers.Default) { runDueSyncs.execute(RunDueSyncsCommand(scope, workers)) }
-        every(10.seconds, "Outbox delivery", Dispatchers.Default) { deliverOutbox() }
+        every(10.seconds, "Outbox delivery", Dispatchers.Default) { deliverOutbox.execute() }
         every(15.seconds, "Backlog metrics", Dispatchers.Default) { backlog.refresh() }
         awaitCancellation()
     }

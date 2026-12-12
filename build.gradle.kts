@@ -41,6 +41,7 @@ project(":server").subprojects {
     tasks.withType<Test> {
         useJUnitPlatform()
         testLogging { events("passed", "skipped", "failed") }
+        providers.gradleProperty("kotest.tags").orNull?.let { systemProperty("kotest.tags", it) }
     }
 
     dependencies {

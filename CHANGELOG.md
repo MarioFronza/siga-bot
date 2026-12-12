@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.2](https://github.com/MarioFronza/siga-bot/compare/v3.4.1...v3.4.2) (2026-12-12)
+
+
+### Code Refactoring
+
+* **infrastructure:** replace the HTTP engine and HTML parser with Kotlin libraries ([#175](https://github.com/MarioFronza/siga-bot/issues/175)) ([579fbcb](https://github.com/MarioFronza/siga-bot/commit/579fbcbf8d2cefed69dd0a91ea5173234edbb445))
+* **infrastructure:** sign access tokens with kotlinx serialization ([#174](https://github.com/MarioFronza/siga-bot/issues/174)) ([cc707d2](https://github.com/MarioFronza/siga-bot/commit/cc707d25629b554a82e3f22fb0be6c7fdc2fa742))
+
 ## [3.4.1](https://github.com/MarioFronza/siga-bot/compare/v3.4.0...v3.4.1) (2026-12-12)
 
 

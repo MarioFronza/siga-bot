@@ -31,8 +31,8 @@ application {
 }
 
 dependencies {
-    implementation(project(":server:entity"))
-    implementation(project(":server:usecases"))
+    implementation(project(":server:domain"))
+    implementation(project(":server:application"))
     implementation(project(":shared:api"))
     implementation(kotlin("reflect"))
     implementation(libs.arrow.fx.coroutines)

@@ -13,18 +13,18 @@ class ArchitectureTest : FunSpec({
         .also { check(it.files.isNotEmpty()) { "Konsist found no files in server/$name" } }
 
     test("the domain depends on nothing but the language") {
-        module("entity").imports.assertTrue { import ->
-            listOf("$root.entity.", "java.", "kotlin.", "arrow.").any { import.name.startsWith(it) }
+        module("domain").imports.assertTrue { import ->
+            listOf("$root.domain.", "java.", "kotlin.", "arrow.").any { import.name.startsWith(it) }
         }
     }
 
     test("use cases never reach into the infrastructure") {
-        module("usecases").imports.assertFalse { it.name.startsWith("$root.infrastructure.") }
+        module("application").imports.assertFalse { it.name.startsWith("$root.infrastructure.") }
     }
 
     test("use cases depend only on the domain, the language, coroutines and a logging facade") {
-        val allowed = listOf("$root.entity.", "$root.usecases.", "java.", "kotlin.", "kotlinx.coroutines.", "arrow.", "org.slf4j.")
-        module("usecases").imports.assertTrue { import -> allowed.any { import.name.startsWith(it) } }
+        val allowed = listOf("$root.domain.", "$root.application.", "java.", "kotlin.", "kotlinx.coroutines.", "arrow.", "org.slf4j.")
+        module("application").imports.assertTrue { import -> allowed.any { import.name.startsWith(it) } }
     }
 
     test("production code runs without Spring") {

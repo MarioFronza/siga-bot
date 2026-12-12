@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.api.security
 
-import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.Role
-import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.User
 import com.auth0.jwt.exceptions.JWTVerificationException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

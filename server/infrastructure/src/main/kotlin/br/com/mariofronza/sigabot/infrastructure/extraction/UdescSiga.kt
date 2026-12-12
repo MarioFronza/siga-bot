@@ -1,15 +1,15 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.entity.error.AcademicSystemError
-import br.com.mariofronza.sigabot.entity.error.SigaLayoutChanged
-import br.com.mariofronza.sigabot.entity.error.SigaUnavailable
-import br.com.mariofronza.sigabot.entity.enrollment.Attendance
-import br.com.mariofronza.sigabot.entity.enrollment.Grade
-import br.com.mariofronza.sigabot.entity.enrollment.SemesterOutcome
-import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.error.SigaLayoutChanged
+import br.com.mariofronza.sigabot.domain.error.SigaUnavailable
+import br.com.mariofronza.sigabot.domain.enrollment.Attendance
+import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.dashboard.DashboardStep
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.login.LoginRedirectStep
@@ -32,9 +32,9 @@ import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultOu
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionOutput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
-import br.com.mariofronza.sigabot.usecases.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.usecases.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
+import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import java.io.IOException
 
 class UdescSiga(

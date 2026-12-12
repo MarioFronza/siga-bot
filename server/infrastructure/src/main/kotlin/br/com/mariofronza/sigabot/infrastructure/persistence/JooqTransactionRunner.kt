@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
-import br.com.mariofronza.sigabot.usecases.shared.TransactionRunner
+import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import org.jooq.DSLContext
 
 class JooqTransactionRunner(private val dsl: DSLContext) : TransactionRunner {

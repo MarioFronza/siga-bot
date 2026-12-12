@@ -1,17 +1,17 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.sync
 
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.SYNC_JOBS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncJob
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncFailureReason
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncStatus
+import br.com.mariofronza.sigabot.application.academic.port.SyncJob
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.application.academic.port.SyncFailureReason
+import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
+import br.com.mariofronza.sigabot.application.academic.port.SyncScope
+import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
 import org.jooq.Condition
 import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext

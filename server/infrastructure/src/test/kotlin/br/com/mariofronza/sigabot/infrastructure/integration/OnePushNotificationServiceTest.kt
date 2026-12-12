@@ -1,9 +1,9 @@
 package br.com.mariofronza.sigabot.infrastructure.integration
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.entity.error.NotificationError
-import br.com.mariofronza.sigabot.entity.error.PushFailed
-import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.domain.error.NotificationError
+import br.com.mariofronza.sigabot.domain.error.PushFailed
+import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
 import br.com.mariofronza.sigabot.infrastructure.integration.notification.OnePushNotificationService
 import io.kotest.core.spec.style.FunSpec

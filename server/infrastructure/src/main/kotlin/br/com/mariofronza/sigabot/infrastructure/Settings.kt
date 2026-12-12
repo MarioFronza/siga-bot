@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure
 
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.entity.user.Email
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
 
 data class Settings(

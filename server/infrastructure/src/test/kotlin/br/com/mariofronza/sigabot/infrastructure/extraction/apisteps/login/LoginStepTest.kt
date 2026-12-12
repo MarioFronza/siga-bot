@@ -5,7 +5,7 @@ import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaConnec
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncScope
+import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

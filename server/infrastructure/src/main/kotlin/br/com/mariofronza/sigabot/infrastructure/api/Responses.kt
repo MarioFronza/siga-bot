@@ -11,14 +11,14 @@ import br.com.mariofronza.sigabot.api.SyncFailureReason as SyncFailureReasonResp
 import br.com.mariofronza.sigabot.api.SyncStatus as SyncStatusResponse
 import br.com.mariofronza.sigabot.api.Term
 import br.com.mariofronza.sigabot.api.User as UserResponse
-import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
-import br.com.mariofronza.sigabot.entity.notification.Notification
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.entity.user.User
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncStatus
-import br.com.mariofronza.sigabot.usecases.identity.Session
-import br.com.mariofronza.sigabot.usecases.notification.NotifyStudent
-import br.com.mariofronza.sigabot.usecases.shared.Page
+import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
+import br.com.mariofronza.sigabot.application.identity.Session
+import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.shared.Page
 import java.time.Instant
 import kotlin.time.toKotlinInstant
 

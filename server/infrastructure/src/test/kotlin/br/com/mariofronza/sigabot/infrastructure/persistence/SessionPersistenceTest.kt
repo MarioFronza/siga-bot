@@ -1,11 +1,11 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
-import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.session.RefreshToken
-import br.com.mariofronza.sigabot.entity.user.AcademicAccount
-import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.Role
-import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.session.JooqRefreshTokenRepository
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
 import io.kotest.core.spec.style.FunSpec

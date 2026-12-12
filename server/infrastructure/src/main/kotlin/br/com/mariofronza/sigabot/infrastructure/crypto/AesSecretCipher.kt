@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.crypto
 
-import br.com.mariofronza.sigabot.usecases.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import java.security.SecureRandom
 import java.util.*
 import javax.crypto.Cipher

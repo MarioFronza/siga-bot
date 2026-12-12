@@ -11,8 +11,8 @@ plugins {
 }
 
 rootProject.name = "siga-bot"
-include(":server:entity")
-include(":server:usecases")
+include(":server:domain")
+include(":server:application")
 include(":server:infrastructure")
 include(":shared:api")
 include(":app:shared")

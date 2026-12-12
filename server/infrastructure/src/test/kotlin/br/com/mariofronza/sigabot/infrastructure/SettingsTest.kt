@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure
 
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.entity.user.Email
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.user.Email
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

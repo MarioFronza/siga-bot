@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.session
 
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import br.com.mariofronza.sigabot.entity.session.RefreshToken
-import br.com.mariofronza.sigabot.entity.user.UserId
+import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.REFRESH_TOKENS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.usecases.identity.port.RefreshTokenRepository
+import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.excluded
 import java.time.Instant

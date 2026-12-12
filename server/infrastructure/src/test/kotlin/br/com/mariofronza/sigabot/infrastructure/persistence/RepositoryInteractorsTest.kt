@@ -1,20 +1,20 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.entity.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.entity.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.entity.error.EmailAlreadyRegistered
-import br.com.mariofronza.sigabot.entity.enrollment.Attendance
-import br.com.mariofronza.sigabot.entity.enrollment.Enrollment
-import br.com.mariofronza.sigabot.entity.enrollment.Grade
-import br.com.mariofronza.sigabot.entity.institution.InstitutionCode
-import br.com.mariofronza.sigabot.entity.notification.Notification
-import br.com.mariofronza.sigabot.entity.notification.NotificationKind
-import br.com.mariofronza.sigabot.entity.term.AcademicPeriod
-import br.com.mariofronza.sigabot.entity.user.AcademicAccount
-import br.com.mariofronza.sigabot.entity.user.Email
-import br.com.mariofronza.sigabot.entity.user.Role
-import br.com.mariofronza.sigabot.entity.user.User
+import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.enrollment.Attendance
+import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.enrollment.JooqEnrollmentRepository
 import br.com.mariofronza.sigabot.infrastructure.persistence.institution.JooqInstitutionRepository
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.ENROLLMENTS
@@ -25,7 +25,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import br.com.mariofronza.sigabot.usecases.shared.PageRequest
+import br.com.mariofronza.sigabot.application.shared.PageRequest
 
 class RepositoryInteractorsTest : FunSpec() {
 

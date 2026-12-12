@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.usecases.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.usecases.notification.DeliverOutbox
-import br.com.mariofronza.sigabot.usecases.notification.port.Outbox
+import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
+import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
+import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.binder.MeterBinder

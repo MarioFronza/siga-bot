@@ -18,10 +18,10 @@ import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.infrastructure.persistence.enrollment.JooqEnrollmentRepository
-import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqNotificationRepository
-import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqOutbox
-import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
+import br.com.mariofronza.sigabot.infrastructure.enrollment.EnrollmentPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.NotificationPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.PushOutboxPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -32,10 +32,10 @@ private inline fun <A> orFail(block: Raise<AcademicSystemError>.() -> A): A = re
 
 class SyncCostTest : FunSpec() {
 
-    private val users = JooqUserRepository(TestDatabase.dsl)
-    private val enrollments = JooqEnrollmentRepository(TestDatabase.dsl)
-    private val outbox = JooqOutbox(TestDatabase.dsl)
-    private val notifications = JooqNotificationRepository(TestDatabase.dsl)
+    private val users = UserPostgresGateway(TestDatabase.dsl)
+    private val enrollments = EnrollmentPostgresGateway(TestDatabase.dsl)
+    private val outbox = PushOutboxPostgresGateway(TestDatabase.dsl)
+    private val notifications = NotificationPostgresGateway(TestDatabase.dsl)
     private val transaction = JooqTransactionRunner(TestDatabase.dsl)
     private val dsl = TestDatabase.dsl
 

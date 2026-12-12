@@ -2,7 +2,7 @@ package br.com.mariofronza.sigabot.infrastructure
 
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
+import br.com.mariofronza.sigabot.infrastructure.notification.onesignal.OneSignalService
 
 data class Settings(
     val datasourceUrl: String,

@@ -30,24 +30,24 @@ import br.com.mariofronza.sigabot.infrastructure.api.ApiDependencies
 import br.com.mariofronza.sigabot.infrastructure.api.api
 import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
 import br.com.mariofronza.sigabot.infrastructure.api.security.JwtAccessTokenIssuer
-import br.com.mariofronza.sigabot.infrastructure.crypto.AesSecretCipher
-import br.com.mariofronza.sigabot.infrastructure.crypto.BCryptPasswordHasher
-import br.com.mariofronza.sigabot.infrastructure.extraction.udescSiga
-import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
-import br.com.mariofronza.sigabot.infrastructure.integration.notification.OnePushNotificationService
-import br.com.mariofronza.sigabot.infrastructure.metrics.BacklogMetrics
-import br.com.mariofronza.sigabot.infrastructure.metrics.MicrometerSyncObserver
+import br.com.mariofronza.sigabot.infrastructure.enrollment.EnrollmentPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.enrollment.udescSiga
+import br.com.mariofronza.sigabot.infrastructure.institution.InstitutionPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.NotificationPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.OneSignalPushGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.PushOutboxPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.notification.onesignal.OneSignalService
 import br.com.mariofronza.sigabot.infrastructure.persistence.JooqTransactionRunner
 import br.com.mariofronza.sigabot.infrastructure.persistence.dataSource
 import br.com.mariofronza.sigabot.infrastructure.persistence.dslContext
-import br.com.mariofronza.sigabot.infrastructure.persistence.enrollment.JooqEnrollmentRepository
-import br.com.mariofronza.sigabot.infrastructure.persistence.institution.JooqInstitutionRepository
 import br.com.mariofronza.sigabot.infrastructure.persistence.migrate
-import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqNotificationRepository
-import br.com.mariofronza.sigabot.infrastructure.persistence.notification.JooqOutbox
-import br.com.mariofronza.sigabot.infrastructure.persistence.session.JooqRefreshTokenRepository
-import br.com.mariofronza.sigabot.infrastructure.persistence.sync.JooqSyncQueue
-import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
+import br.com.mariofronza.sigabot.infrastructure.services.crypto.AesCredentialCipher
+import br.com.mariofronza.sigabot.infrastructure.services.crypto.BCryptPasswordHasher
+import br.com.mariofronza.sigabot.infrastructure.services.metrics.BacklogMetrics
+import br.com.mariofronza.sigabot.infrastructure.services.metrics.MicrometerSyncObserver
+import br.com.mariofronza.sigabot.infrastructure.session.SessionPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.sync.SyncJobPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
 import io.ktor.server.netty.Netty
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
@@ -69,17 +69,17 @@ private suspend fun ResourceScope.start(settings: Settings) {
     val dsl = dslContext(dataSource)
 
     val transaction = JooqTransactionRunner(dsl)
-    val users = JooqUserRepository(dsl)
-    val enrollments = JooqEnrollmentRepository(dsl)
-    val notifications = JooqNotificationRepository(dsl)
-    val outbox = JooqOutbox(dsl)
-    val refreshTokens = JooqRefreshTokenRepository(dsl)
-    val queue = JooqSyncQueue(dsl)
+    val users = UserPostgresGateway(dsl)
+    val enrollments = EnrollmentPostgresGateway(dsl)
+    val notifications = NotificationPostgresGateway(dsl)
+    val outbox = PushOutboxPostgresGateway(dsl)
+    val refreshTokens = SessionPostgresGateway(dsl)
+    val queue = SyncJobPostgresGateway(dsl)
 
-    val cipher = AesSecretCipher(settings.secretKey)
+    val cipher = AesCredentialCipher(settings.secretKey)
     val hasher = BCryptPasswordHasher()
     val jwt = JWTUtil(settings.jwtSecret)
-    val pushSender = OnePushNotificationService(OneSignalService(settings.oneSignalApiKey, settings.oneSignalBaseUrl))
+    val pushSender = OneSignalPushGateway(OneSignalService(settings.oneSignalApiKey, settings.oneSignalBaseUrl))
     val metrics = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
 
     val sessionIssuer = SessionIssuer(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
@@ -98,7 +98,7 @@ private suspend fun ResourceScope.start(settings: Settings) {
                 refreshSession = DefaultRefreshSessionUseCase(refreshTokens, users, sessionIssuer, transaction, clock),
                 revokeSession = DefaultRevokeSessionUseCase(refreshTokens, clock),
                 createUser = DefaultCreateUserUseCase(
-                    users, JooqInstitutionRepository(dsl), hasher, cipher, queue, transaction, clock, settings.adminEmails,
+                    users, InstitutionPostgresGateway(dsl), hasher, cipher, queue, transaction, clock, settings.adminEmails,
                 ),
                 listUsers = DefaultListUsersUseCase(users),
                 updateCredential = DefaultUpdateCredentialUseCase(users, cipher, queue, transaction, clock),

@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure
+package br.com.mariofronza.sigabot.infrastructure.configuration.properties
 
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.Email

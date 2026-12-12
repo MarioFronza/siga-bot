@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
-import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
+import br.com.mariofronza.sigabot.infrastructure.configuration.security.JWTUtil
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.mockk.mockk

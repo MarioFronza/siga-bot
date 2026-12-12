@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure
+package br.com.mariofronza.sigabot.infrastructure.configuration.properties
 
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrowWithMessage

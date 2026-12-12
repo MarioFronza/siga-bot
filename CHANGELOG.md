@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.1](https://github.com/MarioFronza/siga-bot/compare/v3.4.0...v3.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** bump the gradle group across 1 directory with 8 updates ([#172](https://github.com/MarioFronza/siga-bot/issues/172)) ([423d738](https://github.com/MarioFronza/siga-bot/commit/423d7388f045bd3514aa305cf559bab61b524b85))
+
 ## [3.4.0](https://github.com/MarioFronza/siga-bot/compare/v3.3.1...v3.4.0) (2026-12-05)
 
 

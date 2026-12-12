@@ -2,7 +2,8 @@ package br.com.mariofronza.sigabot.infrastructure.persistence
 
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
+import br.com.mariofronza.sigabot.application.sync.student.DefaultSyncStudentUseCase
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentCommand
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
@@ -68,9 +69,9 @@ class SyncCostTest : FunSpec() {
         extension(RollbackEachTest)
 
         test("an unchanged sync writes nothing and costs a handful of statements") {
-            val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
+            val sync = DefaultSyncStudentUseCase(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
             val student = users.save(User.registerStudent(Email.of("ana@test.com"), "h", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p")))
-            orFail { sync(student, SyncScope.Period(period)) }
+            orFail { sync.execute(SyncStudentCommand(student, SyncScope.Period(period))).bind() }
             val stored = users.findById(student.id) ?: error("student was saved")
 
             var statements = 0
@@ -78,7 +79,7 @@ class SyncCostTest : FunSpec() {
                 override fun executeStart(ctx: ExecuteContext) { statements++ }
             })
             val writesBefore = rowWrites()
-            orFail { sync(stored, SyncScope.Period(period)) }
+            orFail { sync.execute(SyncStudentCommand(stored, SyncScope.Period(period))).bind() }
             val writes = rowWrites() - writesBefore
             dsl.configuration().set(*emptyArray<ExecuteListener>())
 
@@ -87,14 +88,14 @@ class SyncCostTest : FunSpec() {
         }
 
         test("a changed grade writes only that enrollment, its push and its notification") {
-            val sync = SyncStudentGrades(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
+            val sync = DefaultSyncStudentUseCase(users, enrollments, listOf(siga), cipher, outbox, notifications, transaction)
             val student = users.save(User.registerStudent(Email.of("bia@test.com"), "h", AcademicAccount(InstitutionCode.UDESC, "l2", byteArrayOf(2), "p")))
-            orFail { sync(student, SyncScope.Period(period)) }
+            orFail { sync.execute(SyncStudentCommand(student, SyncScope.Period(period))).bind() }
             val stored = users.findById(student.id) ?: error("student was saved")
             siga.grade = 9.5
 
             val writesBefore = rowWrites()
-            orFail { sync(stored, SyncScope.Period(period)) }
+            orFail { sync.execute(SyncStudentCommand(stored, SyncScope.Period(period))).bind() }
 
             (rowWrites() - writesBefore) shouldBe 3
             outbox.countPending(maxAttempts = 10) shouldBe 1

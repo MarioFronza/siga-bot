@@ -1,8 +1,11 @@
-package br.com.mariofronza.sigabot.application.academic
+package br.com.mariofronza.sigabot.application.sync.run
 
-import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
-import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
+import arrow.core.left
+import arrow.core.right
+import br.com.mariofronza.sigabot.application.sync.SyncObserver
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentCommand
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentOutput
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentUseCase
 import br.com.mariofronza.sigabot.domain.exceptions.SigaCredentialRejected
 import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
@@ -17,7 +20,6 @@ import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.MockKMatcherScope
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,16 +35,14 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
-private fun MockKMatcherScope.anyRaise(): Raise<AcademicSystemError> = any()
-
-class RunDueSyncsTest : FunSpec({
+class RunDueSyncsUseCaseTest : FunSpec({
 
     val now = Instant.parse("2026-11-20T12:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
     val lease = Duration.ofMinutes(10)
     val queue: SyncJobGateway = mockk(relaxed = true)
     val users: UserGateway = mockk()
-    val syncStudentGrades: SyncStudentGrades = mockk(relaxed = true)
+    val syncStudent: SyncStudentUseCase = mockk()
     val observer: SyncObserver = mockk(relaxed = true)
 
     fun student(name: String) =
@@ -53,14 +53,16 @@ class RunDueSyncsTest : FunSpec({
     val caio = student("caio")
 
     fun runDueSyncs(concurrency: Int = 8) =
-        RunDueSyncs(queue, users, syncStudentGrades, observer, clock, RunDueSyncs.Settings(concurrency = concurrency))
+        DefaultRunDueSyncsUseCase(queue, users, syncStudent, observer, clock, DefaultRunDueSyncsUseCase.Settings(concurrency = concurrency))
 
     fun CoroutineScope.workers() = CoroutineScope(coroutineContext + Dispatchers.Default)
 
-    suspend fun RunDueSyncs.runAndWait(scope: SyncScope): Int = coroutineScope { this@runAndWait(scope, workers()) }
+    suspend fun DefaultRunDueSyncsUseCase.runAndWait(scope: SyncScope): Int =
+        coroutineScope { execute(RunDueSyncsCommand(scope, workers())).claimed }
 
     beforeTest {
-        clearMocks(queue, syncStudentGrades, observer, answers = false)
+        clearMocks(queue, syncStudent, observer, answers = false)
+        coEvery { syncStudent.execute(any()) } returns SyncStudentOutput(emptyList()).right()
         listOf(ana, bia, caio).forEach { coEvery { users.findById(it.id) } returns it }
     }
 
@@ -69,7 +71,7 @@ class RunDueSyncsTest : FunSpec({
 
         runDueSyncs().runAndWait(SyncScope.Latest) shouldBe 2
 
-        coVerify { context(anyRaise()) { syncStudentGrades(ana, SyncScope.Latest) } }
+        coVerify { syncStudent.execute(SyncStudentCommand(ana, SyncScope.Latest)) }
         coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), null) }
         coVerify { queue.completed(bia.id, now, now.plus(Duration.ofHours(1)), null) }
     }
@@ -79,13 +81,13 @@ class RunDueSyncsTest : FunSpec({
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
-        coVerify { context(anyRaise()) { syncStudentGrades(ana, SyncScope.Everything) } }
+        coVerify { syncStudent.execute(SyncStudentCommand(ana, SyncScope.Everything)) }
         coVerify { queue.completed(ana.id, now, now.plus(Duration.ofHours(1)), SyncScope.Everything) }
     }
 
     test("backs off a failing student without stopping the others") {
         coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 2), SyncJob(bia.id, 0))
-        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } answers { firstArg<Raise<AcademicSystemError>>().raise(SigaUnavailable("SIGA did not answer")) }
+        coEvery { syncStudent.execute(match { it.student == ana }) } returns SigaUnavailable("SIGA did not answer").left()
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
@@ -96,7 +98,7 @@ class RunDueSyncsTest : FunSpec({
 
     test("pauses a student whose SIGA credential was rejected instead of retrying") {
         coEvery { queue.claimDue(any(), any(), any()) } returns listOf(SyncJob(ana.id, 0))
-        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } answers { firstArg<Raise<AcademicSystemError>>().raise(SigaCredentialRejected) }
+        coEvery { syncStudent.execute(match { it.student == ana }) } returns SigaCredentialRejected.left()
 
         runDueSyncs().runAndWait(SyncScope.Latest)
 
@@ -107,17 +109,17 @@ class RunDueSyncsTest : FunSpec({
     test("fills a freed slot while a slow student is still syncing") {
         val slowStarted = CompletableDeferred<Unit>()
         val releaseSlow = CompletableDeferred<Unit>()
-        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { slowStarted.complete(Unit); releaseSlow.await(); emptyList() }
+        coEvery { syncStudent.execute(match { it.student == ana }) } coAnswers { slowStarted.complete(Unit); releaseSlow.await(); SyncStudentOutput(emptyList()).right() }
         coEvery { queue.claimDue(now, 2, lease) } returns listOf(SyncJob(ana.id, 0), SyncJob(bia.id, 0))
         coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(caio.id, 0))
         val run = runDueSyncs(concurrency = 2)
 
         coroutineScope {
-            run(SyncScope.Latest, workers()) shouldBe 2
+            run.execute(RunDueSyncsCommand(SyncScope.Latest, workers())).claimed shouldBe 2
             slowStarted.await()
             coVerify(timeout = 5_000) { queue.completed(bia.id, any(), any(), any()) }
 
-            run(SyncScope.Latest, workers()) shouldBe 1
+            run.execute(RunDueSyncsCommand(SyncScope.Latest, workers())).claimed shouldBe 1
 
             coVerify(timeout = 5_000) { queue.completed(caio.id, any(), any(), any()) }
             coVerify(exactly = 0) { queue.completed(ana.id, any(), any(), any()) }
@@ -129,13 +131,13 @@ class RunDueSyncsTest : FunSpec({
 
     test("claims nothing while every slot is busy") {
         val release = CompletableDeferred<Unit>()
-        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { release.await(); emptyList() }
+        coEvery { syncStudent.execute(match { it.student == ana }) } coAnswers { release.await(); SyncStudentOutput(emptyList()).right() }
         coEvery { queue.claimDue(now, 1, lease) } returns listOf(SyncJob(ana.id, 0))
         val run = runDueSyncs(concurrency = 1)
 
         coroutineScope {
-            run(SyncScope.Latest, workers())
-            run(SyncScope.Latest, workers()) shouldBe 0
+            run.execute(RunDueSyncsCommand(SyncScope.Latest, workers())).claimed
+            run.execute(RunDueSyncsCommand(SyncScope.Latest, workers())).claimed shouldBe 0
             release.complete(Unit)
         }
 
@@ -154,11 +156,11 @@ class RunDueSyncsTest : FunSpec({
 
     test("lets a cancelled sync stop without recording a failure") {
         val started = CompletableDeferred<Unit>()
-        coEvery { context(anyRaise()) { syncStudentGrades(ana, any()) } } coAnswers { started.complete(Unit); CompletableDeferred<Unit>().await(); emptyList() }
+        coEvery { syncStudent.execute(match { it.student == ana }) } coAnswers { started.complete(Unit); CompletableDeferred<Unit>().await(); SyncStudentOutput(emptyList()).right() }
         coEvery { queue.claimDue(now, 8, lease) } returns listOf(SyncJob(ana.id, 0))
         val workers = CoroutineScope(Dispatchers.Default)
 
-        runDueSyncs()(SyncScope.Latest, workers)
+        runDueSyncs().execute(RunDueSyncsCommand(SyncScope.Latest, workers))
         started.await()
         workers.coroutineContext.job.cancelAndJoin()
 

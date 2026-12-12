@@ -1,28 +1,29 @@
-package br.com.mariofronza.sigabot.application.academic
+package br.com.mariofronza.sigabot.application.sync.run
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
+import br.com.mariofronza.sigabot.application.sync.SyncObserver
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentCommand
+import br.com.mariofronza.sigabot.application.sync.student.SyncStudentUseCase
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.UserGateway
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
 
-class RunDueSyncs(
-    private val queue: SyncJobGateway,
+class DefaultRunDueSyncsUseCase(
+    private val syncJobs: SyncJobGateway,
     private val users: UserGateway,
-    private val syncStudentGrades: SyncStudentGrades,
+    private val syncStudent: SyncStudentUseCase,
     private val observer: SyncObserver,
     private val clock: Clock,
     private val settings: Settings = Settings(),
-) {
+) : RunDueSyncsUseCase() {
 
     data class Settings(
         val interval: Duration = Duration.ofHours(1),
@@ -34,27 +35,27 @@ class RunDueSyncs(
 
     private val slots = Semaphore(settings.concurrency)
 
-    suspend operator fun invoke(scope: SyncScope, workers: CoroutineScope): Int {
+    override suspend fun execute(input: RunDueSyncsCommand): RunDueSyncsOutput {
         var free = 0
         while (slots.tryAcquire()) free++
-        if (free == 0) return 0
+        if (free == 0) return RunDueSyncsOutput(0)
         val jobs = try {
-            queue.claimDue(clock.instant(), free, settings.lease)
+            syncJobs.claimDue(clock.instant(), free, settings.lease)
         } catch (e: Throwable) {
             repeat(free) { slots.release() }
             throw e
         }
         repeat(free - jobs.size) { slots.release() }
         jobs.forEach { job ->
-            workers.launch {
+            input.workers.launch {
                 try {
-                    run(job, scope)
+                    run(job, input.scope)
                 } finally {
                     slots.release()
                 }
             }
         }
-        return jobs.size
+        return RunDueSyncsOutput(jobs.size)
     }
 
     private suspend fun run(job: SyncJob, scope: SyncScope) {
@@ -62,10 +63,10 @@ class RunDueSyncs(
         recover(
             {
                 val student = checkNotNull(users.findById(job.userId)) { "User ${job.userId} is gone" }
-                syncStudentGrades(student, job.requested ?: scope)
+                syncStudent.execute(SyncStudentCommand(student, job.requested ?: scope)).bind()
                 observer.synced(Duration.between(started, clock.instant()))
                 val finished = clock.instant()
-                queue.completed(job.userId, finished, finished.plus(settings.interval), job.requested)
+                syncJobs.completed(job.userId, finished, finished.plus(settings.interval), job.requested)
             },
             { error: AcademicSystemError ->
                 logger.warn("Sync failed for user {} (attempt {}): {}", job.userId, job.attempts + 1, error)
@@ -81,8 +82,8 @@ class RunDueSyncs(
     private suspend fun failed(job: SyncJob, reason: SyncFailureReason) {
         observer.failed(reason)
         when (reason) {
-            SyncFailureReason.INVALID_CREDENTIAL -> queue.credentialRejected(job.userId)
-            else -> queue.failed(job.userId, reason, clock.instant().plus(retryDelay(job.attempts + 1)))
+            SyncFailureReason.INVALID_CREDENTIAL -> syncJobs.credentialRejected(job.userId)
+            else -> syncJobs.failed(job.userId, reason, clock.instant().plus(retryDelay(job.attempts + 1)))
         }
     }
 
@@ -92,6 +93,6 @@ class RunDueSyncs(
     }
 
     companion object {
-        private val logger = LoggerFactory.getLogger(RunDueSyncs::class.java)
+        private val logger = LoggerFactory.getLogger(DefaultRunDueSyncsUseCase::class.java)
     }
 }

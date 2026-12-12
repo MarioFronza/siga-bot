@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.application.academic.port
+package br.com.mariofronza.sigabot.application.sync
 
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import java.time.Duration

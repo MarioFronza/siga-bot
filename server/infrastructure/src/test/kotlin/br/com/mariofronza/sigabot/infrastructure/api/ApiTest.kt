@@ -4,10 +4,12 @@ import arrow.core.left
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.Raise
 import arrow.core.right
-import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
-import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
-import br.com.mariofronza.sigabot.application.academic.RequestSync
-import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.EnrollmentListOutput
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsCommand
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsUseCase
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.EnrolledPeriodOutput
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsCommand
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.ListEnrolledPeriodsUseCase
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
@@ -19,6 +21,11 @@ import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionOutp
 import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionUseCase
 import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionCommand
 import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.sync.request.RequestSyncCommand
+import br.com.mariofronza.sigabot.application.sync.request.RequestSyncUseCase
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusCommand
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusUseCase
+import br.com.mariofronza.sigabot.application.sync.retrieve.get.SyncStatusOutput
 import br.com.mariofronza.sigabot.application.user.create.CreateUserOutput
 import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.GetUserByEmailUseCase
@@ -49,7 +56,6 @@ import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
-import br.com.mariofronza.sigabot.domain.sync.SyncStatus
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
@@ -104,10 +110,10 @@ class ApiTest : FunSpec({
     val createUser: CreateUserUseCase = mockk()
     val listUsers: ListUsersUseCase = mockk()
     val updateCredential: UpdateCredentialUseCase = mockk()
-    val requestSync: RequestSync = mockk(relaxed = true)
-    val showSyncStatus: ShowSyncStatus = mockk()
-    val listEnrolledPeriods: ListEnrolledPeriods = mockk()
-    val listPeriodEnrollments: ListPeriodEnrollments = mockk()
+    val requestSync: RequestSyncUseCase = mockk(relaxed = true)
+    val getSyncStatus: GetSyncStatusUseCase = mockk()
+    val listEnrolledPeriods: ListEnrolledPeriodsUseCase = mockk()
+    val listEnrollments: ListEnrollmentsUseCase = mockk()
     val listNotifications: ListNotifications = mockk()
     val broadcastNotification: BroadcastNotification = mockk(relaxed = true)
     val notifyStudent: NotifyStudent = mockk()
@@ -122,9 +128,9 @@ class ApiTest : FunSpec({
         listUsers = listUsers,
         updateCredential = updateCredential,
         requestSync = requestSync,
-        showSyncStatus = showSyncStatus,
+        getSyncStatus = getSyncStatus,
         listEnrolledPeriods = listEnrolledPeriods,
-        listPeriodEnrollments = listPeriodEnrollments,
+        listEnrollments = listEnrollments,
         listNotifications = listNotifications,
         broadcastNotification = broadcastNotification,
         notifyStudent = notifyStudent,
@@ -390,7 +396,7 @@ class ApiTest : FunSpec({
 
     test("lists the terms the student is enrolled in") {
         val user = signedIn(Role.STUDENT)
-        coEvery { listEnrolledPeriods(user.id) } returns listOf(AcademicPeriod(2026, 2), AcademicPeriod(2026, 1))
+        coEvery { listEnrolledPeriods.execute(ListEnrolledPeriodsCommand(user.id)) } returns listOf(EnrolledPeriodOutput(2026, 2), EnrolledPeriodOutput(2026, 1))
 
         api {
             val body = client.get("/api/v1/me/terms") { bearer(user) }.json()
@@ -411,7 +417,7 @@ class ApiTest : FunSpec({
 
     test("lists the enrollments of a term") {
         val user = signedIn(Role.STUDENT)
-        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user))
+        coEvery { listEnrollments.execute(ListEnrollmentsCommand(user.id, 2026, 1)) } returns listOf(EnrollmentListOutput.from(enrollment(user)))
 
         api {
             val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0)
@@ -428,7 +434,7 @@ class ApiTest : FunSpec({
 
     test("writes the grades SIGA has no value for as null") {
         val user = signedIn(Role.STUDENT)
-        coEvery { listPeriodEnrollments(user.id, AcademicPeriod(2026, 1)) } returns listOf(enrollment(user).copy(grade = null, attendance = null))
+        coEvery { listEnrollments.execute(ListEnrollmentsCommand(user.id, 2026, 1)) } returns listOf(EnrollmentListOutput.from(enrollment(user).copy(grade = null, attendance = null)))
 
         api {
             val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0).jsonObject
@@ -448,7 +454,7 @@ class ApiTest : FunSpec({
             response.headers[HttpHeaders.Location] shouldBe "/api/v1/me/sync"
         }
 
-        coVerify { requestSync(user.id, SyncScope.Period(AcademicPeriod(2026, 1))) }
+        coVerify { requestSync.execute(RequestSyncCommand(user.id, SyncScope.Period(AcademicPeriod(2026, 1)))) }
     }
 
     test("queues a sync of every term") {
@@ -458,7 +464,7 @@ class ApiTest : FunSpec({
             client.post("/api/v1/me/syncs") { bearer(user); json("""{"scope":"full"}""") }.status shouldBe HttpStatusCode.Accepted
         }
 
-        coVerify { requestSync(user.id, SyncScope.Everything) }
+        coVerify { requestSync.execute(RequestSyncCommand(user.id, SyncScope.Everything)) }
     }
 
     test("asks for the term when syncing one term") {
@@ -511,7 +517,7 @@ class ApiTest : FunSpec({
 
     test("shows the sync status of the signed in student") {
         val user = signedIn(Role.STUDENT)
-        coEvery { showSyncStatus(user.id) } returns SyncStatus(
+        coEvery { getSyncStatus.execute(GetSyncStatusCommand(user.id)) } returns SyncStatusOutput(
             lastSyncedAt = Instant.parse("2026-11-20T12:00:00Z"),
             nextRunAt = Instant.parse("2026-11-20T13:00:00Z"),
             running = false,
@@ -535,7 +541,7 @@ class ApiTest : FunSpec({
 
     test("answers 404 when no sync is scheduled for the student") {
         val user = signedIn(Role.STUDENT)
-        coEvery { showSyncStatus(user.id) } returns null
+        coEvery { getSyncStatus.execute(GetSyncStatusCommand(user.id)) } returns null
 
         api {
             client.get("/api/v1/me/sync") { bearer(user) }.status shouldBe HttpStatusCode.NotFound

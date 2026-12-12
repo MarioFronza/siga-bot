@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
+import br.com.mariofronza.sigabot.application.sync.SyncObserver
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import io.micrometer.core.instrument.MeterRegistry
 import java.time.Duration

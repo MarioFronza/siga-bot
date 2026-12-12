@@ -1,37 +1,36 @@
 package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
+import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
+import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
+import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
+import br.com.mariofronza.sigabot.application.notification.port.Outbox
+import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.domain.notification.Notification
-import br.com.mariofronza.sigabot.domain.notification.NotificationKind
-import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
-import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
-import io.mockk.coVerify
 
 class SyncStudentGradesTest : FunSpec({
 
@@ -101,7 +100,7 @@ class SyncStudentGradesTest : FunSpec({
 
         succeeding { sync(user, SyncScope.Period(period)) }
 
-        coVerify { notifications.save(Notification(recipient = user.id, message = "Ana, você possui uma nota nova da matéria Banco de Dados", kind = NotificationKind.GRADE_POSTED)) }
+        coVerify { notifications.create(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados", NotificationKind.GRADE_POSTED) }
     }
 
     test("writes nothing when SIGA reports what is already stored") {
@@ -131,6 +130,6 @@ class SyncStudentGradesTest : FunSpec({
         shouldThrow<IllegalStateException> { succeeding { sync(user, SyncScope.Period(period)) } }
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
-        coVerify(exactly = 0) { notifications.save(any()) }
+        coVerify(exactly = 0) { notifications.create(any(), any(), any()) }
     }
 })

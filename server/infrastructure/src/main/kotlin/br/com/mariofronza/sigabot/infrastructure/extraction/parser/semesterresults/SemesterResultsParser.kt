@@ -1,9 +1,9 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.parser.semesterresults
 
 import br.com.mariofronza.sigabot.infrastructure.extraction.SigaFailure
-import br.com.mariofronza.sigabot.infrastructure.extraction.parser.requireElementById
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultOutput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultPeriod
+import br.com.mariofronza.sigabot.infrastructure.extraction.parser.requireElementById
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 

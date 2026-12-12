@@ -2,10 +2,11 @@ package br.com.mariofronza.sigabot.domain.user
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensure
+import br.com.mariofronza.sigabot.domain.ValueObject
 import br.com.mariofronza.sigabot.domain.error.notBlank
 
 @JvmInline
-value class Cpf private constructor(val value: String) {
+value class Cpf private constructor(val value: String) : ValueObject {
 
     companion object {
         fun of(raw: String): Cpf {

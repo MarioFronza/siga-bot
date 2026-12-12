@@ -2,18 +2,19 @@ package br.com.mariofronza.sigabot.domain.user
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensureNotNull
+import br.com.mariofronza.sigabot.domain.AggregateRoot
 import br.com.mariofronza.sigabot.domain.error.NoAcademicAccount
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 
 data class User(
-    val id: UserId = UserId.generate(),
+    override val id: UserID = UserID.generate(),
     val isActive: Boolean,
     val fullName: String = "",
     val email: Email,
     val passwordHash: String,
     val roles: Set<Role>,
     val academicAccounts: List<AcademicAccount>,
-) {
+) : AggregateRoot<UserID>() {
     val username: String
         get() = if (fullName.isNotEmpty()) fullName.split(" ").first() else ""
 

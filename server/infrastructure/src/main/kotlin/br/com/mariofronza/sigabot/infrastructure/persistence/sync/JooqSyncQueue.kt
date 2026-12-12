@@ -1,19 +1,19 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.sync
 
+import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
+import br.com.mariofronza.sigabot.domain.sync.SyncJob
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.sync.SyncStatus
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.SYNC_JOBS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.application.academic.port.SyncJob
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.application.academic.port.SyncFailureReason
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
-import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.`when`
 import org.jooq.impl.DSL.castNull
@@ -27,7 +27,7 @@ class JooqSyncQueue(
     private val dsl: DSLContext,
 ) : SyncQueue {
 
-    override suspend fun enqueue(userId: UserId, runAt: Instant): Unit = jdbc {
+    override suspend fun enqueue(userId: UserID, runAt: Instant): Unit = jdbc {
         dsl.insertInto(SYNC_JOBS)
             .set(SYNC_JOBS.USER_ID, userKey(userId))
             .set(SYNC_JOBS.NEXT_RUN_AT, runAt.utc())
@@ -39,7 +39,7 @@ class JooqSyncQueue(
             .execute()
     }
 
-    override suspend fun request(userId: UserId, scope: SyncScope, runAt: Instant): Unit = jdbc {
+    override suspend fun request(userId: UserID, scope: SyncScope, runAt: Instant): Unit = jdbc {
         dsl.insertInto(SYNC_JOBS)
             .set(SYNC_JOBS.USER_ID, userKey(userId))
             .set(SYNC_JOBS.NEXT_RUN_AT, runAt.utc())
@@ -67,10 +67,10 @@ class JooqSyncQueue(
                 .where(SYNC_JOBS.USER_ID.`in`(due.map { it.notNull(SYNC_JOBS.USER_ID) }))
                 .execute()
         }
-        due.map { SyncJob(UserId(it.notNull(USERS.EXTERNAL_ID)), it.notNull(SYNC_JOBS.ATTEMPTS), scopeOf(it.get(SYNC_JOBS.REQUESTED_SCOPE))) }
+        due.map { SyncJob(UserID(it.notNull(USERS.EXTERNAL_ID)), it.notNull(SYNC_JOBS.ATTEMPTS), scopeOf(it.get(SYNC_JOBS.REQUESTED_SCOPE))) }
     } }
 
-    override suspend fun completed(userId: UserId, syncedAt: Instant, nextRunAt: Instant, fulfilled: SyncScope?): Unit = jdbc {
+    override suspend fun completed(userId: UserID, syncedAt: Instant, nextRunAt: Instant, fulfilled: SyncScope?): Unit = jdbc {
         val requestedMeanwhile = SYNC_JOBS.REQUESTED_SCOPE.isDistinctFrom(fulfilled?.code())
         dsl.update(SYNC_JOBS)
             .set(SYNC_JOBS.LAST_SYNCED_AT, syncedAt.utc())
@@ -83,7 +83,7 @@ class JooqSyncQueue(
             .execute()
     }
 
-    override suspend fun failed(userId: UserId, reason: SyncFailureReason, retryAt: Instant): Unit = jdbc {
+    override suspend fun failed(userId: UserID, reason: SyncFailureReason, retryAt: Instant): Unit = jdbc {
         dsl.update(SYNC_JOBS)
             .set(SYNC_JOBS.NEXT_RUN_AT, retryAt.utc())
             .setNull(SYNC_JOBS.LOCKED_UNTIL)
@@ -94,7 +94,7 @@ class JooqSyncQueue(
             .execute()
     }
 
-    override suspend fun credentialRejected(userId: UserId): Unit = jdbc {
+    override suspend fun credentialRejected(userId: UserID): Unit = jdbc {
         dsl.update(SYNC_JOBS)
             .setNull(SYNC_JOBS.LOCKED_UNTIL)
             .set(SYNC_JOBS.ATTEMPTS, SYNC_JOBS.ATTEMPTS.plus(1))
@@ -108,7 +108,7 @@ class JooqSyncQueue(
         dsl.fetchCount(dsl.selectFrom(SYNC_JOBS.join(USERS).on(USERS.ID.eq(SYNC_JOBS.USER_ID))).where(dueAt(now))).toLong()
     }
 
-    override suspend fun statusOf(userId: UserId, now: Instant): SyncStatus? = jdbc {
+    override suspend fun statusOf(userId: UserID, now: Instant): SyncStatus? = jdbc {
         dsl.selectFrom(SYNC_JOBS)
             .where(SYNC_JOBS.USER_ID.eq(userKey(userId)))
             .fetchOne {

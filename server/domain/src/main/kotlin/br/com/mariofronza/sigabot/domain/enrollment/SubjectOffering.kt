@@ -1,7 +1,8 @@
-package br.com.mariofronza.sigabot.domain.catalog
+package br.com.mariofronza.sigabot.domain.enrollment
 
+import br.com.mariofronza.sigabot.domain.ValueObject
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 
 data class SubjectOffering(
     val institution: InstitutionCode,
@@ -10,7 +11,7 @@ data class SubjectOffering(
     val classSection: String,
     val subject: String,
     val courseLoad: Int,
-) {
+) : ValueObject {
 
     init {
         require(course.isNotBlank() && classSection.isNotBlank() && subject.isNotBlank()) {

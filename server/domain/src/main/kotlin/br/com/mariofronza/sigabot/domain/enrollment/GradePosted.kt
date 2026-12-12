@@ -1,10 +1,10 @@
 package br.com.mariofronza.sigabot.domain.enrollment
 
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.events.DomainEvent
+import br.com.mariofronza.sigabot.domain.user.UserID
 
 data class GradePosted(
-    val studentId: UserId,
+    val studentId: UserID,
     val offering: SubjectOffering,
     val grade: Grade,
-)
+) : DomainEvent

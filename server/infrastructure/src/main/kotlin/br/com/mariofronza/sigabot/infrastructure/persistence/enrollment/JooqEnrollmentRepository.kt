@@ -1,17 +1,16 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.enrollment
 
-import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
-import org.jooq.Table
-import org.jooq.TableField
-import org.jooq.impl.DSL.row
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
+import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.institution.institutionKey
+import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.records.EnrollmentsRecord
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.ACADEMIC_TERMS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.CLASS_SECTIONS
@@ -22,22 +21,23 @@ import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.referen
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.SUBJECT_OFFERINGS
 import br.com.mariofronza.sigabot.infrastructure.persistence.notNull
 import br.com.mariofronza.sigabot.infrastructure.persistence.user.userKey
-import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
 import org.jooq.Condition
-import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.SelectJoinStep
+import org.jooq.Table
+import org.jooq.TableField
 import org.jooq.impl.DSL.and
 import org.jooq.impl.DSL.currentOffsetDateTime
 import org.jooq.impl.DSL.excluded
+import org.jooq.impl.DSL.row
 import java.math.BigDecimal
 
 class JooqEnrollmentRepository(
     private val dsl: DSLContext,
 ) : EnrollmentRepository {
 
-    override suspend fun find(studentId: UserId, offering: SubjectOffering): Enrollment? = jdbc {
+    override suspend fun find(studentId: UserID, offering: SubjectOffering): Enrollment? = jdbc {
         dsl.select(ENROLLMENTS)
             .from(ENROLLMENTS)
             .joinCatalog()
@@ -45,7 +45,7 @@ class JooqEnrollmentRepository(
             .fetchOne { (enrollment) -> enrollment.toEnrollment(studentId, offering) }
     }
 
-    override suspend fun findAll(studentId: UserId, period: AcademicPeriod): List<Enrollment> = jdbc {
+    override suspend fun findAll(studentId: UserID, period: AcademicPeriod): List<Enrollment> = jdbc {
         dsl.select(ENROLLMENTS, SUBJECT_OFFERINGS, SUBJECTS, CLASS_SECTIONS, COURSES, INSTITUTIONS)
             .from(ENROLLMENTS)
             .joinCatalog()
@@ -70,7 +70,7 @@ class JooqEnrollmentRepository(
             }
     }
 
-    override suspend fun findPeriods(studentId: UserId): List<AcademicPeriod> = jdbc {
+    override suspend fun findPeriods(studentId: UserID): List<AcademicPeriod> = jdbc {
         dsl.selectDistinct(ACADEMIC_TERMS.YEAR, ACADEMIC_TERMS.TERM)
             .from(ENROLLMENTS)
             .joinCatalog()
@@ -166,7 +166,7 @@ class JooqEnrollmentRepository(
         SUBJECTS.NAME.eq(offering.subject),
     )
 
-    private fun EnrollmentsRecord.toEnrollment(studentId: UserId, offering: SubjectOffering) = Enrollment(
+    private fun EnrollmentsRecord.toEnrollment(studentId: UserID, offering: SubjectOffering) = Enrollment(
         studentId = studentId,
         offering = offering,
         grade = finalGrade?.toDouble()?.let(::Grade),

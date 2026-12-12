@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.application.notification.port
 
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserID
 import java.time.Duration
 import java.time.Instant
 
 interface Outbox {
 
-    suspend fun add(recipient: UserId, message: String)
+    suspend fun add(recipient: UserID, message: String)
 
     suspend fun claimPending(now: Instant, limit: Int, lease: Duration, maxAttempts: Int): List<OutboxMessage>
 
@@ -17,4 +17,4 @@ interface Outbox {
     suspend fun countPending(maxAttempts: Int): Long
 }
 
-data class OutboxMessage(val id: Long, val recipient: UserId, val message: String, val attempts: Int)
+data class OutboxMessage(val id: Long, val recipient: UserID, val message: String, val attempts: Int)

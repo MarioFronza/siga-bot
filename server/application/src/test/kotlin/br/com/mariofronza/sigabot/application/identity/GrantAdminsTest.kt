@@ -1,16 +1,16 @@
 package br.com.mariofronza.sigabot.application.identity
 
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.mockk
 import io.mockk.coVerify
+import io.mockk.mockk
 
 class GrantAdminsTest : FunSpec({
 

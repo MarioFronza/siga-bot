@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.domain.user
 
+import br.com.mariofronza.sigabot.domain.ValueObject
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 
 class AcademicAccount(
@@ -7,4 +8,4 @@ class AcademicAccount(
     val loginCiphertext: String,
     val loginDigest: ByteArray,
     val passwordCiphertext: String,
-)
+) : ValueObject

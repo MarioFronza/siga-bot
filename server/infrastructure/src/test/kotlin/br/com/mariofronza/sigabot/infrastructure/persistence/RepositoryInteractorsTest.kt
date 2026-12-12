@@ -1,16 +1,16 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
+import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.notification.Notification
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
@@ -25,7 +25,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import br.com.mariofronza.sigabot.application.shared.PageRequest
 
 class RepositoryInteractorsTest : FunSpec() {
 
@@ -136,12 +135,12 @@ class RepositoryInteractorsTest : FunSpec() {
             users.save(newUser(digest = byteArrayOf(2), email = "bia@test.com").rename("Beatriz Anaya"))
             users.save(newUser(digest = byteArrayOf(3), email = "caio@test.com").rename("Caio Lima"))
 
-            val page = users.search("ANA", PageRequest(0, 1))
+            val page = users.search(SearchQuery(0, 1, "ANA"))
 
             page.items.map { it.fullName } shouldBe listOf("Ana Souza")
-            page.totalItems shouldBe 2
-            users.search("caio@", PageRequest(0, 10)).items.map { it.fullName } shouldBe listOf("Caio Lima")
-            users.search("100%", PageRequest(0, 10)).totalItems shouldBe 0
+            page.total shouldBe 2
+            users.search(SearchQuery(0, 10, "caio@")).items.map { it.fullName } shouldBe listOf("Caio Lima")
+            users.search(SearchQuery(0, 10, "100%")).total shouldBe 0
         }
 
         test("finds an academic account by its login digest within the institution") {
@@ -180,21 +179,21 @@ class RepositoryInteractorsTest : FunSpec() {
 
         test("stores the notification message") {
             val user = newUser()
-            notifications.save(Notification(recipient = user.id, message = "Nova nota em Banco de Dados", kind = NotificationKind.GRADE_POSTED))
+            notifications.create(user.id, "Nova nota em Banco de Dados", NotificationKind.GRADE_POSTED)
 
-            val stored = notifications.findByRecipient(user.id, PageRequest(0, 20)).items.single()
+            val stored = notifications.findByRecipient(user.id, SearchQuery(0, 20)).items.single()
             stored.message shouldBe "Nova nota em Banco de Dados"
             stored.kind shouldBe NotificationKind.GRADE_POSTED
         }
 
         test("pages a user's notifications newest first") {
             val user = newUser()
-            listOf("primeira", "segunda", "terceira").forEach { notifications.save(Notification(recipient = user.id, message = it, kind = NotificationKind.ANNOUNCEMENT)) }
+            listOf("primeira", "segunda", "terceira").forEach { notifications.create(user.id, it, NotificationKind.ANNOUNCEMENT) }
 
-            val page = notifications.findByRecipient(user.id, PageRequest(0, 2))
+            val page = notifications.findByRecipient(user.id, SearchQuery(0, 2))
 
             page.items.map { it.message } shouldBe listOf("terceira", "segunda")
-            page.totalItems shouldBe 3
+            page.total shouldBe 3
         }
 
         test("keeps an announcement for every active user only") {
@@ -203,8 +202,8 @@ class RepositoryInteractorsTest : FunSpec() {
 
             notifications.saveForEveryActiveUser("As notas saíram", NotificationKind.ANNOUNCEMENT)
 
-            notifications.findByRecipient(ana.id, PageRequest(0, 20)).items.single().kind shouldBe NotificationKind.ANNOUNCEMENT
-            notifications.findByRecipient(gone.id, PageRequest(0, 20)).totalItems shouldBe 0
+            notifications.findByRecipient(ana.id, SearchQuery(0, 20)).items.single().kind shouldBe NotificationKind.ANNOUNCEMENT
+            notifications.findByRecipient(gone.id, SearchQuery(0, 20)).total shouldBe 0
         }
 
         test("lists the academic periods a user is enrolled in, newest first") {

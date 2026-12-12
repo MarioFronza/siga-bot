@@ -2,7 +2,7 @@ package br.com.mariofronza.sigabot.domain.error
 
 import arrow.core.NonEmptyList
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserID
 
 sealed interface DomainError
 
@@ -16,9 +16,9 @@ data object EmailAlreadyRegistered : UserError
 
 data object AcademicAccountAlreadyRegistered : UserError
 
-data class UserNotFound(val id: UserId) : UserError
+data class UserNotFound(val id: UserID) : UserError
 
-data class NoAcademicAccount(val id: UserId, val institution: InstitutionCode) : UserError
+data class NoAcademicAccount(val id: UserID, val institution: InstitutionCode) : UserError
 
 sealed interface SessionError : DomainError
 

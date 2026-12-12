@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction.apisteps
 
 import br.com.mariofronza.sigabot.infrastructure.extraction.SigaFailure
-import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepSuccess
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
+import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepSuccess
 import br.com.mariofronza.sigabot.infrastructure.extraction.connector.SigaResponse
 import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
 import org.jsoup.Jsoup

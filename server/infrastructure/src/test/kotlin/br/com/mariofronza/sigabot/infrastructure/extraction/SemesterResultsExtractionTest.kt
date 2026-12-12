@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.infrastructure.extraction.apisteps.StepResponse.StepError
-import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
-import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin.CookieExtractor
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.infrastructure.extraction.dto.SigaCredentialInput
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.ExtractorContext
+import br.com.mariofronza.sigabot.infrastructure.extraction.extractor.prelogin.CookieExtractor
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs

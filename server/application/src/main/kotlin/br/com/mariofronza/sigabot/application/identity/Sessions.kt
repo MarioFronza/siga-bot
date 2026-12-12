@@ -2,20 +2,20 @@ package br.com.mariofronza.sigabot.application.identity
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
-import br.com.mariofronza.sigabot.domain.error.SessionError
-import br.com.mariofronza.sigabot.domain.session.RefreshToken
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.user.UserId
 import br.com.mariofronza.sigabot.application.identity.port.AccessTokenIssuer
 import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.error.SessionError
+import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserID
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
-data class Session(val accessToken: String, val refreshToken: String, val userId: UserId)
+data class Session(val accessToken: String, val refreshToken: String, val userId: UserID)
 
 class OpenSession(
     private val tokens: RefreshTokenRepository,

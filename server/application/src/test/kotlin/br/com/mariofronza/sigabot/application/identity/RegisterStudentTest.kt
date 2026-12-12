@@ -1,34 +1,34 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.domain.user.Email
-import java.time.ZoneOffset
-import java.time.Instant
-import java.time.Clock
-import io.mockk.coVerify
-import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.domain.institution.Institution
-import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.Raise
+import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
+import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.identity.port.InstitutionRepository
+import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
+import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.error.InvalidField
 import br.com.mariofronza.sigabot.domain.error.InvalidInput
 import br.com.mariofronza.sigabot.domain.error.UserError
-import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.domain.institution.Institution
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.identity.port.InstitutionRepository
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 class RegisterStudentTest : FunSpec({
 

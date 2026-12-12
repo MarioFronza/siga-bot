@@ -1,33 +1,35 @@
 package br.com.mariofronza.sigabot.domain.enrollment
 
-import br.com.mariofronza.sigabot.domain.catalog.SubjectOffering
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.AggregateRoot
+import br.com.mariofronza.sigabot.domain.user.UserID
 
 data class Enrollment(
-    val studentId: UserId,
+    val studentId: UserID,
     val offering: SubjectOffering,
     val grade: Grade?,
     val absences: Int,
     val attendance: Attendance?,
     val result: String,
-) {
+) : AggregateRoot<EnrollmentID>() {
 
     init {
         require(absences >= 0) { "Absences $absences cannot be negative" }
     }
 
-    data class Recorded(val enrollment: Enrollment, val events: List<GradePosted>)
+    override val id: EnrollmentID get() = EnrollmentID(studentId, offering.key)
+
+    val outcome: SemesterOutcome get() = SemesterOutcome(grade, absences, attendance, result)
+
+    fun differsFrom(previous: Enrollment?) = previous == null || offering != previous.offering || outcome != previous.outcome
 
     companion object {
-        fun record(studentId: UserId, offering: SubjectOffering, existing: Enrollment?, outcome: SemesterOutcome): Recorded {
+        fun record(studentId: UserID, offering: SubjectOffering, existing: Enrollment?, outcome: SemesterOutcome): Enrollment {
             val enrollment = Enrollment(studentId, offering, outcome.grade, outcome.absences, outcome.attendance, outcome.result)
             val grade = outcome.grade
-            val events = if (existing != null && grade != null && existing.grade != grade) {
-                listOf(GradePosted(studentId, offering, grade))
-            } else {
-                emptyList()
+            if (existing != null && grade != null && existing.grade != grade) {
+                enrollment.registerEvent(GradePosted(studentId, offering, grade))
             }
-            return Recorded(enrollment, events)
+            return enrollment
         }
     }
 }

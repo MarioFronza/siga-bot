@@ -1,23 +1,23 @@
 package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
-import br.com.mariofronza.sigabot.domain.enrollment.GradePosted
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.domain.user.AcademicAccount
-import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
 import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
 import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.domain.notification.Notification
-import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentID
+import br.com.mariofronza.sigabot.domain.enrollment.GradePosted
+import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.User
 import org.slf4j.LoggerFactory
 
 class SyncStudentGrades(
@@ -40,20 +40,23 @@ class SyncStudentGrades(
         val record = systemFor(account).fetch(credentialsOf(account), scope)
         val student = user.rename(record.studentName)
 
-        transaction.inTransaction { store(user, student, record).forEach { announce(student, it) } }
+        transaction.inTransaction {
+            store(user, student, record).forEach { enrollment ->
+                enrollment.publishDomainEvents { event -> if (event is GradePosted) announce(student, event) }
+            }
+        }
         return record.periods
     }
 
-    private suspend fun store(stored: User, student: User, record: AcademicRecord): List<GradePosted> {
-        if (student != stored) users.save(student)
+    private suspend fun store(stored: User, student: User, record: AcademicRecord): List<Enrollment> {
+        if (student.fullName != stored.fullName) users.save(student)
         val existing = record.results.map { it.offering.period }.distinct()
             .flatMap { enrollments.findAll(student.id, it) }
-            .associateBy { it.offering.key }
-        return record.results.flatMap { result ->
-            val previous = existing[result.offering.key]
-            val recorded = Enrollment.record(student.id, result.offering, previous, result.outcome)
-            if (recorded.enrollment != previous) enrollments.save(recorded.enrollment)
-            recorded.events
+            .associateBy { it.id }
+        return record.results.map { result ->
+            val previous = existing[EnrollmentID(student.id, result.offering.key)]
+            Enrollment.record(student.id, result.offering, previous, result.outcome)
+                .also { if (it.differsFrom(previous)) enrollments.save(it) }
         }
     }
 
@@ -61,7 +64,7 @@ class SyncStudentGrades(
         logger.info("New grade for user {} in {}", student.id, event.offering.subject)
         val message = "${student.username}, você possui uma nota nova da matéria ${event.offering.subject}"
         outbox.add(student.id, message)
-        notifications.save(Notification(recipient = student.id, message = message, kind = NotificationKind.GRADE_POSTED))
+        notifications.create(student.id, message, NotificationKind.GRADE_POSTED)
     }
 
     private fun systemFor(account: AcademicAccount) =

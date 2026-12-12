@@ -3,7 +3,7 @@ package br.com.mariofronza.sigabot.infrastructure.integration
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.domain.error.NotificationError
 import br.com.mariofronza.sigabot.domain.error.PushFailed
-import br.com.mariofronza.sigabot.domain.user.UserId
+import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
 import br.com.mariofronza.sigabot.infrastructure.integration.notification.OnePushNotificationService
 import io.kotest.core.spec.style.FunSpec
@@ -25,7 +25,7 @@ class OnePushNotificationServiceTest : FunSpec({
     suspend fun push(engine: MockEngine): NotificationError? {
         val sender = OnePushNotificationService(OneSignalService("key", baseUrl, callTimeout = 300.milliseconds, engine = engine))
         return recover({
-            sender.sendTo(UserId.generate(), "oi")
+            sender.sendTo(UserID.generate(), "oi")
             null
         }) { it }
     }

@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
+import arrow.core.raise.context.withError
 import br.com.mariofronza.sigabot.api.Api
 import br.com.mariofronza.sigabot.api.ApiJson
 import br.com.mariofronza.sigabot.api.Credentials
@@ -8,21 +9,10 @@ import br.com.mariofronza.sigabot.api.RefreshRequest
 import br.com.mariofronza.sigabot.api.SigaCredential
 import br.com.mariofronza.sigabot.api.SignUpRequest
 import br.com.mariofronza.sigabot.api.SyncRequest
-import arrow.core.raise.context.withError
-import br.com.mariofronza.sigabot.domain.error.DomainError
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.domain.user.Email
-import br.com.mariofronza.sigabot.domain.user.Role
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.user.UserId
-import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
-import br.com.mariofronza.sigabot.infrastructure.api.security.clientAddress
 import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
 import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
 import br.com.mariofronza.sigabot.application.academic.RequestSync
 import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
-import br.com.mariofronza.sigabot.application.academic.port.SyncScope
 import br.com.mariofronza.sigabot.application.identity.RefreshSession
 import br.com.mariofronza.sigabot.application.identity.RegisterStudent
 import br.com.mariofronza.sigabot.application.identity.RevokeSession
@@ -33,7 +23,17 @@ import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
-import br.com.mariofronza.sigabot.application.shared.PageRequest
+import br.com.mariofronza.sigabot.domain.error.DomainError
+import br.com.mariofronza.sigabot.domain.error.InvalidInput
+import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
+import br.com.mariofronza.sigabot.infrastructure.api.security.clientAddress
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -45,6 +45,7 @@ import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.auth.principal
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.metrics.micrometer.MicrometerMetrics
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.ratelimit.RateLimit
@@ -60,7 +61,6 @@ import io.ktor.server.resources.put
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
-import io.ktor.server.http.content.staticResources
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
@@ -191,8 +191,7 @@ private fun Route.identity(deps: ApiDependencies) {
         get<Api.Users> { request ->
             call.user(Role.ADMIN)
             val query = request.query ?: throw badRequest("Required parameter 'query' is not present.")
-            val page = pageOf(request.page, request.size)
-            call.respond(deps.searchUsers(query, page).toApi { it.toApi() })
+            call.respond(deps.searchUsers(searchOf(request.page, request.size, query)).toApi { it.toApi() })
         }
     }
 }
@@ -240,7 +239,7 @@ private fun Route.notifications(deps: ApiDependencies) {
     authenticate(ACCESS) {
         get<Api.Me.Notifications> { request ->
             val user = call.user()
-            val page = deps.listNotifications(user.id, pageOf(request.page, request.size))
+            val page = deps.listNotifications(user.id, searchOf(request.page, request.size))
             call.respond(page.toApi { it.toApi() })
         }
         post<Api.Notifications> {
@@ -253,7 +252,7 @@ private fun Route.notifications(deps: ApiDependencies) {
         }
         post<Api.Users.Notifications> { request ->
             call.user(Role.ADMIN)
-            val recipient = runCatching { UserId(UUID.fromString(request.id)) }.getOrElse { throw badRequest("Invalid user id ${request.id}") }
+            val recipient = runCatching { UserID(UUID.fromString(request.id)) }.getOrElse { throw badRequest("Invalid user id ${request.id}") }
             val (message) = call.receive<NotificationRequest>()
             answering { call.respond(HttpStatusCode.Created, deps.notifyStudent(recipient, message).toApi()) }
         }
@@ -268,9 +267,10 @@ private fun scopeOf(request: SyncRequest): SyncScope {
     return SyncScope.Period(AcademicPeriod(year, term))
 }
 
-private fun pageOf(page: Int?, size: Int?) = PageRequest(
-    number = (page ?: 0).coerceAtLeast(0),
-    size = size?.takeIf { it > 0 }?.coerceAtMost(MAX_PAGE_SIZE) ?: DEFAULT_PAGE_SIZE,
+private fun searchOf(page: Int?, size: Int?, terms: String = "") = SearchQuery(
+    page = (page ?: 0).coerceAtLeast(0),
+    perPage = size?.takeIf { it > 0 }?.coerceAtMost(MAX_PAGE_SIZE) ?: DEFAULT_PAGE_SIZE,
+    terms = terms,
 )
 
 private val SIGN_UP_FIELDS = mapOf("cpf" to "sigaCredential.cpf", "sigaPassword" to "sigaCredential.password")

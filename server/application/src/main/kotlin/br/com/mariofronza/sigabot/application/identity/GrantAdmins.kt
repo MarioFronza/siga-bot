@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.application.identity
 
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import org.slf4j.LoggerFactory
 
 class GrantAdmins(

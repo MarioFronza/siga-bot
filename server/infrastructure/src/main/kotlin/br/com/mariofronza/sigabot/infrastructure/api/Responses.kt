@@ -11,15 +11,14 @@ import br.com.mariofronza.sigabot.api.SyncFailureReason as SyncFailureReasonResp
 import br.com.mariofronza.sigabot.api.SyncStatus as SyncStatusResponse
 import br.com.mariofronza.sigabot.api.Term
 import br.com.mariofronza.sigabot.api.User as UserResponse
-import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
-import br.com.mariofronza.sigabot.domain.notification.Notification
-import br.com.mariofronza.sigabot.domain.term.AcademicPeriod
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.academic.port.SyncStatus
 import br.com.mariofronza.sigabot.application.identity.Session
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
-import br.com.mariofronza.sigabot.application.shared.Page
-import java.time.Instant
+import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.notification.Notification
+import br.com.mariofronza.sigabot.domain.pagination.Pagination
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
+import br.com.mariofronza.sigabot.domain.sync.SyncStatus
+import br.com.mariofronza.sigabot.domain.user.User
 import kotlin.time.toKotlinInstant
 
 fun User.toApi() = UserResponse(id.toString(), email.value, fullName, roles.map { RoleResponse.valueOf(it.name) }.toSet())
@@ -48,22 +47,22 @@ fun SyncStatus.toApi() = SyncStatusResponse(
 )
 
 fun Notification.toApi() = NotificationResponse(
-    id = checkNotNull(id) { "Notification has no id until it is saved" },
+    id = id.value,
     message = message,
     kind = NotificationKindResponse.valueOf(kind.name),
-    createdAt = checkNotNull<Instant>(createdAt) { "Notification has no creation time until it is saved" }.toKotlinInstant(),
+    createdAt = createdAt.toKotlinInstant(),
 )
 
 fun NotifyStudent.Sent.toApi() = notification.toApi().let {
     SentNotification(it.id, it.message, it.kind, it.createdAt, SentNotification.Recipient(recipient.id.toString(), recipient.fullName))
 }
 
-fun <T, R> Page<T>.toApi(transform: (T) -> R) = PageResponse(
+fun <T, R> Pagination<T>.toApi(transform: (T) -> R) = PageResponse(
     content = items.map(transform),
     page = PageResponse.Metadata(
-        size = request.size,
-        number = request.number,
-        totalElements = totalItems,
-        totalPages = ((totalItems + request.size - 1) / request.size).toInt(),
+        size = perPage,
+        number = currentPage,
+        totalElements = total,
+        totalPages = ((total + perPage - 1) / perPage).toInt(),
     ),
 )

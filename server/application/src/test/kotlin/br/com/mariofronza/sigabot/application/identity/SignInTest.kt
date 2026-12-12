@@ -1,14 +1,14 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
+import br.com.mariofronza.sigabot.application.identity.port.UserRepository
+import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
-import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.application.succeeding
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery

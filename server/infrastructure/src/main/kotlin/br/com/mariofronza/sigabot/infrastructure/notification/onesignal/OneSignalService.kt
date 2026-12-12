@@ -3,7 +3,7 @@ package br.com.mariofronza.sigabot.infrastructure.notification.onesignal
 import br.com.mariofronza.sigabot.infrastructure.notification.onesignal.dto.*
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.java.Java
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
@@ -23,7 +23,7 @@ class OneSignalService(
     private val restApiKey: String,
     private val baseUrl: String = BASE_URL,
     callTimeout: Duration = 10.seconds,
-    engine: HttpClientEngine = Java.create(),
+    engine: HttpClientEngine = CIO.create(),
 ) {
 
     private val client = HttpClient(engine) {

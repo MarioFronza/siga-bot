@@ -12,8 +12,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.http.auth.HttpAuthHeader
 import io.ktor.server.auth.Authentication
-import io.ktor.server.auth.jwt.jwt
+import io.ktor.server.auth.AuthenticationContext
+import io.ktor.server.auth.AuthenticationFailedCause
+import io.ktor.server.auth.AuthenticationProvider
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
@@ -37,12 +41,27 @@ fun Application.configureSecurity(jwt: JWTUtil, getUserByEmail: GetUserByEmailUs
         }
     }
     install(Authentication) {
-        jwt(ACCESS) {
-            verifier(jwt.accessTokenVerifier)
-            validate { credential ->
-                credential.subject?.let { getUserByEmail.execute(it) }?.let(::UserPrincipal)
-            }
-            challenge { _, _ -> call.respondProblem(HttpStatusCode.Unauthorized) }
+        register(AccessTokenProvider { token ->
+            jwt.decodeAccessToken(token)?.let { getUserByEmail.execute(it.sub) }?.let(::UserPrincipal)
+        })
+    }
+}
+
+private class AccessTokenProvider(
+    private val authenticate: suspend (String) -> UserPrincipal?,
+) : AuthenticationProvider(object : Config(ACCESS) {}) {
+    override suspend fun onAuthenticate(context: AuthenticationContext) {
+        val header = runCatching { context.call.request.parseAuthorizationHeader() }.getOrNull()
+        val token = (header as? HttpAuthHeader.Single)?.takeIf { it.authScheme.equals("Bearer", ignoreCase = true) }?.blob
+        val principal = token?.let { authenticate(it) }
+        if (principal != null) {
+            context.principal(principal)
+            return
+        }
+        val cause = if (token == null) AuthenticationFailedCause.NoCredentials else AuthenticationFailedCause.InvalidCredentials
+        context.challenge(ACCESS, cause) { challenge, call ->
+            call.respondProblem(HttpStatusCode.Unauthorized)
+            challenge.complete()
         }
     }
 }

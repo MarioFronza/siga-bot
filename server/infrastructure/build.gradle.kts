@@ -45,11 +45,9 @@ dependencies {
     implementation(libs.ktor.server.resources)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.auth)
-    implementation(libs.ktor.server.auth.jwt)
     implementation(libs.ktor.server.rate.limit)
     implementation(libs.ktor.server.metrics.micrometer)
     implementation(libs.ktor.serialization.kotlinx.json)
-    implementation(libs.java.jwt)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.java)

@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.metrics
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
@@ -16,8 +16,8 @@ class BacklogMetricsTest : FunSpec({
 
     test("reports the backlog counted on the last refresh") {
         val now = Instant.parse("2026-11-20T12:00:00Z")
-        val queue: SyncQueue = mockk()
-        val outbox: Outbox = mockk()
+        val queue: SyncJobGateway = mockk()
+        val outbox: PushOutboxGateway = mockk()
         coEvery { queue.countDue(now) } returns 3
         coEvery { outbox.countPending(DeliverOutbox.MAX_ATTEMPTS) } returns 5
         val registry = SimpleMeterRegistry()

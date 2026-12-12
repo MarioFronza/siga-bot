@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.notification
 
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
+import br.com.mariofronza.sigabot.domain.notification.OutboxMessage
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
@@ -19,7 +19,7 @@ import java.time.ZoneOffset
 
 class JooqOutbox(
     private val dsl: DSLContext,
-) : Outbox {
+) : PushOutboxGateway {
 
     override suspend fun add(recipient: UserID, message: String): Unit = jdbc {
         dsl.insertInto(OUTBOX)

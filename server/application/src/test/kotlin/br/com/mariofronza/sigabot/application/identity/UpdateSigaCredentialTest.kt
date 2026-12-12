@@ -1,16 +1,16 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
 import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
@@ -24,9 +24,9 @@ import java.time.ZoneOffset
 
 class UpdateSigaCredentialTest : FunSpec({
 
-    val users: UserRepository = mockk(relaxed = true)
-    val cipher: SecretCipher = mockk()
-    val queue: SyncQueue = mockk(relaxed = true)
+    val users: UserGateway = mockk(relaxed = true)
+    val cipher: CredentialCipher = mockk()
+    val queue: SyncJobGateway = mockk(relaxed = true)
     val now = Instant.parse("2026-11-20T12:00:00Z")
     var insideTransaction = false
     val transaction = object : TransactionRunner {

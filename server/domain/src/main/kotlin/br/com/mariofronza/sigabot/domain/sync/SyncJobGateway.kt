@@ -1,14 +1,10 @@
-package br.com.mariofronza.sigabot.application.academic.port
+package br.com.mariofronza.sigabot.domain.sync
 
-import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
-import br.com.mariofronza.sigabot.domain.sync.SyncJob
-import br.com.mariofronza.sigabot.domain.sync.SyncScope
-import br.com.mariofronza.sigabot.domain.sync.SyncStatus
 import br.com.mariofronza.sigabot.domain.user.UserID
 import java.time.Duration
 import java.time.Instant
 
-interface SyncQueue {
+interface SyncJobGateway {
 
     suspend fun enqueue(userId: UserID, runAt: Instant)
 

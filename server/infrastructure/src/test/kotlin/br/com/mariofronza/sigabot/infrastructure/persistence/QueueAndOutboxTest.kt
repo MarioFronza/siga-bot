@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence
 
-import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.notification.OutboxMessage
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob

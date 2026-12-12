@@ -1,7 +1,7 @@
 package br.com.mariofronza.sigabot.infrastructure.extraction
 
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
@@ -27,7 +27,7 @@ class UdescSigaTest : FunSpec({
 
     val extraction: SemesterResultsExtraction = mockk()
     val siga = UdescSiga(extraction)
-    val credentials = AcademicSystem.Credentials("00000000000", "secret")
+    val credentials = AcademicSystemGateway.Credentials("00000000000", "secret")
     val period = AcademicPeriod(2026, 1)
 
     fun sigaShows(periodText: String, grade: Double = 8.5) {

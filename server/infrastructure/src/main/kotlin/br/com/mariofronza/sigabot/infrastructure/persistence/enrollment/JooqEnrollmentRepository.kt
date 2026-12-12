@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.enrollment
 
-import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
@@ -35,7 +35,7 @@ import java.math.BigDecimal
 
 class JooqEnrollmentRepository(
     private val dsl: DSLContext,
-) : EnrollmentRepository {
+) : EnrollmentGateway {
 
     override suspend fun find(studentId: UserID, offering: SubjectOffering): Enrollment? = jdbc {
         dsl.select(ENROLLMENTS)

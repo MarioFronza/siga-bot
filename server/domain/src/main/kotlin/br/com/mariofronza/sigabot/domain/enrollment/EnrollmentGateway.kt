@@ -1,11 +1,9 @@
-package br.com.mariofronza.sigabot.application.academic.port
+package br.com.mariofronza.sigabot.domain.enrollment
 
-import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
-import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.UserID
 
-interface EnrollmentRepository {
+interface EnrollmentGateway {
 
     suspend fun find(studentId: UserID, offering: SubjectOffering): Enrollment?
 

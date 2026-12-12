@@ -2,18 +2,18 @@ package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.application.academic.port.SyncObserver
-import br.com.mariofronza.sigabot.application.academic.port.SyncQueue
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.exceptions.SigaCredentialRejected
 import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.sync.SyncFailureReason
 import br.com.mariofronza.sigabot.domain.sync.SyncJob
+import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -40,8 +40,8 @@ class RunDueSyncsTest : FunSpec({
     val now = Instant.parse("2026-11-20T12:00:00Z")
     val clock = Clock.fixed(now, ZoneOffset.UTC)
     val lease = Duration.ofMinutes(10)
-    val queue: SyncQueue = mockk(relaxed = true)
-    val users: UserRepository = mockk()
+    val queue: SyncJobGateway = mockk(relaxed = true)
+    val users: UserGateway = mockk()
     val syncStudentGrades: SyncStudentGrades = mockk(relaxed = true)
     val observer: SyncObserver = mockk(relaxed = true)
 

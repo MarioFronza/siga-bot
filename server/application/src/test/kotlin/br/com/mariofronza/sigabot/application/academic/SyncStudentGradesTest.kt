@@ -1,28 +1,28 @@
 package br.com.mariofronza.sigabot.application.academic
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.academic.port.AcademicRecord
-import br.com.mariofronza.sigabot.application.academic.port.AcademicSystem
-import br.com.mariofronza.sigabot.application.academic.port.EnrollmentRepository
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
-import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
-import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
+import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
+import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
+import br.com.mariofronza.sigabot.domain.notification.NotificationGateway
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.notification.PushOutboxGateway
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -34,12 +34,12 @@ import io.mockk.slot
 
 class SyncStudentGradesTest : FunSpec({
 
-    val users: UserRepository = mockk(relaxed = true)
-    val enrollments: EnrollmentRepository = mockk(relaxed = true)
-    val siga: AcademicSystem = mockk()
-    val outbox: Outbox = mockk(relaxed = true)
-    val notifications: NotificationRepository = mockk(relaxed = true)
-    val cipher: SecretCipher = mockk()
+    val users: UserGateway = mockk(relaxed = true)
+    val enrollments: EnrollmentGateway = mockk(relaxed = true)
+    val siga: AcademicSystemGateway = mockk()
+    val outbox: PushOutboxGateway = mockk(relaxed = true)
+    val notifications: NotificationGateway = mockk(relaxed = true)
+    val cipher: CredentialCipher = mockk()
     var insideTransaction = false
     var committed = false
     val transaction = object : TransactionRunner {
@@ -57,7 +57,7 @@ class SyncStudentGradesTest : FunSpec({
     fun outcome(grade: Double) = SemesterOutcome(Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun stored(grade: Double) = Enrollment(user.id, offering, Grade(grade), 0, Attendance(100.0), "Aprovado")
     fun sigaReports(grade: Double) {
-        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(AcademicSystem.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } } returns
+        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(AcademicSystemGateway.Credentials("plain-login", "plain-password"), SyncScope.Period(period)) } } returns
             AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(grade))))
     }
 

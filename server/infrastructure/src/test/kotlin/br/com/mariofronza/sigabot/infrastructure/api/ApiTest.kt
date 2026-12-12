@@ -13,7 +13,6 @@ import br.com.mariofronza.sigabot.application.identity.SearchUsers
 import br.com.mariofronza.sigabot.application.identity.Session
 import br.com.mariofronza.sigabot.application.identity.SignIn
 import br.com.mariofronza.sigabot.application.identity.UpdateSigaCredential
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
@@ -24,8 +23,6 @@ import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
-import br.com.mariofronza.sigabot.domain.validation.Error
-import br.com.mariofronza.sigabot.domain.validation.handler.Notification as ValidationNotification
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
@@ -45,7 +42,10 @@ import br.com.mariofronza.sigabot.domain.sync.SyncStatus
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.domain.validation.Error
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification as ValidationNotification
 import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -87,7 +87,7 @@ import java.util.UUID
 class ApiTest : FunSpec({
 
     val jwt = JWTUtil("test-secret-test-secret-test-secret-0123")
-    val users: UserRepository = mockk()
+    val users: UserGateway = mockk()
     val signIn: SignIn = mockk()
     val refreshSession: RefreshSession = mockk()
     val revokeSession: RevokeSession = mockk(relaxed = true)

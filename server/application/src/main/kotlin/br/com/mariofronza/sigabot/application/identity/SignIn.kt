@@ -3,14 +3,14 @@ package br.com.mariofronza.sigabot.application.identity
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensureNotNull
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
 import br.com.mariofronza.sigabot.domain.exceptions.SessionError
 import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.PasswordHasher
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 
 class SignIn(
-    private val users: UserRepository,
+    private val users: UserGateway,
     private val hasher: PasswordHasher,
     private val openSession: OpenSession,
 ) {

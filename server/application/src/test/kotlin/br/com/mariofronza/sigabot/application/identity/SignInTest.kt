@@ -1,14 +1,14 @@
 package br.com.mariofronza.sigabot.application.identity
 
 import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.identity.port.PasswordHasher
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.domain.user.PasswordHasher
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -17,7 +17,7 @@ import io.mockk.mockk
 class SignInTest : FunSpec({
 
     val user = User.registerStudent(Email.of("ana@test.com"), "hash-of-secret", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
-    val users: UserRepository = mockk()
+    val users: UserGateway = mockk()
     coEvery { users.findByEmail(Email.of("ana@test.com")) } returns user
     coEvery { users.findByEmail(Email.of("nobody@test.com")) } returns null
     val hasher = object : PasswordHasher {

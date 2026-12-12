@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.application.identity
 
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import org.slf4j.LoggerFactory
 
 class GrantAdmins(
-    private val users: UserRepository,
+    private val users: UserGateway,
     private val adminEmails: Set<Email>,
 ) {
 

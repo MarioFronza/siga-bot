@@ -1,17 +1,17 @@
 package br.com.mariofronza.sigabot.application.identity
 
 import br.com.mariofronza.sigabot.application.assertRaised
-import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
+import br.com.mariofronza.sigabot.domain.session.SessionGateway
 import br.com.mariofronza.sigabot.domain.session.SessionID
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -25,7 +25,7 @@ import java.util.UUID
 
 class SessionsTest : FunSpec({
 
-    class InMemoryTokens : RefreshTokenRepository {
+    class InMemoryTokens : SessionGateway {
         val all = mutableMapOf<SessionID, RefreshToken>()
         override suspend fun save(token: RefreshToken) { all[token.id] = token }
         override suspend fun findByHash(tokenHash: ByteArray) = all.values.firstOrNull { it.tokenHash.contentEquals(tokenHash) }
@@ -40,10 +40,10 @@ class SessionsTest : FunSpec({
         override suspend fun <T> inTransaction(block: suspend () -> T): T = block()
     }
     val user = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
-    val users: UserRepository = mockk()
+    val users: UserGateway = mockk()
     coEvery { users.findById(user.id) } returns user
 
-    fun sessions(tokens: RefreshTokenRepository): Pair<OpenSession, RefreshSession> {
+    fun sessions(tokens: SessionGateway): Pair<OpenSession, RefreshSession> {
         val open = OpenSession(tokens, { "access-for-${it.email}" }, clock)
         return open to RefreshSession(tokens, users, open, transaction, clock)
     }

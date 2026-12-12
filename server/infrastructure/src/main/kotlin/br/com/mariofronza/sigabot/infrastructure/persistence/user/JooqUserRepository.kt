@@ -1,7 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.persistence.user
 
 import arrow.core.raise.Raise
-import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.UserError
@@ -12,6 +11,7 @@ import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
+import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.persistence.inTransaction
 import br.com.mariofronza.sigabot.infrastructure.persistence.institution.institutionKey
@@ -40,7 +40,7 @@ internal fun userKey(id: UserID): Field<Long?> =
 
 class JooqUserRepository(
     private val dsl: DSLContext,
-) : UserRepository {
+) : UserGateway {
 
     override suspend fun findAllActive(): List<User> = jdbc { fetch(USERS.ACTIVE.isTrue) }
 

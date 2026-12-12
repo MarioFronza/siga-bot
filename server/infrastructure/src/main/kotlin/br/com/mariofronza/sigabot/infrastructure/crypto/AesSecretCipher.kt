@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.crypto
 
-import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
+import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import java.security.SecureRandom
 import java.util.*
 import javax.crypto.Cipher
@@ -11,7 +11,7 @@ import javax.crypto.spec.SecretKeySpec
 
 class AesSecretCipher(
     secretKey: String,
-) : SecretCipher {
+) : CredentialCipher {
 
     private val key: SecretKeySpec = run {
         require(secretKey.length == 32) { "SECRETKEY must have 32 chars" }

@@ -22,6 +22,7 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.EnrollmentPostgresGa
 import br.com.mariofronza.sigabot.infrastructure.notification.NotificationPostgresGateway
 import br.com.mariofronza.sigabot.infrastructure.notification.PushOutboxPostgresGateway
 import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
+import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -30,6 +31,7 @@ import org.jooq.ExecuteListener
 
 private inline fun <A> orFail(block: Raise<AcademicSystemError>.() -> A): A = recover(block) { throw AssertionError("Unexpected $it") }
 
+@Tags("IntegrationTest")
 class SyncCostTest : FunSpec() {
 
     private val users = UserPostgresGateway(TestDatabase.dsl)

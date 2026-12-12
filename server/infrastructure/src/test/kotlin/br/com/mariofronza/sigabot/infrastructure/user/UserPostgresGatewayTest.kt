@@ -13,10 +13,12 @@ import br.com.mariofronza.sigabot.infrastructure.persistence.RollbackEachTest
 import br.com.mariofronza.sigabot.infrastructure.persistence.TestDatabase
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.INSTITUTIONS
+import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 
+@Tags("IntegrationTest")
 class UserPostgresGatewayTest : FunSpec() {
 
     private val users = UserPostgresGateway(TestDatabase.dsl)

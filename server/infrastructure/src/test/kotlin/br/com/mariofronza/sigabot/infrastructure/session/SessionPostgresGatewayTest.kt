@@ -9,6 +9,7 @@ import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.RollbackEachTest
 import br.com.mariofronza.sigabot.infrastructure.persistence.TestDatabase
 import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
+import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -16,6 +17,7 @@ import io.kotest.matchers.shouldBe
 import java.time.Duration
 import java.time.Instant
 
+@Tags("IntegrationTest")
 class SessionPostgresGatewayTest : FunSpec() {
 
     private val users = UserPostgresGateway(TestDatabase.dsl)

@@ -15,11 +15,13 @@ import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.ENROLLMENTS
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.INSTITUTIONS
 import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
+import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 
+@Tags("IntegrationTest")
 class EnrollmentPostgresGatewayTest : FunSpec() {
 
     private val users = UserPostgresGateway(TestDatabase.dsl)

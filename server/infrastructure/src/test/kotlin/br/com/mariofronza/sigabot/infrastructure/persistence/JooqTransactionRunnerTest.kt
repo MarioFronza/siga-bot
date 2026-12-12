@@ -8,6 +8,7 @@ import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.referen
 import br.com.mariofronza.sigabot.infrastructure.sync.SyncJobPostgresGateway
 import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -15,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
+@Tags("IntegrationTest")
 class JooqTransactionRunnerTest : FunSpec({
 
     val dsl = TestDatabase.dsl

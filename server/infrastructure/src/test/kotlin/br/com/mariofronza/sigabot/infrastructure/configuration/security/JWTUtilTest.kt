@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure.api.security
+package br.com.mariofronza.sigabot.infrastructure.configuration.security
 
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role

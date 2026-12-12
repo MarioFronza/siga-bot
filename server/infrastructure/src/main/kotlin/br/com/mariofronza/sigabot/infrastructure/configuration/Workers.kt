@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure
+package br.com.mariofronza.sigabot.infrastructure.configuration
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 
-private val logger = LoggerFactory.getLogger("br.com.mariofronza.sigabot.infrastructure.Workers")
+private val logger = LoggerFactory.getLogger("br.com.mariofronza.sigabot.infrastructure.configuration.Workers")
 
 fun CoroutineScope.every(delay: Duration, name: String, context: CoroutineContext, work: suspend () -> Unit): Job = launch(context) {
     while (true) {

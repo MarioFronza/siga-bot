@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
-package br.com.mariofronza.sigabot.infrastructure
+package br.com.mariofronza.sigabot.infrastructure.configuration
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

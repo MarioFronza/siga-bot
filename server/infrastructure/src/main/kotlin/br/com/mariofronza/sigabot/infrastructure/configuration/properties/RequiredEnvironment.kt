@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure
+package br.com.mariofronza.sigabot.infrastructure.configuration.properties
 
 private val REQUIRED_VARIABLES = listOf(
     "DATASOURCE_URL",

@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure.api
+package br.com.mariofronza.sigabot.infrastructure.api.controllers
 
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
@@ -13,6 +13,7 @@ import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.exceptions.NoAcademicAccount
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
+import br.com.mariofronza.sigabot.infrastructure.configuration.ServerJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -20,7 +21,6 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.ktor.server.request.path
 import io.ktor.server.response.respondText
-import io.ktor.server.routing.RoutingContext
 import org.slf4j.LoggerFactory
 
 val ProblemJson = ContentType("application", "problem+json")
@@ -51,9 +51,9 @@ suspend fun ApplicationCall.respondProblem(e: ProblemException) = respondProblem
 private fun conflict(detail: String, problem: String, field: String) =
     ProblemException(HttpStatusCode.Conflict, detail, "urn:siga-bot:problem:$problem", field)
 
-private val logger = LoggerFactory.getLogger("br.com.mariofronza.sigabot.infrastructure.api.Problems")
+private val logger = LoggerFactory.getLogger("br.com.mariofronza.sigabot.infrastructure.api.controllers.GlobalExceptionHandler")
 
-fun StatusPagesConfig.problems() {
+fun StatusPagesConfig.globalExceptionHandler() {
     exception<ProblemException> { call, e -> call.respondProblem(e) }
     exception<BadRequestException> { call, _ -> call.respondProblem(HttpStatusCode.BadRequest, "Failed to read request") }
     exception<IllegalArgumentException> { call, e -> call.respondProblem(HttpStatusCode.BadRequest, e.message) }
@@ -69,8 +69,8 @@ fun StatusPagesConfig.problems() {
     ).forEach { status -> status(status) { call, code -> call.respondProblem(code) } }
 }
 
-suspend inline fun RoutingContext.answering(block: Raise<DomainError>.() -> Unit) =
-    recover(block) { error -> call.respondProblem(problemOf(error)) }
+suspend inline fun ApplicationCall.answering(block: Raise<DomainError>.() -> Unit) =
+    recover(block) { error -> respondProblem(problemOf(error)) }
 
 fun problemOf(error: DomainError): ProblemException = when (error) {
     is InvalidInput -> ProblemException(

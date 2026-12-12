@@ -1,6 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
-import br.com.mariofronza.sigabot.infrastructure.api.security.clientAddress
+import br.com.mariofronza.sigabot.infrastructure.configuration.security.clientAddress
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe

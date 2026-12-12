@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.infrastructure.api.security
+package br.com.mariofronza.sigabot.infrastructure.configuration.security
 
 import java.net.Inet4Address
 import java.net.Inet6Address

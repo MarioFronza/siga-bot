@@ -1,4 +1,4 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.user.grant.admin
 
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
@@ -12,7 +12,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 
-class GrantAdminsTest : FunSpec({
+class GrantAdminsUseCaseTest : FunSpec({
 
     test("grants ADMIN to the listed users that exist and are not admins yet") {
         val ana = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "l", byteArrayOf(1), "p"))
@@ -20,8 +20,8 @@ class GrantAdminsTest : FunSpec({
         coEvery { users.findByEmail(Email.of("ana@test.com")) } returns ana
         coEvery { users.findByEmail(Email.of("nobody@test.com")) } returns null
 
-        GrantAdmins(users, setOf(Email.of("ana@test.com"), Email.of("nobody@test.com")))() shouldBe 1
+        DefaultGrantAdminsUseCase(users, setOf(Email.of("ana@test.com"), Email.of("nobody@test.com"))).execute() shouldBe GrantAdminsOutput(1)
 
-        coVerify { users.save(ana.grant(Role.ADMIN)) }
+        coVerify { users.save(match { it.id == ana.id && it.roles == setOf(Role.STUDENT, Role.ADMIN) }) }
     }
 })

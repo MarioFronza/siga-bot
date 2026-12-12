@@ -1,9 +1,10 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.user.update.credential
 
-import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.failure
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
@@ -11,6 +12,7 @@ import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserGateway
+import br.com.mariofronza.sigabot.domain.user.UserID
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
@@ -22,7 +24,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-class UpdateSigaCredentialTest : FunSpec({
+class UpdateCredentialUseCaseTest : FunSpec({
 
     val users: UserGateway = mockk(relaxed = true)
     val cipher: CredentialCipher = mockk()
@@ -35,7 +37,7 @@ class UpdateSigaCredentialTest : FunSpec({
             return block().also { insideTransaction = false }
         }
     }
-    val update = UpdateSigaCredential(users, cipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
+    val update = DefaultUpdateCredentialUseCase(users, cipher, queue, transaction, Clock.fixed(now, ZoneOffset.UTC))
     val student = User.registerStudent(Email.of("ana@test.com"), "hash", AcademicAccount(InstitutionCode.UDESC, "old-login", byteArrayOf(1), "old-password"))
 
     beforeTest {
@@ -44,6 +46,7 @@ class UpdateSigaCredentialTest : FunSpec({
         coEvery { cipher.digest("11111111111") } returns byteArrayOf(1)
         coEvery { cipher.digest("22222222222") } returns byteArrayOf(2)
         coEvery { users.existsByLoginDigest(InstitutionCode.UDESC, any()) } returns true
+        coEvery { users.findById(student.id) } returns student
     }
 
     test("replaces the SIGA password and syncs right away") {
@@ -52,7 +55,7 @@ class UpdateSigaCredentialTest : FunSpec({
         coEvery { users.save(capture(saved)) } answers { saved.captured }
         coEvery { queue.enqueue(student.id, now) } answers { queuedInsideTransaction = insideTransaction }
 
-        succeeding { update(student, UpdateSigaCredential.Command(cpf = "111.111.111-11", password = "new-password")) }
+        update.execute(UpdateCredentialCommand(student.id, cpf = "111.111.111-11", password = "new-password")).success()
 
         val account = saved.captured.academicAccounts.single()
         account.passwordCiphertext shouldBe "encrypted-new-password"
@@ -61,11 +64,16 @@ class UpdateSigaCredentialTest : FunSpec({
     }
 
     test("refuses a CPF another student already registered") {
-        assertRaised {
-            update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password"))
-        } shouldBe AcademicAccountAlreadyRegistered
+        update.execute(UpdateCredentialCommand(student.id, cpf = "22222222222", password = "new-password")).failure() shouldBe AcademicAccountAlreadyRegistered
 
         coVerify(exactly = 0) { users.save(any()) }
+    }
+
+    test("refuses a student that is gone") {
+        val gone = UserID.generate()
+        coEvery { users.findById(gone) } returns null
+
+        update.execute(UpdateCredentialCommand(gone, cpf = "11111111111", password = "new-password")).failure() shouldBe UserNotFound(gone)
     }
 
     test("moves the account to a CPF nobody registered") {
@@ -73,7 +81,7 @@ class UpdateSigaCredentialTest : FunSpec({
         val saved = slot<User>()
         coEvery { users.save(capture(saved)) } answers { saved.captured }
 
-        succeeding { update(student, UpdateSigaCredential.Command(cpf = "22222222222", password = "new-password")) }
+        update.execute(UpdateCredentialCommand(student.id, cpf = "22222222222", password = "new-password")).success()
 
         saved.captured.academicAccounts.single().loginDigest shouldBe byteArrayOf(2)
     }

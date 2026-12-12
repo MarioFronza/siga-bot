@@ -1,6 +1,5 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
-import arrow.core.raise.context.withError
 import br.com.mariofronza.sigabot.api.Api
 import br.com.mariofronza.sigabot.api.ApiJson
 import br.com.mariofronza.sigabot.api.Credentials
@@ -13,24 +12,28 @@ import br.com.mariofronza.sigabot.application.academic.ListEnrolledPeriods
 import br.com.mariofronza.sigabot.application.academic.ListPeriodEnrollments
 import br.com.mariofronza.sigabot.application.academic.RequestSync
 import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
-import br.com.mariofronza.sigabot.application.identity.RefreshSession
-import br.com.mariofronza.sigabot.application.identity.RegisterStudent
-import br.com.mariofronza.sigabot.application.identity.RevokeSession
-import br.com.mariofronza.sigabot.application.identity.SearchUsers
-import br.com.mariofronza.sigabot.application.identity.SignIn
-import br.com.mariofronza.sigabot.application.identity.UpdateSigaCredential
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.session.create.CreateSessionCommand
+import br.com.mariofronza.sigabot.application.session.create.CreateSessionUseCase
+import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionCommand
+import br.com.mariofronza.sigabot.application.session.refresh.RefreshSessionUseCase
+import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionCommand
+import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.user.create.CreateUserCommand
+import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
+import br.com.mariofronza.sigabot.application.user.retrieve.get.GetUserByEmailUseCase
+import br.com.mariofronza.sigabot.application.user.retrieve.get.UserOutput
+import br.com.mariofronza.sigabot.application.user.retrieve.list.ListUsersUseCase
+import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialCommand
+import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialUseCase
 import br.com.mariofronza.sigabot.domain.exceptions.DomainError
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
-import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
-import br.com.mariofronza.sigabot.domain.user.User
-import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.domain.validation.handler.Notification
 import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
@@ -74,14 +77,14 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 
 class ApiDependencies(
-    val users: UserGateway,
     val jwt: JWTUtil,
-    val signIn: SignIn,
-    val refreshSession: RefreshSession,
-    val revokeSession: RevokeSession,
-    val registerStudent: RegisterStudent,
-    val searchUsers: SearchUsers,
-    val updateSigaCredential: UpdateSigaCredential,
+    val getUserByEmail: GetUserByEmailUseCase,
+    val createSession: CreateSessionUseCase,
+    val refreshSession: RefreshSessionUseCase,
+    val revokeSession: RevokeSessionUseCase,
+    val createUser: CreateUserUseCase,
+    val listUsers: ListUsersUseCase,
+    val updateCredential: UpdateCredentialUseCase,
     val requestSync: RequestSync,
     val showSyncStatus: ShowSyncStatus,
     val listEnrolledPeriods: ListEnrolledPeriods,
@@ -101,7 +104,7 @@ private val SigaLogin = RateLimitName("siga-login")
 private const val DEFAULT_PAGE_SIZE = 20
 private const val MAX_PAGE_SIZE = 100
 
-class UserPrincipal(val user: User)
+class UserPrincipal(val user: UserOutput)
 
 fun Application.api(deps: ApiDependencies) {
     install(ContentNegotiation) { json(ServerJson) }
@@ -121,8 +124,7 @@ fun Application.api(deps: ApiDependencies) {
         jwt(ACCESS) {
             verifier(deps.jwt.accessTokenVerifier)
             validate { credential ->
-                val email = credential.subject?.let { runCatching { Email.of(it) }.getOrNull() }
-                email?.let { deps.users.findByEmail(it) }?.let(::UserPrincipal)
+                credential.subject?.let { deps.getUserByEmail.execute(it) }?.let(::UserPrincipal)
             }
             challenge { _, _ -> call.respondProblem(HttpStatusCode.Unauthorized) }
         }
@@ -162,9 +164,9 @@ private fun Route.identity(deps: ApiDependencies) {
         post<Api.Users> {
             val (email, password, credential) = call.receive<SignUpRequest>()
             answering {
-                val user = withError(::signUpFields) {
-                    deps.registerStudent(RegisterStudent.Command(email, password, credential.cpf, credential.password))
-                }
+                val user = deps.createUser.execute(CreateUserCommand(email, password, credential.cpf, credential.password))
+                    .mapLeft(::signUpFields)
+                    .bind()
                 call.response.header(HttpHeaders.Location, "/api/v1/me")
                 call.respond(HttpStatusCode.Created, user.toApi())
             }
@@ -172,19 +174,19 @@ private fun Route.identity(deps: ApiDependencies) {
         post<Api.Sessions> {
             val (email, password) = call.receive<Credentials>()
             answering {
-                val session = deps.signIn(email, password)
+                val session = deps.createSession.execute(CreateSessionCommand(email, password)).bind()
                 call.response.header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
                 call.respond(session.toApi())
             }
         }
         post<Api.Sessions.Refresh> {
             val (refreshToken) = call.receive<RefreshRequest>()
-            answering { call.respond(deps.refreshSession(refreshToken).toApi()) }
+            answering { call.respond(deps.refreshSession.execute(RefreshSessionCommand(refreshToken)).bind().toApi()) }
         }
     }
     post<Api.Sessions.Revoke> {
         val (refreshToken) = call.receive<RefreshRequest>()
-        deps.revokeSession(refreshToken)
+        deps.revokeSession.execute(RevokeSessionCommand(refreshToken))
         call.respond(HttpStatusCode.NoContent)
     }
     authenticate(ACCESS) {
@@ -192,7 +194,7 @@ private fun Route.identity(deps: ApiDependencies) {
         get<Api.Users> { request ->
             call.user(Role.ADMIN)
             val query = request.query ?: throw badRequest("Required parameter 'query' is not present.")
-            call.respond(deps.searchUsers(searchOf(request.page, request.size, query)).toApi { it.toApi() })
+            call.respond(deps.listUsers.execute(searchOf(request.page, request.size, query)).toApi { it.toApi() })
         }
     }
 }
@@ -228,7 +230,7 @@ private fun Route.academic(deps: ApiDependencies) {
                 val student = call.user(Role.STUDENT)
                 val (cpf, password) = call.receive<SigaCredential>()
                 answering {
-                    deps.updateSigaCredential(student, UpdateSigaCredential.Command(cpf, password))
+                    deps.updateCredential.execute(UpdateCredentialCommand(student.id, cpf, password)).bind()
                     call.respond(HttpStatusCode.NoContent)
                 }
             }
@@ -279,7 +281,7 @@ private val SIGN_UP_FIELDS = mapOf("cpf" to "sigaCredential.cpf", "sigaPassword"
 private fun signUpFields(error: DomainError): DomainError =
     if (error is InvalidInput) InvalidInput(Notification(error.notification.errors.map { it.copy(field = SIGN_UP_FIELDS[it.field] ?: it.field) })) else error
 
-private fun ApplicationCall.user(role: Role? = null): User {
+private fun ApplicationCall.user(role: Role? = null): UserOutput {
     val user = checkNotNull(principal<UserPrincipal>()) { "Route is not behind authentication" }.user
     if (role != null && role !in user.roles) throw ProblemException(HttpStatusCode.Forbidden)
     return user

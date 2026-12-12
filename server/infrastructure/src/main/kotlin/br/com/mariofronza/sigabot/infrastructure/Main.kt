@@ -11,18 +11,19 @@ import br.com.mariofronza.sigabot.application.academic.RequestSync
 import br.com.mariofronza.sigabot.application.academic.RunDueSyncs
 import br.com.mariofronza.sigabot.application.academic.ShowSyncStatus
 import br.com.mariofronza.sigabot.application.academic.SyncStudentGrades
-import br.com.mariofronza.sigabot.application.identity.GrantAdmins
-import br.com.mariofronza.sigabot.application.identity.OpenSession
-import br.com.mariofronza.sigabot.application.identity.RefreshSession
-import br.com.mariofronza.sigabot.application.identity.RegisterStudent
-import br.com.mariofronza.sigabot.application.identity.RevokeSession
-import br.com.mariofronza.sigabot.application.identity.SearchUsers
-import br.com.mariofronza.sigabot.application.identity.SignIn
-import br.com.mariofronza.sigabot.application.identity.UpdateSigaCredential
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.DeliverOutbox
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
+import br.com.mariofronza.sigabot.application.session.SessionIssuer
+import br.com.mariofronza.sigabot.application.session.create.DefaultCreateSessionUseCase
+import br.com.mariofronza.sigabot.application.session.refresh.DefaultRefreshSessionUseCase
+import br.com.mariofronza.sigabot.application.session.revoke.DefaultRevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.user.create.DefaultCreateUserUseCase
+import br.com.mariofronza.sigabot.application.user.grant.admin.DefaultGrantAdminsUseCase
+import br.com.mariofronza.sigabot.application.user.retrieve.get.DefaultGetUserByEmailUseCase
+import br.com.mariofronza.sigabot.application.user.retrieve.list.DefaultListUsersUseCase
+import br.com.mariofronza.sigabot.application.user.update.credential.DefaultUpdateCredentialUseCase
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.infrastructure.api.ApiDependencies
 import br.com.mariofronza.sigabot.infrastructure.api.api
@@ -80,26 +81,26 @@ private suspend fun ResourceScope.start(settings: Settings) {
     val pushSender = OnePushNotificationService(OneSignalService(settings.oneSignalApiKey, settings.oneSignalBaseUrl))
     val metrics = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
 
-    val openSession = OpenSession(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
+    val sessionIssuer = SessionIssuer(refreshTokens, JwtAccessTokenIssuer(jwt), clock)
     val syncStudentGrades = SyncStudentGrades(users, enrollments, listOf(udescSiga()), cipher, outbox, notifications, transaction)
     val runDueSyncs = RunDueSyncs(queue, users, syncStudentGrades, MicrometerSyncObserver(metrics), clock)
     val deliverOutbox = DeliverOutbox(outbox, pushSender, clock)
 
-    GrantAdmins(users, settings.adminEmails)()
+    DefaultGrantAdminsUseCase(users, settings.adminEmails).execute()
 
     server(Netty, port = settings.port, preWait = 0.seconds) {
         api(
             ApiDependencies(
-                users = users,
                 jwt = jwt,
-                signIn = SignIn(users, hasher, openSession),
-                refreshSession = RefreshSession(refreshTokens, users, openSession, transaction, clock),
-                revokeSession = RevokeSession(refreshTokens, clock),
-                registerStudent = RegisterStudent(
+                getUserByEmail = DefaultGetUserByEmailUseCase(users),
+                createSession = DefaultCreateSessionUseCase(users, hasher, sessionIssuer),
+                refreshSession = DefaultRefreshSessionUseCase(refreshTokens, users, sessionIssuer, transaction, clock),
+                revokeSession = DefaultRevokeSessionUseCase(refreshTokens, clock),
+                createUser = DefaultCreateUserUseCase(
                     users, JooqInstitutionRepository(dsl), hasher, cipher, queue, transaction, clock, settings.adminEmails,
                 ),
-                searchUsers = SearchUsers(users),
-                updateSigaCredential = UpdateSigaCredential(users, cipher, queue, transaction, clock),
+                listUsers = DefaultListUsersUseCase(users),
+                updateCredential = DefaultUpdateCredentialUseCase(users, cipher, queue, transaction, clock),
                 requestSync = RequestSync(queue, clock),
                 showSyncStatus = ShowSyncStatus(queue, clock),
                 listEnrolledPeriods = ListEnrolledPeriods(enrollments),

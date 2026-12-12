@@ -1,51 +1,48 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.user.update.credential
 
-import arrow.core.raise.Raise
+import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
-import br.com.mariofronza.sigabot.domain.exceptions.UserError
+import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.sync.SyncJobGateway
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.AcademicAccountValidator
 import br.com.mariofronza.sigabot.domain.user.Cpf
 import br.com.mariofronza.sigabot.domain.user.CredentialCipher
-import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserGateway
 import java.time.Clock
 
-class UpdateSigaCredential(
+class DefaultUpdateCredentialUseCase(
     private val users: UserGateway,
-    private val secretCipher: CredentialCipher,
-    private val syncQueue: SyncJobGateway,
+    private val credentialCipher: CredentialCipher,
+    private val syncJobs: SyncJobGateway,
     private val transaction: TransactionRunner,
     private val clock: Clock,
-) {
+) : UpdateCredentialUseCase() {
 
-    data class Command(val cpf: String, val password: String)
-
-    context(_: Raise<InvalidInput>, failure: Raise<UserError>)
-    suspend operator fun invoke(student: User, command: Command) {
-        InvalidInput.validate(AcademicAccountValidator(command.cpf, command.password))
-        val cpf = Cpf.of(command.cpf)
+    override suspend fun execute(input: UpdateCredentialCommand) = either {
+        InvalidInput.validate(AcademicAccountValidator(input.cpf, input.password))
+        val student = users.findById(input.userId) ?: raise(UserNotFound(input.userId))
         val institution = InstitutionCode.UDESC
-        val loginDigest = secretCipher.digest(cpf.value)
-        val ownDigest = context(failure) { student.accountAt(institution) }.loginDigest
+        val loginDigest = credentialCipher.digest(Cpf.of(input.cpf).value)
+        val ownDigest = student.accountAt(institution).loginDigest
         if (!loginDigest.contentEquals(ownDigest) && users.existsByLoginDigest(institution, loginDigest)) {
-            failure.raise(AcademicAccountAlreadyRegistered)
+            raise(AcademicAccountAlreadyRegistered)
         }
 
         val account = AcademicAccount(
             institution = institution,
-            loginCiphertext = secretCipher.encrypt(command.cpf),
+            loginCiphertext = credentialCipher.encrypt(input.cpf),
             loginDigest = loginDigest,
-            passwordCiphertext = secretCipher.encrypt(command.password),
+            passwordCiphertext = credentialCipher.encrypt(input.password),
         )
+        val updated = student.replaceAccount(account)
         transaction.inTransaction {
-            users.save(student.replaceAccount(account))
-            syncQueue.enqueue(student.id, clock.instant())
+            users.save(updated)
+            syncJobs.enqueue(student.id, clock.instant())
         }
+        UpdateCredentialOutput.from(updated)
     }
-
 }

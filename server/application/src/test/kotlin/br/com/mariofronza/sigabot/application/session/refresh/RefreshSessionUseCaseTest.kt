@@ -1,8 +1,11 @@
-package br.com.mariofronza.sigabot.application.identity
+package br.com.mariofronza.sigabot.application.session.refresh
 
-import br.com.mariofronza.sigabot.application.assertRaised
+import br.com.mariofronza.sigabot.application.failure
+import br.com.mariofronza.sigabot.application.session.SessionIssuer
+import br.com.mariofronza.sigabot.application.session.revoke.DefaultRevokeSessionUseCase
+import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionCommand
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.application.succeeding
+import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
@@ -23,7 +26,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-class SessionsTest : FunSpec({
+class RefreshSessionUseCaseTest : FunSpec({
 
     class InMemoryTokens : SessionGateway {
         val all = mutableMapOf<SessionID, RefreshToken>()
@@ -43,15 +46,17 @@ class SessionsTest : FunSpec({
     val users: UserGateway = mockk()
     coEvery { users.findById(user.id) } returns user
 
-    fun sessions(tokens: SessionGateway): Pair<OpenSession, RefreshSession> {
-        val open = OpenSession(tokens, { "access-for-${it.email}" }, clock)
-        return open to RefreshSession(tokens, users, open, transaction, clock)
+    fun sessions(tokens: SessionGateway): Pair<SessionIssuer, RefreshSessionUseCase> {
+        val issuer = SessionIssuer(tokens, { "access-for-${it.email}" }, clock)
+        return issuer to DefaultRefreshSessionUseCase(tokens, users, issuer, transaction, clock)
     }
 
-    test("opens a session with an access token and a refresh token") {
-        val (open, _) = sessions(InMemoryTokens())
+    suspend fun RefreshSessionUseCase.refresh(token: String) = execute(RefreshSessionCommand(token))
 
-        val session = open(user)
+    test("issues a session with an access token and a refresh token") {
+        val (issuer, _) = sessions(InMemoryTokens())
+
+        val session = issuer.issue(user)
 
         session.accessToken shouldBe "access-for-ana@test.com"
         session.userId shouldBe user.id
@@ -60,46 +65,46 @@ class SessionsTest : FunSpec({
     test("rotates the refresh token and refuses the old one afterwards") {
         val tokens = InMemoryTokens()
         val (open, refresh) = sessions(tokens)
-        val first = open(user)
+        val first = open.issue(user)
 
-        val second = succeeding { refresh(first.refreshToken) }
+        val second = refresh.refresh(first.refreshToken).success()
 
         second.refreshToken shouldNotBe first.refreshToken
-        succeeding { refresh(second.refreshToken) }.userId shouldBe user.id
+        refresh.refresh(second.refreshToken).success().userId shouldBe user.id
     }
 
     test("revokes the whole session when a rotated token is reused") {
         val tokens = InMemoryTokens()
         val (open, refresh) = sessions(tokens)
-        val first = open(user)
-        val second = succeeding { refresh(first.refreshToken) }
+        val first = open.issue(user)
+        val second = refresh.refresh(first.refreshToken).success()
 
-        assertRaised { refresh(first.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
-        assertRaised { refresh(second.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
+        refresh.refresh(first.refreshToken).failure().shouldBeInstanceOf<InvalidRefreshToken>()
+        refresh.refresh(second.refreshToken).failure().shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("refuses an unknown refresh token") {
         val (_, refresh) = sessions(InMemoryTokens())
 
-        assertRaised { refresh("forged") }.shouldBeInstanceOf<InvalidRefreshToken>()
+        refresh.refresh("forged").failure().shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("refuses an expired refresh token") {
         val tokens = InMemoryTokens()
         val (open, _) = sessions(tokens)
-        val session = open(user)
-        val later = RefreshSession(tokens, users, open, transaction, Clock.fixed(now.plusSeconds(31L * 24 * 3600), ZoneOffset.UTC))
+        val session = open.issue(user)
+        val later = DefaultRefreshSessionUseCase(tokens, users, open, transaction, Clock.fixed(now.plusSeconds(31L * 24 * 3600), ZoneOffset.UTC))
 
-        assertRaised { later(session.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
+        later.refresh(session.refreshToken).failure().shouldBeInstanceOf<InvalidRefreshToken>()
     }
 
     test("logs out by revoking the session of a refresh token") {
         val tokens = InMemoryTokens()
         val (open, refresh) = sessions(tokens)
-        val session = open(user)
+        val session = open.issue(user)
 
-        RevokeSession(tokens, clock)(session.refreshToken)
+        DefaultRevokeSessionUseCase(tokens, clock).execute(RevokeSessionCommand(session.refreshToken))
 
-        assertRaised { refresh(session.refreshToken) }.shouldBeInstanceOf<InvalidRefreshToken>()
+        refresh.refresh(session.refreshToken).failure().shouldBeInstanceOf<InvalidRefreshToken>()
     }
 })

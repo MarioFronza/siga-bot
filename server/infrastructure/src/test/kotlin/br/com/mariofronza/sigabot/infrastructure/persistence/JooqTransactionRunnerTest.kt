@@ -5,8 +5,8 @@ import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.USERS
-import br.com.mariofronza.sigabot.infrastructure.persistence.sync.JooqSyncQueue
-import br.com.mariofronza.sigabot.infrastructure.persistence.user.JooqUserRepository
+import br.com.mariofronza.sigabot.infrastructure.sync.SyncJobPostgresGateway
+import br.com.mariofronza.sigabot.infrastructure.user.UserPostgresGateway
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -18,8 +18,8 @@ import java.time.Instant
 class JooqTransactionRunnerTest : FunSpec({
 
     val dsl = TestDatabase.dsl
-    val users = JooqUserRepository(dsl)
-    val queue = JooqSyncQueue(dsl)
+    val users = UserPostgresGateway(dsl)
+    val queue = SyncJobPostgresGateway(dsl)
     val transaction = JooqTransactionRunner(dsl)
 
     fun student(name: String) =

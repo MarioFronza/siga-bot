@@ -4,13 +4,13 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.SigaFailure
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.SemesterResultOutput
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.SemesterResultPeriod
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.requireElementById
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Element
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Element
 
 class SemesterResultsParser {
 
     fun extractSemesterResults(responseContent: String, periodIdentified: String): SemesterResultsResponse {
-        val document = Jsoup.parse(responseContent)
+        val document = Ksoup.parse(responseContent)
         val termSelect = document.requireElementById("lPeriodoLetivo")
         val courseSelect = document.requireElementById("lCurso")
         val resultSpan = document.requireElementById("resultado")

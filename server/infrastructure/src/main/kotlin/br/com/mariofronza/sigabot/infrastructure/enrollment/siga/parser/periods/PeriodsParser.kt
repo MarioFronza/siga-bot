@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.periods
 
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.requireElementById
-import org.jsoup.Jsoup
+import com.fleeksoft.ksoup.Ksoup
 
 class PeriodsParser {
 
     fun extractPeriods(responseContent: String): Map<String, String> {
-        val document = Jsoup.parse(responseContent)
+        val document = Ksoup.parse(responseContent)
         val periodsSelect = document.requireElementById("lPeriodoLetivo")
         val periods = periodsSelect.getElementsByAttribute("value")
         val periodMap = mutableMapOf<String, String>()

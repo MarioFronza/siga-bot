@@ -23,8 +23,8 @@ import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.BroadcastNotification
 import br.com.mariofronza.sigabot.application.notification.ListNotifications
 import br.com.mariofronza.sigabot.application.notification.NotifyStudent
-import br.com.mariofronza.sigabot.domain.error.DomainError
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.DomainError
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
@@ -32,6 +32,7 @@ import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserID
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification
 import br.com.mariofronza.sigabot.infrastructure.api.security.JWTUtil
 import br.com.mariofronza.sigabot.infrastructure.api.security.clientAddress
 import io.ktor.http.ContentType
@@ -276,7 +277,7 @@ private fun searchOf(page: Int?, size: Int?, terms: String = "") = SearchQuery(
 private val SIGN_UP_FIELDS = mapOf("cpf" to "sigaCredential.cpf", "sigaPassword" to "sigaCredential.password")
 
 private fun signUpFields(error: DomainError): DomainError =
-    if (error is InvalidInput) InvalidInput(error.errors.map { it.copy(field = SIGN_UP_FIELDS[it.field] ?: it.field) }) else error
+    if (error is InvalidInput) InvalidInput(Notification(error.notification.errors.map { it.copy(field = SIGN_UP_FIELDS[it.field] ?: it.field) })) else error
 
 private fun ApplicationCall.user(role: Role? = null): User {
     val user = checkNotNull(principal<UserPrincipal>()) { "Route is not behind authentication" }.user

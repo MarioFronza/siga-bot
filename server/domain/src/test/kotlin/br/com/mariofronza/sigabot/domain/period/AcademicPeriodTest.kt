@@ -18,6 +18,7 @@ class AcademicPeriodTest : FunSpec({
 
     test("rejects a period SIGA would never show") {
         shouldThrow<IllegalArgumentException> { AcademicPeriod.parse("2026") }
-        shouldThrow<IllegalArgumentException> { AcademicPeriod(2026, 0) }
+        shouldThrow<IllegalArgumentException> { AcademicPeriod(2026, 0) }.message shouldBe "Term 0 is not a valid academic term"
+        shouldThrow<IllegalArgumentException> { AcademicPeriod(1800, 0) }.message shouldBe "Year 1800 is not a valid academic year"
     }
 })

@@ -6,8 +6,8 @@ import br.com.mariofronza.sigabot.application.identity.port.AccessTokenIssuer
 import br.com.mariofronza.sigabot.application.identity.port.RefreshTokenRepository
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
-import br.com.mariofronza.sigabot.domain.error.SessionError
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.exceptions.SessionError
 import br.com.mariofronza.sigabot.domain.session.RefreshToken
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserID

@@ -1,12 +1,12 @@
-package br.com.mariofronza.sigabot.domain.error
+package br.com.mariofronza.sigabot.domain.validation
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensure
 import arrow.core.raise.context.withError
 
-context(_: Raise<InvalidField>)
+context(_: Raise<Error>)
 inline fun <A> field(name: String, rule: context(Raise<String>) () -> A): A =
-    withError({ message: String -> InvalidField(name, message) }) { rule() }
+    withError({ message: String -> Error(name, message) }) { rule() }
 
 context(_: Raise<String>)
 fun notBlank(value: String): String = value.also { ensure(it.isNotBlank()) { "must not be blank" } }

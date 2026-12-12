@@ -15,7 +15,7 @@ import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod

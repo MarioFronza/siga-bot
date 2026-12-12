@@ -1,8 +1,8 @@
 package br.com.mariofronza.sigabot.infrastructure.integration
 
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.PushFailed
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
+import br.com.mariofronza.sigabot.domain.exceptions.PushFailed
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.integration.data.remove.onesignal.OneSignalService
 import br.com.mariofronza.sigabot.infrastructure.integration.notification.OnePushNotificationService

@@ -5,8 +5,8 @@ import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery

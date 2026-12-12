@@ -2,7 +2,7 @@ package br.com.mariofronza.sigabot.application
 
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
-import br.com.mariofronza.sigabot.domain.error.DomainError
+import br.com.mariofronza.sigabot.domain.exceptions.DomainError
 
 inline fun assertRaised(block: Raise<DomainError>.() -> Unit): DomainError =
     recover({

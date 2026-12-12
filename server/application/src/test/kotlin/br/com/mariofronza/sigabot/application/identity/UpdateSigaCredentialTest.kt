@@ -6,7 +6,7 @@ import br.com.mariofronza.sigabot.application.identity.port.SecretCipher
 import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.succeeding
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email

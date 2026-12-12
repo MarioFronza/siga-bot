@@ -21,16 +21,17 @@ import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
-import br.com.mariofronza.sigabot.domain.error.InvalidField
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.SessionError
-import br.com.mariofronza.sigabot.domain.error.UserError
-import br.com.mariofronza.sigabot.domain.error.UserNotFound
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.validation.Error
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification as ValidationNotification
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
+import br.com.mariofronza.sigabot.domain.exceptions.SessionError
+import br.com.mariofronza.sigabot.domain.exceptions.UserError
+import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.notification.Notification
 import br.com.mariofronza.sigabot.domain.notification.NotificationID
@@ -193,10 +194,12 @@ class ApiTest : FunSpec({
         coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { registerStudent(any()) } } answers {
             firstArg<Raise<InvalidInput>>().raise(
                 InvalidInput(
-                    nonEmptyListOf(
-                        InvalidField("email", "must be a well-formed email address"),
-                        InvalidField("password", "must not be blank"),
-                        InvalidField("cpf", "must not be blank"),
+                    ValidationNotification(
+                        nonEmptyListOf(
+                            Error("email", "must be a well-formed email address"),
+                            Error("password", "must not be blank"),
+                            Error("cpf", "must not be blank"),
+                        ),
                     ),
                 ),
             )
@@ -478,7 +481,7 @@ class ApiTest : FunSpec({
     test("rejects a blank SIGA credential") {
         val user = signedIn(Role.STUDENT)
         coEvery { context(any<Raise<InvalidInput>>(), any<Raise<UserError>>()) { updateSigaCredential(user, any()) } } answers {
-            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("cpf", "must not be blank"))))
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(ValidationNotification(nonEmptyListOf(Error("cpf", "must not be blank")))))
         }
 
         api {
@@ -591,7 +594,7 @@ class ApiTest : FunSpec({
     test("rejects a notification longer than 500 characters") {
         val user = signedIn(Role.ADMIN)
         coEvery { context(any<Raise<InvalidInput>>(), any<Raise<NotificationError>>()) { broadcastNotification(any()) } } answers {
-            firstArg<Raise<InvalidInput>>().raise(InvalidInput(nonEmptyListOf(InvalidField("message", "size must be between 0 and 500"))))
+            firstArg<Raise<InvalidInput>>().raise(InvalidInput(ValidationNotification(nonEmptyListOf(Error("message", "size must be between 0 and 500")))))
         }
 
         api {

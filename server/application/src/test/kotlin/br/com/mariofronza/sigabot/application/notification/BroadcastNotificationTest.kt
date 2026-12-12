@@ -6,9 +6,10 @@ import br.com.mariofronza.sigabot.application.assertRaised
 import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.application.notification.port.PushSender
 import br.com.mariofronza.sigabot.application.succeeding
-import br.com.mariofronza.sigabot.domain.error.InvalidField
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.NotificationError
+import br.com.mariofronza.sigabot.domain.validation.Error
+import br.com.mariofronza.sigabot.domain.validation.handler.Notification
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -33,8 +34,8 @@ class BroadcastNotificationTest : FunSpec({
         val notifications: NotificationRepository = mockk(relaxed = true)
         val broadcast = BroadcastNotification(notifications, mockk(relaxed = true))
 
-        assertRaised { broadcast(" ") } shouldBe InvalidInput(nonEmptyListOf(InvalidField("message", "must not be blank")))
+        assertRaised { broadcast(" ") } shouldBe InvalidInput(Notification(nonEmptyListOf(Error("message", "must not be blank"))))
         assertRaised { broadcast("x".repeat(501)) } shouldBe
-            InvalidInput(nonEmptyListOf(InvalidField("message", "size must be between 0 and 500")))
+            InvalidInput(Notification(nonEmptyListOf(Error("message", "size must be between 0 and 500"))))
     }
 })

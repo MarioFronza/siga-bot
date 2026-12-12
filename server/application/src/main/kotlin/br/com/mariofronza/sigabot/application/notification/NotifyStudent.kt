@@ -5,11 +5,12 @@ import br.com.mariofronza.sigabot.application.identity.port.UserRepository
 import br.com.mariofronza.sigabot.application.notification.port.NotificationRepository
 import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.UserError
-import br.com.mariofronza.sigabot.domain.error.UserNotFound
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.UserError
+import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import br.com.mariofronza.sigabot.domain.notification.Notification
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
+import br.com.mariofronza.sigabot.domain.notification.NotificationValidator
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserID
 
@@ -24,7 +25,7 @@ class NotifyStudent(
 
     context(_: Raise<InvalidInput>, missing: Raise<UserError>)
     suspend operator fun invoke(recipient: UserID, message: String): Sent {
-        announcement(message)
+        InvalidInput.validate(NotificationValidator(message))
         val student = users.findById(recipient) ?: missing.raise(UserNotFound(recipient))
         val notification = transaction.inTransaction {
             outbox.add(student.id, message)

@@ -4,8 +4,8 @@ import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.application.notification.port.Outbox
 import br.com.mariofronza.sigabot.application.notification.port.OutboxMessage
 import br.com.mariofronza.sigabot.application.notification.port.PushSender
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.PushFailed
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
+import br.com.mariofronza.sigabot.domain.exceptions.PushFailed
 import br.com.mariofronza.sigabot.domain.user.UserID
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

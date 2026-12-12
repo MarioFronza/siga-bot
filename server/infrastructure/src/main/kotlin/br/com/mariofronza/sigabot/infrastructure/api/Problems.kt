@@ -3,16 +3,16 @@ package br.com.mariofronza.sigabot.infrastructure.api
 import arrow.core.raise.Raise
 import arrow.core.raise.recover
 import br.com.mariofronza.sigabot.api.Problem
-import br.com.mariofronza.sigabot.domain.error.AcademicAccountAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.AcademicSystemError
-import br.com.mariofronza.sigabot.domain.error.DomainError
-import br.com.mariofronza.sigabot.domain.error.EmailAlreadyRegistered
-import br.com.mariofronza.sigabot.domain.error.InvalidCredentials
-import br.com.mariofronza.sigabot.domain.error.InvalidInput
-import br.com.mariofronza.sigabot.domain.error.InvalidRefreshToken
-import br.com.mariofronza.sigabot.domain.error.NoAcademicAccount
-import br.com.mariofronza.sigabot.domain.error.NotificationError
-import br.com.mariofronza.sigabot.domain.error.UserNotFound
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
+import br.com.mariofronza.sigabot.domain.exceptions.DomainError
+import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
+import br.com.mariofronza.sigabot.domain.exceptions.NoAcademicAccount
+import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
+import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -76,7 +76,7 @@ fun problemOf(error: DomainError): ProblemException = when (error) {
     is InvalidInput -> ProblemException(
         HttpStatusCode.BadRequest,
         "Invalid request content.",
-        errors = error.errors.map { Problem.InvalidField(it.field, it.message) },
+        errors = error.notification.errors.map { Problem.InvalidField(it.field, it.message) },
     )
     EmailAlreadyRegistered -> conflict("User already exists", "email-already-registered", "email")
     AcademicAccountAlreadyRegistered -> conflict("Siga credential already exists", "siga-credential-already-registered", "cpf")

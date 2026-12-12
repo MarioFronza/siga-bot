@@ -1,12 +1,12 @@
 package br.com.mariofronza.sigabot.domain.period
 
 import br.com.mariofronza.sigabot.domain.ValueObject
+import br.com.mariofronza.sigabot.domain.validation.handler.ThrowsValidationHandler
 
 data class AcademicPeriod(val year: Int, val term: Int) : ValueObject, Comparable<AcademicPeriod> {
 
     init {
-        require(year > 1900) { "Year $year is not a valid academic year" }
-        require(term > 0) { "Term $term is not a valid academic term" }
+        ThrowsValidationHandler.validate(AcademicPeriodValidator(year, term))
     }
 
     override fun compareTo(other: AcademicPeriod) = compareValuesBy(this, other, AcademicPeriod::year, AcademicPeriod::term)

@@ -15,6 +15,20 @@ A small bot that logs into [SIGA](https://siga.udesc.br) (UDESC's academic syste
 - Kotest + MockK for tests
 - Gradle, Docker Compose
 
+## Architecture
+
+The server follows the clean architecture layout of [FC3 admin catalogo](https://github.com/devfullcycle/FC3-admin-catalogo-de-videos-java), in Kotlin with Arrow instead of Spring. It is split into three Gradle modules, and each one only sees the modules to its left:
+
+```
+server/domain  <-  server/application  <-  server/infrastructure
+```
+
+- `server/domain` holds one package per aggregate: `user`, `session`, `enrollment`, `notification`, `institution`, `period` and `sync`. Each one has its entities (`Entity`, `AggregateRoot` and a typed `Identifier`), its value objects, its validators and the `XxxGateway` interfaces the rest of the system talks to. Validation runs with Arrow `Raise`: a `Notification` collects every `Error` of every `Validator`, and `ThrowsValidationHandler` fails on the first one. Domain errors are typed values under `exceptions`, never exceptions. The module depends on nothing but Kotlin and Arrow.
+- `server/application` holds one folder per use case, such as `user/create` or `sync/run`. Each folder has a `Command`, an `Output` with `from(...)`, an abstract `XxxUseCase` built on `UseCase`, `UnitUseCase` or `NullaryUseCase`, and a `DefaultXxxUseCase`. A use case that can fail returns an Arrow `Either` of the domain error and its output. The module depends only on the domain, Arrow, coroutines and SLF4J.
+- `server/infrastructure` implements the gateways per aggregate: `UserPostgresGateway` and its siblings with jOOQ, `SigaAcademicSystemGateway` over the SIGA scraper in `enrollment/siga`, `OneSignalPushGateway` over the OneSignal client and `JwtAccessTokenGateway`. `services` holds the crypto and metrics adapters. The HTTP side lives in `api`: one `XxxAPI` with the routes per aggregate, one `XxxController` that calls one use case per route, `GlobalExceptionHandler` for the RFC 9457 problems, and `<aggregate>/presenters` to turn an `Output` into the `shared/api` response. `configuration` wires everything by hand, with no DI framework: `usecases/XxxUseCaseConfig`, `AppConfig`, `SecurityConfig`, `JsonConfig`, `properties/Settings` and the workers. `Main.kt` only starts the resource scope.
+
+Request and response models stay in `shared/api`, so the apps and the server share one contract. `ArchitectureTest` enforces the layout with Konsist.
+
 ## Running
 
 Copy the env template and fill in the secrets:
@@ -54,6 +68,12 @@ Run the tests:
 
 ```bash
 ./gradlew test
+```
+
+Tests that need Docker are tagged. The use case integration tests (`XxxUseCaseIT`) and the gateway tests are tagged `IntegrationTest`, and the end-to-end tests under `e2e/`, which drive the whole server through `SigaBotClient`, are tagged `E2ETest`. CI runs all of them. For a fast unit run, leave them out:
+
+```bash
+./gradlew test -Pkotest.tags='!IntegrationTest & !E2ETest'
 ```
 
 ## Apps

@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.app.design.AgisButton
 import br.com.mariofronza.sigabot.app.design.AgisSpace
 import br.com.mariofronza.sigabot.app.design.AgisTextField
+import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.Brand
 import br.com.mariofronza.sigabot.app.design.ButtonStyle
@@ -85,12 +88,22 @@ fun SigaCredentialScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.saved) { if (state.saved) onSaved() }
+    val toasts = LocalToast.current
+    LaunchedEffect(state.saved) {
+        if (!state.saved) return@LaunchedEffect
+        toasts.show("Credenciais salvas. Buscando suas notas", Tone.Success)
+        onSaved()
+    }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     FormScreen("Credenciais do SIGA", state.feedback.message, onBack) {
+        Text(
+            "Use o mesmo CPF e senha com que você entra no SIGA. Eles ficam guardados com criptografia e servem só para buscar suas notas.",
+            style = AgisTheme.type.label.copy(fontWeight = FontWeight.Normal),
+            color = AgisTheme.colors.textSecondary,
+        )
         AgisTextField(state.cpf, viewModel::onCpf, "CPF", error = state.feedback.errors[Field.Cpf], keyboardType = KeyboardType.Number)
         AgisTextField(state.password, viewModel::onPassword, "Senha do SIGA", error = state.feedback.errors[Field.SigaPassword], isPassword = true)
-        AgisButton("Salvar", { viewModel.submit() }, Modifier.padding(top = AgisSpace.sm), loading = state.submitting)
+        AgisButton("Salvar e sincronizar", { viewModel.submit() }, Modifier.padding(top = AgisSpace.sm), loading = state.submitting)
     }
 }
 

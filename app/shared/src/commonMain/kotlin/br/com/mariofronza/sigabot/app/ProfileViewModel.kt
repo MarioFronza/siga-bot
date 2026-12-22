@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.mariofronza.sigabot.api.SigaBotClient
+import br.com.mariofronza.sigabot.api.SyncRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,7 @@ data class ProfileState(
     val message: String? = null,
     val signedOut: Boolean = false,
     val sessionExpired: Boolean = false,
+    val syncsRequested: Int = 0,
 )
 
 class ProfileViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
@@ -26,6 +28,15 @@ class ProfileViewModel(private val client: SigaBotClient, private val push: Push
         val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
             val user = client.me()
             state.update { it.copy(fullName = user.fullName, email = user.email) }
+        }
+        state.update { it.copy(message = feedback?.message) }
+    }
+
+    fun syncAll(): Job = viewModelScope.launch {
+        state.update { it.copy(message = null) }
+        val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
+            client.requestSync(SyncRequest.everything())
+            state.update { it.copy(syncsRequested = it.syncsRequested + 1) }
         }
         state.update { it.copy(message = feedback?.message) }
     }

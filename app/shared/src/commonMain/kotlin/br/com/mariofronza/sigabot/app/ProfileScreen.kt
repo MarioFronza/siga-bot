@@ -17,22 +17,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.mariofronza.sigabot.app.design.AgisButton
+import br.com.mariofronza.sigabot.app.design.AgisIcons
 import br.com.mariofronza.sigabot.app.design.AgisSpace
 import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.Avatar
-import br.com.mariofronza.sigabot.app.design.ButtonStyle
 import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.ListDivider
+import br.com.mariofronza.sigabot.app.design.ListGroup
+import br.com.mariofronza.sigabot.app.design.ListRow
+import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.Tone
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, onSignedOut: () -> Unit, bottomBar: @Composable () -> Unit) {
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    onSigaCredential: () -> Unit,
+    onSignedOut: () -> Unit,
+    bottomBar: @Composable () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message)
+    val toasts = LocalToast.current
+    LaunchedEffect(state.syncsRequested) {
+        if (state.syncsRequested > 0) toasts.show("Buscando todos os períodos no SIGA", Tone.Info)
+    }
     Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar, snackbarHost = { ToastHost() }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
@@ -40,7 +53,14 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSignedOut: () -> Unit, bottomBa
         ) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg)) {
                 ProfileHeader(state.fullName, state.email)
-                AgisButton("Sair", { viewModel.signOut() }, style = ButtonStyle.Ghost)
+                ListGroup {
+                    ListRow("Sincronizar todos os períodos", AgisIcons.Sync, { viewModel.syncAll() })
+                    ListDivider()
+                    ListRow("Credenciais do SIGA", AgisIcons.Key, onSigaCredential, chevron = true)
+                }
+                ListGroup {
+                    ListRow("Sair", AgisIcons.Logout, { viewModel.signOut() }, danger = true)
+                }
             }
         }
     }

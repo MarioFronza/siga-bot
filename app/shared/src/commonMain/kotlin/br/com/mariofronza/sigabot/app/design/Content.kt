@@ -1,6 +1,18 @@
 package br.com.mariofronza.sigabot.app.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,5 +35,41 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
         val initial = name.trim().firstOrNull()?.uppercase()
         if (initial == null) Icon(AgisIcons.User, null, Modifier.size(if (large) 40.dp else 24.dp))
         else Text(initial, style = if (large) AgisTheme.type.display else AgisTheme.type.heading)
+    }
+}
+
+@Composable
+fun ListGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().background(AgisTheme.colors.bgSurface, RoundedCornerShape(AgisRadius.md)).padding(vertical = AgisSpace.xs),
+        content = content,
+    )
+}
+
+@Composable
+fun ListDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(AgisTheme.colors.bgSurfaceAlt))
+}
+
+@Composable
+fun ListRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    value: String? = null,
+    danger: Boolean = false,
+    chevron: Boolean = false,
+) {
+    val colors = AgisTheme.colors
+    val color = if (danger) colors.danger else colors.textPrimary
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = AgisSpace.lg),
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = color)
+        Text(label, style = AgisTheme.type.body, color = color, modifier = Modifier.weight(1f))
+        value?.let { Text(it, style = AgisTheme.type.label, color = colors.textSecondary) }
+        if (chevron) Icon(AgisIcons.ChevronRight, null, tint = colors.textSecondary)
     }
 }

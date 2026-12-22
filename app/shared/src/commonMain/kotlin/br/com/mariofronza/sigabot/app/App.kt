@@ -75,6 +75,7 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
         composable<Profile> {
             ProfileScreen(
                 viewModel { ProfileViewModel(graph.client, graph.push) },
+                onSigaCredential = { navController.navigate(UpdateSigaCredential) },
                 onSignedOut = signIn,
                 bottomBar = { AgisBottomNav(Tab.Profile, ::select) },
             )

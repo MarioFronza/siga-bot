@@ -2,7 +2,7 @@ FROM eclipse-temurin:25-jre
 RUN apt-get update \
   && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /var/lib/apt/lists/* /usr/bin/pebble \
   && useradd --system --uid 10001 app
 ADD server/infrastructure/build/distributions/siga-bot.tar /opt/
 USER app

@@ -95,7 +95,7 @@ private fun DeleteAccountDialog(state: ProfileState, onDelete: (String) -> Unit,
             password,
             { password = it },
             "Sua senha",
-            error = state.deleteFeedback.errors[Field.Password],
+            error = state.deleteFeedback.errors[Field.Password] ?: state.deleteFeedback.message,
             helper = "Digite sua senha para confirmar",
             isPassword = true,
         )

@@ -1,6 +1,7 @@
 package br.com.mariofronza.sigabot.app.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -160,7 +161,9 @@ fun AgisTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> 
     val colors = if (dark) DarkColors else LightColors
     val type = agisTypography()
     CompositionLocalProvider(LocalAgisColors provides colors, LocalAgisTypography provides type) {
-        MaterialTheme(colorScheme = colorScheme(colors, dark), typography = materialTypography(type), content = content)
+        MaterialTheme(colorScheme = colorScheme(colors, dark), typography = materialTypography(type)) {
+            CompositionLocalProvider(LocalContentColor provides colors.textPrimary, content = content)
+        }
     }
 }
 

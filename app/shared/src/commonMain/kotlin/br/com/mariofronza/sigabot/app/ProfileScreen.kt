@@ -33,7 +33,9 @@ import br.com.mariofronza.sigabot.app.design.Tone
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
+    theme: ThemeMode,
     onSigaCredential: () -> Unit,
+    onAppearance: () -> Unit,
     onSignedOut: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
@@ -57,6 +59,8 @@ fun ProfileScreen(
                     ListRow("Sincronizar todos os períodos", AgisIcons.Sync, { viewModel.syncAll() })
                     ListDivider()
                     ListRow("Credenciais do SIGA", AgisIcons.Key, onSigaCredential, chevron = true)
+                    ListDivider()
+                    ListRow("Aparência", AgisIcons.Eye, onAppearance, value = theme.label, chevron = true)
                 }
                 ListGroup {
                     ListRow("Sair", AgisIcons.Logout, { viewModel.signOut() }, danger = true)

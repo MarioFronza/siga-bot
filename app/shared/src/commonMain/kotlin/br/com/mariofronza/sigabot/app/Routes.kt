@@ -21,4 +21,7 @@ data object Profile
 @Serializable
 data object UpdateSigaCredential
 
+@Serializable
+data object AppearanceSettings
+
 suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home

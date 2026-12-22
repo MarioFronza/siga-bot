@@ -118,7 +118,7 @@ fun OnSessionExpired(expired: Boolean, onSignedOut: () -> Unit) {
 }
 
 @Composable
-private fun FormScreen(title: String, message: String?, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FormScreen(title: String, message: String?, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ErrorToast(message)
     Scaffold(topBar = { AgisTopBar(title, onBack) }, snackbarHost = { ToastHost() }) { padding ->
         Column(

@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -18,7 +19,12 @@ import br.com.mariofronza.sigabot.app.design.ToastState
 
 @Composable
 fun App(graph: AppGraph) {
-    AgisTheme {
+    val dark = when (graph.appearance.mode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+    AgisTheme(dark) {
         CompositionLocalProvider(LocalToast provides remember { ToastState() }) {
             val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens) }
             start?.let { destination -> Navigation(graph, rememberNavController(), destination) }
@@ -75,7 +81,9 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
         composable<Profile> {
             ProfileScreen(
                 viewModel { ProfileViewModel(graph.client, graph.push) },
+                theme = graph.appearance.mode,
                 onSigaCredential = { navController.navigate(UpdateSigaCredential) },
+                onAppearance = { navController.navigate(AppearanceSettings) },
                 onSignedOut = signIn,
                 bottomBar = { AgisBottomNav(Tab.Profile, ::select) },
             )
@@ -87,6 +95,9 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                 onSignedOut = signIn,
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable<AppearanceSettings> {
+            AppearanceScreen(graph.appearance, onBack = { navController.popBackStack() })
         }
     }
 }

@@ -1,6 +1,9 @@
 package br.com.mariofronza.sigabot.app.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,9 +49,9 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
 }
 
 @Composable
-fun ListGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun ListGroup(modifier: Modifier = Modifier, selectable: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().background(AgisTheme.colors.bgSurface, RoundedCornerShape(AgisRadius.md)).padding(vertical = AgisSpace.xs),
+        modifier.fillMaxWidth().then(if (selectable) Modifier.selectableGroup() else Modifier).background(AgisTheme.colors.bgSurface, RoundedCornerShape(AgisRadius.md)).padding(vertical = AgisSpace.xs),
         content = content,
     )
 }
@@ -160,6 +163,28 @@ fun AgisBanner(title: String, body: String, actionLabel: String, onAction: () ->
                     .clickable(role = Role.Button, onClick = onAction).heightIn(min = 32.dp)
                     .padding(horizontal = AgisSpace.md, vertical = 6.dp),
             )
+        }
+    }
+}
+
+@Composable
+fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit, description: String? = null) {
+    val colors = AgisTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = TouchTarget).selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = AgisSpace.lg, vertical = AgisSpace.md),
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = AgisTheme.type.body)
+            description?.let { Text(it, style = AgisTheme.type.caption, color = colors.textSecondary) }
+        }
+        Box(
+            Modifier.size(20.dp).border(2.dp, if (selected) colors.accent else colors.borderControl, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(10.dp).background(colors.accent, CircleShape))
         }
     }
 }

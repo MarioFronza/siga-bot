@@ -14,4 +14,5 @@ class AppGraph(
     val push: Push = NoPush,
 ) {
     val client = SigaBotClient(serverUrl, tokens, engine)
+    val appearance = Appearance(preferences)
 }

@@ -11,10 +11,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import br.com.mariofronza.sigabot.app.design.AgisBottomNav
 import br.com.mariofronza.sigabot.app.design.AgisTheme
-import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.LocalToast
+import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.ToastState
 
 @Composable
@@ -37,7 +38,7 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
     fun enter(route: Any) = navController.navigate(route) { popUpTo(navController.graph.id) { inclusive = true } }
     fun select(tab: Tab) = navController.navigate(
         when (tab) {
-            Tab.Grades -> Home
+            Tab.Grades -> Home()
             Tab.Inbox -> Notifications
             Tab.Profile -> Profile
         },
@@ -52,20 +53,21 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
         composable<SignIn> {
             SignInScreen(
                 viewModel { SignInViewModel(graph.client, graph.preferences, graph.push) },
-                onSignedIn = { enter(Home) },
+                onSignedIn = { enter(Home()) },
                 onSignUp = { navController.navigate(SignUp) },
             )
         }
         composable<SignUp> {
             SignUpScreen(
                 viewModel { SignUpViewModel(graph.client, graph.preferences, graph.push) },
-                onSignedIn = { enter(Home) },
+                onSignedIn = { enter(Home()) },
                 onBack = { navController.popBackStack() },
             )
         }
-        composable<Home> {
+        composable<Home> { entry ->
+            val opening = entry.toRoute<Home>().opening
             GradesScreen(
-                viewModel { GradesViewModel(graph.client) },
+                viewModel { GradesViewModel(graph.client, opening = opening) },
                 onSignedOut = signIn,
                 onSigaCredential = { navController.navigate(UpdateSigaCredential) },
                 bottomBar = { AgisBottomNav(Tab.Grades, ::select) },
@@ -75,6 +77,12 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
             NotificationsScreen(
                 viewModel { NotificationsViewModel(graph.client) },
                 onSignedOut = signIn,
+                onOpenTerm = { term ->
+                    navController.navigate(Home(term.year, term.term)) {
+                        popUpTo<Home> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
                 bottomBar = { AgisBottomNav(Tab.Inbox, ::select) },
             )
         }

@@ -77,6 +77,29 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("opens on the term a notification points to") {
+        onMain {
+            val server = Server()
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } }, opening = Term(2025, 1))
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.selected shouldBe Term(2025, 1)
+            viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2025.1")
+        }
+    }
+
+    test("opens on the newest term when the one asked for is not there") {
+        onMain {
+            val server = Server()
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } }, opening = Term(2019, 2))
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
     test("greets the student by first name") {
         grades(Server()) { viewModel ->
             viewModel.uiState.value.firstName shouldBe "Ana"

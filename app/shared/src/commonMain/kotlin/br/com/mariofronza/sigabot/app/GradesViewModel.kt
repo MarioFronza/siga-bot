@@ -46,6 +46,7 @@ data class GradesState(
 class GradesViewModel(
     private val client: SigaBotClient,
     private val pollInterval: Duration = 2.seconds,
+    private val opening: Term? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(GradesState())
     val uiState: StateFlow<GradesState> = state.asStateFlow()
@@ -92,7 +93,7 @@ class GradesViewModel(
 
     private suspend fun reload(selected: Term?, synced: SyncStatus? = null) {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
-        val term = selected?.takeIf { it in terms } ?: terms.firstOrNull()
+        val term = (selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
         val enrollments = term?.let { client.enrollments(it) }.orEmpty()
         val status = synced ?: client.syncStatus()
         state.update {

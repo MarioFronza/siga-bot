@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.api.NotificationKind
+import br.com.mariofronza.sigabot.api.Term
 import br.com.mariofronza.sigabot.app.design.AgisIcons
 import br.com.mariofronza.sigabot.app.design.AgisSpace
 import br.com.mariofronza.sigabot.app.design.AgisSpinner
@@ -36,7 +37,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 private const val PREFETCH_DISTANCE = 3
 
 @Composable
-fun NotificationsScreen(viewModel: NotificationsViewModel, onSignedOut: () -> Unit, bottomBar: @Composable () -> Unit) {
+fun NotificationsScreen(
+    viewModel: NotificationsViewModel,
+    onSignedOut: () -> Unit,
+    onOpenTerm: (Term) -> Unit,
+    bottomBar: @Composable () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.error, retry = { viewModel.loadMore() })
@@ -62,8 +68,15 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onSignedOut: () -> Un
                     contentPadding = PaddingValues(AgisSpace.lg),
                     verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
                 ) {
-                    items(state.items, key = { it.id }) {
-                        NotificationItem(it.message, it.kind == NotificationKind.ANNOUNCEMENT, relativeTime(it.createdAt))
+                    items(state.items, key = { it.id }) { notification ->
+                        val term = notification.term.takeIf { notification.kind == NotificationKind.GRADE_POSTED }
+                        NotificationItem(
+                            notification.message,
+                            announcement = notification.kind == NotificationKind.ANNOUNCEMENT,
+                            time = relativeTime(notification.createdAt),
+                            term = term?.label,
+                            onClick = term?.let { { onOpenTerm(it) } },
+                        )
                     }
                     if (state.loading) item { LoadingMore() }
                 }

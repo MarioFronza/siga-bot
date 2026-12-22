@@ -9,6 +9,6 @@ class StartDestinationTest : FunSpec({
     }
 
     test("starts on home with a stored session") {
-        startDestination(MemoryTokenStore(session)) shouldBe Home
+        startDestination(MemoryTokenStore(session)) shouldBe Home()
     }
 })

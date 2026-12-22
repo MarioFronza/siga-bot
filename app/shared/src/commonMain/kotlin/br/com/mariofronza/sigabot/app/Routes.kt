@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.app
 
+import br.com.mariofronza.sigabot.api.Term
 import br.com.mariofronza.sigabot.api.TokenStore
 import kotlinx.serialization.Serializable
 
@@ -10,7 +11,9 @@ data object SignIn
 data object SignUp
 
 @Serializable
-data object Home
+data class Home(val year: Int? = null, val term: Int? = null) {
+    val opening: Term? get() = year?.let { year -> term?.let { Term(year, it) } }
+}
 
 @Serializable
 data object Notifications
@@ -24,4 +27,4 @@ data object UpdateSigaCredential
 @Serializable
 data object AppearanceSettings
 
-suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home
+suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home()

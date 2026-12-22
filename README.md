@@ -223,6 +223,7 @@ A rate-limited request answers `429` with `Retry-After: <seconds>` and a problem
 | `POST /api/v1/sessions/refresh` | public | trade a refresh token for new tokens |
 | `POST /api/v1/sessions/revoke` | public | log out |
 | `GET /api/v1/me` | authenticated | the signed-in user |
+| `DELETE /api/v1/me` | authenticated | delete the account with `{ "password" }`, signing every device out; a wrong password answers `403` on `password` |
 | `GET /api/v1/me/terms` | `STUDENT` | terms with grades, newest first |
 | `GET /api/v1/me/terms/{year}/{term}/enrollments` | `STUDENT` | stored grades of a term |
 | `POST /api/v1/me/syncs` | `STUDENT` | ask for a sync, answered `202` |

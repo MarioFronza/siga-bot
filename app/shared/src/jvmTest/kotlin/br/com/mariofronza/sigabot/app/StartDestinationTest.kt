@@ -11,4 +11,8 @@ class StartDestinationTest : FunSpec({
     test("starts on home with a stored session") {
         startDestination(MemoryTokenStore(session)) shouldBe Home()
     }
+
+    test("starts on the new password screen when opened from a reset link") {
+        startDestination(MemoryTokenStore(session), resetToken = "abc") shouldBe NewPassword("abc")
+    }
 })

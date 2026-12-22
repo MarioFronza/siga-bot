@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -114,4 +115,23 @@ fun NotificationItem(message: String, announcement: Boolean, time: String, modif
             Text(caption, style = AgisTheme.type.caption, color = colors.textSecondary)
         }
     }
+}
+
+enum class BadgeTone { Success, Danger, Warning, Info }
+
+@Composable
+fun StatusBadge(text: String, tone: BadgeTone, modifier: Modifier = Modifier) {
+    val colors = AgisTheme.colors
+    val (container, content) = when (tone) {
+        BadgeTone.Success -> colors.successContainer to colors.success
+        BadgeTone.Danger -> colors.dangerContainer to colors.danger
+        BadgeTone.Warning -> colors.warningContainer to colors.warning
+        BadgeTone.Info -> colors.infoContainer to colors.info
+    }
+    Text(
+        text,
+        style = AgisTheme.type.caption.copy(fontWeight = FontWeight.Medium),
+        color = content,
+        modifier = modifier.background(container, CircleShape).padding(horizontal = AgisSpace.md, vertical = AgisSpace.xs),
+    )
 }

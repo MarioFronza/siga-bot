@@ -28,7 +28,14 @@ private fun enrollments(subject: String) =
 private fun status(pending: Boolean = false, running: Boolean = false, reason: SyncFailureReason? = null, syncedAt: String = "2026-11-20T12:00:00Z") =
     """{"lastSyncedAt":"$syncedAt","nextRunAt":"2026-11-20T13:00:00Z","running":$running,"pending":$pending,"attempts":1,"lastErrorReason":${reason?.let { "\"$it\"" } ?: "null"}}"""
 
-private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String> = ArrayDeque(listOf(SYNCED))) {
+private fun enrollment(subject: String, grade: Double?, result: String) =
+    """{"subject":"$subject","classSection":"BAN01","courseLoad":72,"finalGrade":$grade,"absences":0,"attendancePercentage":100.0,"result":"$result"}"""
+
+private class Server(
+    var terms: String = TERMS,
+    val statuses: ArrayDeque<String> = ArrayDeque(listOf(SYNCED)),
+    val enrollments: String? = null,
+) {
     val calls = mutableListOf<String>()
     val syncBodies = mutableListOf<String>()
 
@@ -36,8 +43,9 @@ private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String>
         val path = request.url.encodedPath
         calls += "${request.method.value} $path"
         return when {
+            path == "/api/v1/me" -> json("""{"id":"u1","email":"ana@edu.udesc.br","fullName":"Ana Souza","roles":["STUDENT"]}""")
             path == "/api/v1/me/terms" -> json(terms)
-            path.startsWith("/api/v1/me/terms/") -> json(enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            path.startsWith("/api/v1/me/terms/") -> json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
             request.method == HttpMethod.Post && path == "/api/v1/me/syncs" -> {
                 syncBodies += (request.body as TextContent).text
                 json("", HttpStatusCode.Accepted)
@@ -65,7 +73,63 @@ class GradesViewModelTest : FunSpec({
             state.enrollments.map { it.subject } shouldBe listOf("2026.1")
             state.lastSyncedAt shouldBe Instant.parse("2026-11-20T12:00:00Z")
             state.failure.shouldBeNull()
+            state.firstAccess shouldBe false
         }
+    }
+
+    test("greets the student by first name") {
+        grades(Server()) { viewModel ->
+            viewModel.uiState.value.firstName shouldBe "Ana"
+        }
+    }
+
+    test("averages the graded enrollments and counts them by result") {
+        val server = Server(
+            enrollments = listOf(
+                enrollment("Banco de Dados", 9.2, "Aprovado"),
+                enrollment("Compiladores", 4.3, "Reprovado por nota"),
+                enrollment("Redes", null, "Reprovado por frequência"),
+                enrollment("Sistemas Distribuídos", null, "Cursando"),
+                enrollment("Grafos", 8.5, "Aprovado"),
+            ).joinToString(",", "[", "]"),
+        )
+        grades(server) { viewModel ->
+            viewModel.uiState.value.average shouldBe (9.2 + 4.3 + 8.5) / 3
+            viewModel.uiState.value.standings shouldBe mapOf(Standing.Passed to 2, Standing.Failed to 2, Standing.InProgress to 1)
+        }
+    }
+
+    test("has no average while no enrollment has a grade") {
+        grades(Server(enrollments = "[${enrollment("Redes", null, "Cursando")}]")) { viewModel ->
+            viewModel.uiState.value.average.shouldBeNull()
+        }
+    }
+
+    test("is a first access only once the load finds no term") {
+        onMain {
+            val server = Server(terms = "[]", statuses = ArrayDeque(listOf(NEVER_SYNCED)))
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } })
+            viewModel.uiState.value.firstAccess shouldBe false
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.firstAccess shouldBe true
+        }
+    }
+
+    test("reads the SIGA result as a standing") {
+        standingOf("Aprovado") shouldBe Standing.Passed
+        standingOf("Reprovado por nota") shouldBe Standing.Failed
+        standingOf("Reprovado por frequência") shouldBe Standing.Failed
+        standingOf("Cursando") shouldBe Standing.InProgress
+        standingOf("Trancado") shouldBe Standing.Other
+    }
+
+    test("writes grades with one decimal and a comma") {
+        formatGrade(7.333) shouldBe "7,3"
+        formatGrade(7.25) shouldBe "7,3"
+        formatGrade(10.0) shouldBe "10,0"
+        formatGrade(0.04) shouldBe "0,0"
     }
 
     test("shows the grades of the term the student picks") {
@@ -161,6 +225,7 @@ class GradesViewModelTest : FunSpec({
             viewModel.load().join()
 
             viewModel.uiState.value.message shouldBe "Falha de conexão com o servidor"
+            viewModel.uiState.value.firstAccess shouldBe false
         }
     }
 

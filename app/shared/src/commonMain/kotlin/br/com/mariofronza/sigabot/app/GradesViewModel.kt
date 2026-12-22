@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -31,7 +32,12 @@ data class GradesState(
     val refreshing: Boolean = false,
     val message: String? = null,
     val sessionExpired: Boolean = false,
+    val firstName: String = "",
+    val firstAccess: Boolean = false,
 ) {
+    val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
+    val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
+
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
 }
 
@@ -44,6 +50,10 @@ class GradesViewModel(
 
     fun load(): Job = viewModelScope.launch {
         state.update { it.copy(loading = true) }
+        guarded {
+            val user = client.me()
+            state.update { it.copy(firstName = user.fullName.substringBefore(' ')) }
+        }
         guarded { reload(state.value.selected) }
         state.update { it.copy(loading = false) }
     }
@@ -83,6 +93,7 @@ class GradesViewModel(
         state.update {
             it.copy(
                 terms = terms,
+                firstAccess = terms.isEmpty(),
                 selected = term,
                 enrollments = enrollments,
                 lastSyncedAt = status.lastSyncedAt,
@@ -115,4 +126,18 @@ fun explain(reason: SyncFailureReason): String = when (reason) {
     SyncFailureReason.SIGA_UNAVAILABLE -> "O Siga está fora do ar. Vamos tentar de novo em breve"
     SyncFailureReason.SIGA_CHANGED -> "O Siga mudou e não conseguimos ler suas notas"
     SyncFailureReason.UNKNOWN -> "Não foi possível sincronizar suas notas"
+}
+
+enum class Standing { Passed, Failed, InProgress, Other }
+
+fun standingOf(result: String): Standing = when {
+    result == "Aprovado" -> Standing.Passed
+    result.startsWith("Reprovado") -> Standing.Failed
+    result == "Cursando" -> Standing.InProgress
+    else -> Standing.Other
+}
+
+fun formatGrade(grade: Double): String {
+    val tenths = (grade * 10).roundToInt()
+    return "${tenths / 10},${tenths % 10}"
 }

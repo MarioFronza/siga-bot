@@ -8,6 +8,7 @@ import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.exceptions.DomainError
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.exceptions.WrongPassword
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
 import br.com.mariofronza.sigabot.domain.exceptions.NoAcademicAccount
@@ -83,6 +84,11 @@ fun problemOf(error: DomainError): ProblemException = when (error) {
     is UserNotFound -> ProblemException(HttpStatusCode.NotFound, "User ${error.id} not found")
     is InvalidRefreshToken -> ProblemException(HttpStatusCode.Unauthorized, "Invalid refresh token: ${error.reason}")
     InvalidCredentials -> ProblemException(HttpStatusCode.Unauthorized)
+    WrongPassword -> ProblemException(
+        HttpStatusCode.Forbidden,
+        "Wrong password.",
+        errors = listOf(Problem.InvalidField("password", "Wrong password")),
+    )
     is NoAcademicAccount, is AcademicSystemError, is NotificationError -> {
         logger.error("Request failed with {}", error)
         ProblemException(HttpStatusCode.InternalServerError)

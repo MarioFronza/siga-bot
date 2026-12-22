@@ -2,13 +2,14 @@ package br.com.mariofronza.sigabot.domain.notification
 
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.UserID
 
 interface NotificationGateway {
 
     suspend fun findByRecipient(recipient: UserID, query: SearchQuery): Pagination<Notification>
 
-    suspend fun create(recipient: UserID, message: String, kind: NotificationKind): Notification
+    suspend fun create(recipient: UserID, message: String, kind: NotificationKind, period: AcademicPeriod? = null): Notification
 
     suspend fun saveForEveryActiveUser(message: String, kind: NotificationKind)
 }

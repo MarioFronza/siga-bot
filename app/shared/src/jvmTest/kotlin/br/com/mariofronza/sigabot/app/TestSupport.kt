@@ -14,9 +14,21 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+
+class MemoryPreferences : DevicePreferences {
+    private val values = mutableMapOf<String, String>()
+    override fun get(key: String): String? = values[key]
+    override fun set(key: String, value: String?) {
+        if (value == null) values.remove(key) else values[key] = value
+    }
+}
 
 class MemoryTokenStore(var session: Session? = null) : TokenStore {
     override suspend fun load() = session
@@ -49,4 +61,15 @@ fun MockRequestHandleScope.json(
 fun Spec.onTestMainDispatcher() {
     beforeSpec { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     afterSpec { Dispatchers.resetMain() }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+fun onMain(block: suspend TestScope.() -> Unit) = runTest {
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+        block()
+        advanceUntilIdle()
+    } finally {
+        Dispatchers.resetMain()
+    }
 }

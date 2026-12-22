@@ -32,4 +32,19 @@ class SyncE2ETest : E2ESpec({
             ana.me().fullName shouldBe "Ana Souza"
         }
     }
+
+    test("tells the term of a new grade in the inbox") {
+        e2e {
+            val ana = sigaBot()
+            ana.signedUp(unique("ana"))
+            siga.results = listOf(AcademicRecord.Result(Fixtures.offering("Banco de Dados"), Fixtures.outcome(null)))
+            coroutineScope { app.syncUseCases.runDueSyncs.execute(RunDueSyncsCommand(SyncScope.Latest, this)) }
+
+            siga.results = listOf(AcademicRecord.Result(Fixtures.offering("Banco de Dados"), Fixtures.outcome(9.5)))
+            ana.requestSync(SyncRequest.everything())
+            coroutineScope { app.syncUseCases.runDueSyncs.execute(RunDueSyncsCommand(SyncScope.Latest, this)) }
+
+            ana.notifications().content.single().term shouldBe Term(2026, 1)
+        }
+    }
 })

@@ -36,6 +36,7 @@ class SyncStudentUseCaseIT : FunSpec() {
             Fixtures.enrollments.findAll(ana.id, Fixtures.period).single().grade?.value shouldBe 9.5
             val notification = Fixtures.notifications.findByRecipient(ana.id, SearchQuery(0, 20)).items.single()
             notification.kind shouldBe NotificationKind.GRADE_POSTED
+            notification.period shouldBe Fixtures.period
             notification.message shouldBe "Ana, você possui uma nota nova da matéria Banco de Dados"
             Fixtures.outbox.countPending(10) shouldBe 1
         }

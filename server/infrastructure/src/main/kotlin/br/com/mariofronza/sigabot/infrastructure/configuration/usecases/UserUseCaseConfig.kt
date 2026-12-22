@@ -2,6 +2,7 @@ package br.com.mariofronza.sigabot.infrastructure.configuration.usecases
 
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.user.create.DefaultCreateUserUseCase
+import br.com.mariofronza.sigabot.application.user.delete.DefaultDeleteUserUseCase
 import br.com.mariofronza.sigabot.application.user.grant.admin.DefaultGrantAdminsUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.DefaultGetUserByEmailUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.list.DefaultListUsersUseCase
@@ -29,4 +30,5 @@ class UserUseCaseConfig(
     val listUsers = DefaultListUsersUseCase(users)
     val updateCredential = DefaultUpdateCredentialUseCase(users, credentialCipher, syncJobs, transaction, clock)
     val grantAdmins = DefaultGrantAdminsUseCase(users, adminEmails)
+    val deleteUser = DefaultDeleteUserUseCase(users, passwordHasher)
 }

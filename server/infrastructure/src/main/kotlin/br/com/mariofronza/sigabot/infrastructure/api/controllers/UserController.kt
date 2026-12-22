@@ -1,10 +1,13 @@
 package br.com.mariofronza.sigabot.infrastructure.api.controllers
 
 import br.com.mariofronza.sigabot.api.Api
+import br.com.mariofronza.sigabot.api.DeleteAccountRequest
 import br.com.mariofronza.sigabot.api.SigaCredential
 import br.com.mariofronza.sigabot.api.SignUpRequest
 import br.com.mariofronza.sigabot.application.user.create.CreateUserCommand
 import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
+import br.com.mariofronza.sigabot.application.user.delete.DeleteUserCommand
+import br.com.mariofronza.sigabot.application.user.delete.DeleteUserUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.list.ListUsersUseCase
 import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialCommand
 import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialUseCase
@@ -27,6 +30,7 @@ class UserController(
     private val createUser: CreateUserUseCase,
     private val listUsers: ListUsersUseCase,
     private val updateCredential: UpdateCredentialUseCase,
+    private val deleteUser: DeleteUserUseCase,
 ) {
 
     suspend fun create(call: ApplicationCall) {
@@ -53,6 +57,15 @@ class UserController(
         val (cpf, password) = call.receive<SigaCredential>()
         call.answering {
             updateCredential.execute(UpdateCredentialCommand(student.id, cpf, password)).bind()
+            call.respond(HttpStatusCode.NoContent)
+        }
+    }
+
+    suspend fun delete(call: ApplicationCall) {
+        val user = call.user()
+        val (password) = call.receive<DeleteAccountRequest>()
+        call.answering {
+            deleteUser.execute(DeleteUserCommand(user.id, password)).bind()
             call.respond(HttpStatusCode.NoContent)
         }
     }

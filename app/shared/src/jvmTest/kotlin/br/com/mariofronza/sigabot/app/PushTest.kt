@@ -24,7 +24,7 @@ class PushTest : FunSpec({
 
     test("links the device to the user and asks for permission after sign in") {
         val push = RecordingPush()
-        val viewModel = SignInViewModel(client(MemoryTokenStore()) { json(ApiJson.encodeToString(session)) }, push)
+        val viewModel = SignInViewModel(client(MemoryTokenStore()) { json(ApiJson.encodeToString(session)) }, MemoryPreferences(), push)
             .apply { onEmail("ana@test.com"); onPassword("app-password") }
 
         viewModel.submit().join()
@@ -34,7 +34,7 @@ class PushTest : FunSpec({
 
     test("leaves the device alone when sign in fails") {
         val push = RecordingPush()
-        val viewModel = SignInViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) }, push)
+        val viewModel = SignInViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) }, MemoryPreferences(), push)
 
         viewModel.submit().join()
 
@@ -50,6 +50,7 @@ class PushTest : FunSpec({
                     else -> json(ApiJson.encodeToString(session))
                 }
             },
+            MemoryPreferences(),
             push,
         )
 
@@ -60,7 +61,7 @@ class PushTest : FunSpec({
 
     test("unlinks the device on sign out") {
         val push = RecordingPush()
-        val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { json("", HttpStatusCode.NoContent) }, push = push)
+        val viewModel = ProfileViewModel(client(MemoryTokenStore(session)) { json("", HttpStatusCode.NoContent) }, push)
 
         viewModel.signOut().join()
 

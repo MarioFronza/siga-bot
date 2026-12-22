@@ -12,13 +12,8 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -33,7 +28,14 @@ private fun enrollments(subject: String) =
 private fun status(pending: Boolean = false, running: Boolean = false, reason: SyncFailureReason? = null, syncedAt: String = "2026-11-20T12:00:00Z") =
     """{"lastSyncedAt":"$syncedAt","nextRunAt":"2026-11-20T13:00:00Z","running":$running,"pending":$pending,"attempts":1,"lastErrorReason":${reason?.let { "\"$it\"" } ?: "null"}}"""
 
-private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String> = ArrayDeque(listOf(SYNCED))) {
+private fun enrollment(subject: String, grade: Double?, result: String) =
+    """{"subject":"$subject","classSection":"BAN01","courseLoad":72,"finalGrade":$grade,"absences":0,"attendancePercentage":100.0,"result":"$result"}"""
+
+private class Server(
+    var terms: String = TERMS,
+    val statuses: ArrayDeque<String> = ArrayDeque(listOf(SYNCED)),
+    val enrollments: String? = null,
+) {
     val calls = mutableListOf<String>()
     val syncBodies = mutableListOf<String>()
 
@@ -41,8 +43,9 @@ private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String>
         val path = request.url.encodedPath
         calls += "${request.method.value} $path"
         return when {
+            path == "/api/v1/me" -> json("""{"id":"u1","email":"ana@edu.udesc.br","fullName":"Ana Souza","roles":["STUDENT"]}""")
             path == "/api/v1/me/terms" -> json(terms)
-            path.startsWith("/api/v1/me/terms/") -> json(enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            path.startsWith("/api/v1/me/terms/") -> json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
             request.method == HttpMethod.Post && path == "/api/v1/me/syncs" -> {
                 syncBodies += (request.body as TextContent).text
                 json("", HttpStatusCode.Accepted)
@@ -50,16 +53,6 @@ private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String>
             path == "/api/v1/me/sync" -> json(if (statuses.size > 1) statuses.removeFirst() else statuses.first())
             else -> error("unexpected $path")
         }
-    }
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun onMain(block: suspend TestScope.() -> Unit) = runTest {
-    Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-    try {
-        block()
-    } finally {
-        Dispatchers.resetMain()
     }
 }
 
@@ -80,7 +73,86 @@ class GradesViewModelTest : FunSpec({
             state.enrollments.map { it.subject } shouldBe listOf("2026.1")
             state.lastSyncedAt shouldBe Instant.parse("2026-11-20T12:00:00Z")
             state.failure.shouldBeNull()
+            state.firstAccess shouldBe false
         }
+    }
+
+    test("opens on the term a notification points to") {
+        onMain {
+            val server = Server()
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } }, opening = Term(2025, 1))
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.selected shouldBe Term(2025, 1)
+            viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2025.1")
+        }
+    }
+
+    test("opens on the newest term when the one asked for is not there") {
+        onMain {
+            val server = Server()
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } }, opening = Term(2019, 2))
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
+    test("greets the student by first name") {
+        grades(Server()) { viewModel ->
+            viewModel.uiState.value.firstName shouldBe "Ana"
+        }
+    }
+
+    test("averages the graded enrollments and counts them by result") {
+        val server = Server(
+            enrollments = listOf(
+                enrollment("Banco de Dados", 9.2, "Aprovado"),
+                enrollment("Compiladores", 4.3, "Reprovado por nota"),
+                enrollment("Redes", null, "Reprovado por frequência"),
+                enrollment("Sistemas Distribuídos", null, "Cursando"),
+                enrollment("Grafos", 8.5, "Aprovado"),
+            ).joinToString(",", "[", "]"),
+        )
+        grades(server) { viewModel ->
+            viewModel.uiState.value.average shouldBe (9.2 + 4.3 + 8.5) / 3
+            viewModel.uiState.value.standings shouldBe mapOf(Standing.Passed to 2, Standing.Failed to 2, Standing.InProgress to 1)
+        }
+    }
+
+    test("has no average while no enrollment has a grade") {
+        grades(Server(enrollments = "[${enrollment("Redes", null, "Cursando")}]")) { viewModel ->
+            viewModel.uiState.value.average.shouldBeNull()
+        }
+    }
+
+    test("is a first access only once the load finds no term") {
+        onMain {
+            val server = Server(terms = "[]", statuses = ArrayDeque(listOf(NEVER_SYNCED)))
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } })
+            viewModel.uiState.value.firstAccess shouldBe false
+
+            viewModel.load().join()
+
+            viewModel.uiState.value.firstAccess shouldBe true
+        }
+    }
+
+    test("reads the SIGA result as a standing") {
+        standingOf("Aprovado") shouldBe Standing.Passed
+        standingOf("Reprovado por nota") shouldBe Standing.Failed
+        standingOf("Reprovado por frequência") shouldBe Standing.Failed
+        standingOf("Cursando") shouldBe Standing.InProgress
+        standingOf("Trancado") shouldBe Standing.Other
+    }
+
+    test("writes grades with one decimal and a comma") {
+        formatGrade(7.333) shouldBe "7,3"
+        formatGrade(7.25) shouldBe "7,3"
+        formatGrade(10.0) shouldBe "10,0"
+        formatGrade(0.04) shouldBe "0,0"
     }
 
     test("shows the grades of the term the student picks") {
@@ -109,6 +181,16 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("syncs every term on request even with a term selected") {
+        val server = Server()
+        grades(server) { viewModel ->
+            viewModel.refresh(everyTerm = true).join()
+
+            server.syncBodies shouldBe listOf("""{"scope":"full"}""")
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
     test("syncs the selected term, polls while the sync runs, then reloads the grades") {
         val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), status(running = true), status(syncedAt = "2026-11-21T09:00:00Z"))))
         grades(server) { viewModel ->
@@ -133,20 +215,68 @@ class GradesViewModelTest : FunSpec({
     }
 
     listOf(
-        SyncFailureReason.INVALID_CREDENTIAL to "O Siga recusou sua senha. Atualize sua credencial do Siga para voltar a sincronizar",
-        SyncFailureReason.SIGA_UNAVAILABLE to "O Siga está fora do ar. Vamos tentar de novo em breve",
-        SyncFailureReason.SIGA_CHANGED to "O Siga mudou e não conseguimos ler suas notas",
-        SyncFailureReason.UNKNOWN to "Não foi possível sincronizar suas notas",
+        SyncFailureReason.SIGA_UNAVAILABLE to "O SIGA está fora do ar",
+        SyncFailureReason.SIGA_CHANGED to "O SIGA mudou e não conseguimos ler suas notas",
+        SyncFailureReason.UNKNOWN to "Não foi possível buscar suas notas",
     ).forEach { (reason, message) ->
-        test("tells the sync failed with $reason") {
+        test("tells the sync failed with $reason and keeps the grades") {
             val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), status(reason = reason))))
             grades(server) { viewModel ->
                 viewModel.refresh().join()
 
                 viewModel.uiState.value.failure shouldBe reason
                 viewModel.uiState.value.message shouldBe message
+                viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2026.1")
+                viewModel.uiState.value.syncsFinished shouldBe 0
                 viewModel.uiState.value.refreshing shouldBe false
             }
+        }
+    }
+
+    test("flags a rejected password without a toast") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(reason = SyncFailureReason.INVALID_CREDENTIAL))))
+        grades(server) { viewModel ->
+            viewModel.refresh().join()
+
+            viewModel.uiState.value.credentialRejected shouldBe true
+            viewModel.uiState.value.message.shouldBeNull()
+        }
+    }
+
+    test("tells which term is syncing while it runs") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), SYNCED)))
+        grades(server) { viewModel ->
+            val sync = viewModel.refresh()
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.refreshing shouldBe true
+            viewModel.uiState.value.syncingTerm shouldBe Term(2026, 1)
+
+            sync.join()
+            viewModel.uiState.value.syncingTerm.shouldBeNull()
+        }
+    }
+
+    test("tells no single term is syncing when every term is") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), SYNCED)))
+        grades(server) { viewModel ->
+            val sync = viewModel.refresh(everyTerm = true)
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.refreshing shouldBe true
+            viewModel.uiState.value.syncingTerm.shouldBeNull()
+            sync.join()
+        }
+    }
+
+    test("counts each sync that finishes") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), SYNCED)))
+        grades(server) { viewModel ->
+            viewModel.uiState.value.syncsFinished shouldBe 0
+
+            viewModel.refresh().join()
+
+            viewModel.uiState.value.syncsFinished shouldBe 1
         }
     }
 
@@ -161,12 +291,12 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
-    test("goes back to sign in when the session is gone") {
+    test("says the session expired when it is gone") {
         onMain {
             val viewModel = GradesViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
             viewModel.load().join()
 
-            viewModel.uiState.value.signedOut shouldBe true
+            viewModel.uiState.value.sessionExpired shouldBe true
         }
     }
 
@@ -176,32 +306,7 @@ class GradesViewModelTest : FunSpec({
             viewModel.load().join()
 
             viewModel.uiState.value.message shouldBe "Falha de conexão com o servidor"
-        }
-    }
-
-    test("revokes the session on sign out") {
-        onMain {
-            val tokens = MemoryTokenStore(session)
-            val paths = mutableListOf<String>()
-            val viewModel = GradesViewModel(client(tokens) { request -> paths += request.url.encodedPath; json("", HttpStatusCode.NoContent) })
-
-            viewModel.signOut().join()
-
-            paths shouldBe listOf("/api/v1/sessions/revoke")
-            tokens.session.shouldBeNull()
-            viewModel.uiState.value.signedOut shouldBe true
-        }
-    }
-
-    test("forgets the session even when the server cannot be reached") {
-        onMain {
-            val tokens = MemoryTokenStore(session)
-            val viewModel = GradesViewModel(client(tokens) { throw IOException("unreachable") })
-
-            viewModel.signOut().join()
-
-            tokens.session.shouldBeNull()
-            viewModel.uiState.value.signedOut shouldBe true
+            viewModel.uiState.value.firstAccess shouldBe false
         }
     }
 

@@ -6,6 +6,7 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.resources.Resources
+import io.ktor.client.plugins.resources.delete
 import io.ktor.client.plugins.resources.get
 import io.ktor.client.plugins.resources.post
 import io.ktor.client.plugins.resources.put
@@ -68,6 +69,11 @@ class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: Htt
     }
 
     suspend fun me(): User = authorized { auth -> http.get(Api.Me(), auth) }.decode()
+
+    suspend fun deleteMe(password: String) {
+        authorized { auth -> http.delete(Api.Me()) { auth(); setBody(DeleteAccountRequest(password)) } }.ensureSuccess()
+        tokens.clear()
+    }
 
     suspend fun terms(): List<Term> = authorized { auth -> http.get(Api.Me.Terms(), auth) }.decode()
 

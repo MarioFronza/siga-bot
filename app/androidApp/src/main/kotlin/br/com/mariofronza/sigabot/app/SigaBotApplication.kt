@@ -4,7 +4,7 @@ import android.app.Application
 import com.onesignal.OneSignal
 
 class SigaBotApplication : Application() {
-    val graph by lazy { AppGraph(AndroidTokenStore(this), push = OneSignalPush) }
+    val graph by lazy { AppGraph(AndroidTokenStore(this), AndroidPreferences(this), push = OneSignalPush) }
 
     override fun onCreate() {
         super.onCreate()

@@ -20,6 +20,9 @@ data class User(val id: String, val email: String, val fullName: String, val rol
 data class Credentials(val email: String, val password: String)
 
 @Serializable
+data class DeleteAccountRequest(val password: String)
+
+@Serializable
 data class Session(val accessToken: String, val refreshToken: String, val userId: String)
 
 @Serializable
@@ -73,7 +76,7 @@ enum class SyncFailureReason { INVALID_CREDENTIAL, SIGA_UNAVAILABLE, SIGA_CHANGE
 enum class NotificationKind { GRADE_POSTED, ANNOUNCEMENT }
 
 @Serializable
-data class Notification(val id: Long, val message: String, val kind: NotificationKind, val createdAt: Instant)
+data class Notification(val id: Long, val message: String, val kind: NotificationKind, val createdAt: Instant, val term: Term? = null)
 
 @Serializable
 data class NotificationRequest(val message: String)

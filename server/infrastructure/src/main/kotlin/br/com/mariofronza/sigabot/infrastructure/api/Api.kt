@@ -11,6 +11,7 @@ import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionUseCas
 import br.com.mariofronza.sigabot.application.sync.request.RequestSyncUseCase
 import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusUseCase
 import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
+import br.com.mariofronza.sigabot.application.user.delete.DeleteUserUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.GetUserByEmailUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.list.ListUsersUseCase
 import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialUseCase
@@ -47,6 +48,7 @@ class ApiDependencies(
     val createUser: CreateUserUseCase,
     val listUsers: ListUsersUseCase,
     val updateCredential: UpdateCredentialUseCase,
+    val deleteUser: DeleteUserUseCase,
     val requestSync: RequestSyncUseCase,
     val getSyncStatus: GetSyncStatusUseCase,
     val listEnrolledPeriods: ListEnrolledPeriodsUseCase,
@@ -68,7 +70,7 @@ fun Application.api(deps: ApiDependencies) {
 
     routing {
         operationsApi(OperationsController(deps.metrics, deps.isReady))
-        userApi(UserController(deps.createUser, deps.listUsers, deps.updateCredential))
+        userApi(UserController(deps.createUser, deps.listUsers, deps.updateCredential, deps.deleteUser))
         sessionApi(SessionController(deps.createSession, deps.refreshSession, deps.revokeSession))
         enrollmentApi(EnrollmentController(deps.listEnrolledPeriods, deps.listEnrollments))
         syncApi(SyncController(deps.requestSync, deps.getSyncStatus))

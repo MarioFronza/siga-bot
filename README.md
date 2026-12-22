@@ -80,6 +80,8 @@ Tests that need Docker are tagged. The use case integration tests (`XxxUseCaseIT
 
 `app/` holds one Compose Multiplatform app for Android, iOS, desktop and web. `app/shared` has the screens and ViewModels and talks to the server through `shared/api`. The Android app needs the Android SDK (compileSdk 37.1), and the iOS app needs a Mac with Xcode.
 
+The screens follow the [agis design system](https://github.com/MarioFronza/agis-ux). `app/shared/.../design` holds its theme: the color roles of `tokens.json` for light and dark, Roboto bundled as a compose resource so every platform renders the same type, and the spacing and radius scales.
+
 ```bash
 ./gradlew :app:androidApp:installDebug
 ./gradlew :app:desktopApp:run
@@ -221,6 +223,7 @@ A rate-limited request answers `429` with `Retry-After: <seconds>` and a problem
 | `POST /api/v1/sessions/refresh` | public | trade a refresh token for new tokens |
 | `POST /api/v1/sessions/revoke` | public | log out |
 | `GET /api/v1/me` | authenticated | the signed-in user |
+| `DELETE /api/v1/me` | authenticated | delete the account with `{ "password" }`, signing every device out; a wrong password answers `403` on `password` |
 | `GET /api/v1/me/terms` | `STUDENT` | terms with grades, newest first |
 | `GET /api/v1/me/terms/{year}/{term}/enrollments` | `STUDENT` | stored grades of a term |
 | `POST /api/v1/me/syncs` | `STUDENT` | ask for a sync, answered `202` |

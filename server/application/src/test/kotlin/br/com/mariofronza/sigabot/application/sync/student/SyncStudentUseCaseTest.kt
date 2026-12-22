@@ -100,7 +100,7 @@ class SyncStudentUseCaseTest : FunSpec({
 
         syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
 
-        coVerify { notifications.create(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados", NotificationKind.GRADE_POSTED) }
+        coVerify { notifications.create(user.id, "Ana, você possui uma nota nova da matéria Banco de Dados", NotificationKind.GRADE_POSTED, period) }
     }
 
     test("writes nothing when SIGA reports what is already stored") {

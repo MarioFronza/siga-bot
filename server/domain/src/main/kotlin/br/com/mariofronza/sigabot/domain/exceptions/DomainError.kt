@@ -31,6 +31,8 @@ data class UserNotFound(val id: UserID) : UserError, NotFound
 
 data class NoAcademicAccount(val id: UserID, val institution: InstitutionCode) : UserError
 
+data object WrongPassword : UserError
+
 sealed interface SessionError : DomainError
 
 data object InvalidCredentials : SessionError

@@ -14,6 +14,7 @@ import br.com.mariofronza.sigabot.domain.notification.NotificationID
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.Role
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.domain.validation.Error
@@ -33,7 +34,7 @@ class NotificationAPITest : ApiSpec({
         val user = signedIn(Role.STUDENT)
         val createdAt = Instant.parse("2026-11-20T12:00:00Z")
         coEvery { listNotifications.execute(ListNotificationsCommand(user.id, SearchQuery(1, 5))) } returns
-            Pagination(1, 5, 6, listOf(NotificationListOutput(NotificationID(7), "Nova nota", NotificationKind.GRADE_POSTED, createdAt)))
+            Pagination(1, 5, 6, listOf(NotificationListOutput(NotificationID(7), "Nova nota", NotificationKind.GRADE_POSTED, createdAt, AcademicPeriod(2026, 1))))
 
         api {
             val body = client.get("/api/v1/me/notifications?page=1&size=5") { bearer(user) }.json()
@@ -42,6 +43,8 @@ class NotificationAPITest : ApiSpec({
             body.at("content", 0, "message").text() shouldBe "Nova nota"
             body.at("content", 0, "kind").text() shouldBe "GRADE_POSTED"
             body.at("content", 0, "createdAt").text() shouldBe "2026-11-20T12:00:00Z"
+            body.at("content", 0, "term", "year").text() shouldBe "2026"
+            body.at("content", 0, "term", "term").text() shouldBe "1"
             body.at("page", "size").text() shouldBe "5"
             body.at("page", "number").text() shouldBe "1"
             body.at("page", "totalElements").text() shouldBe "6"

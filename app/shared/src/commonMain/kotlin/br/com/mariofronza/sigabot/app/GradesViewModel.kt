@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -30,21 +31,32 @@ data class GradesState(
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val message: String? = null,
-    val signedOut: Boolean = false,
+    val sessionExpired: Boolean = false,
+    val firstName: String = "",
+    val firstAccess: Boolean = false,
+    val syncingTerm: Term? = null,
+    val syncsFinished: Int = 0,
 ) {
+    val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
+    val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
+
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
 }
 
 class GradesViewModel(
     private val client: SigaBotClient,
     private val pollInterval: Duration = 2.seconds,
-    private val push: Push = NoPush,
+    private val opening: Term? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(GradesState())
     val uiState: StateFlow<GradesState> = state.asStateFlow()
 
     fun load(): Job = viewModelScope.launch {
         state.update { it.copy(loading = true) }
+        guarded {
+            val user = client.me()
+            state.update { it.copy(firstName = user.fullName.substringBefore(' ')) }
+        }
         guarded { reload(state.value.selected) }
         state.update { it.copy(loading = false) }
     }
@@ -57,13 +69,16 @@ class GradesViewModel(
         }
     }
 
-    fun refresh(): Job = viewModelScope.launch {
-        state.update { it.copy(refreshing = true, message = null) }
+    fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {
+        val term = state.value.selected.takeUnless { everyTerm }
+        state.update { it.copy(refreshing = true, syncingTerm = term, message = null) }
         guarded {
-            client.requestSync(state.value.selected?.let(SyncRequest::of) ?: SyncRequest.everything())
-            reload(state.value.selected, awaitSync())
+            client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
+            val status = awaitSync()
+            reload(state.value.selected, status)
+            if (status.finished) state.update { it.copy(syncsFinished = it.syncsFinished + 1) }
         }
-        state.update { it.copy(refreshing = false) }
+        state.update { it.copy(refreshing = false, syncingTerm = null) }
     }
 
     private suspend fun awaitSync(): SyncStatus {
@@ -78,12 +93,13 @@ class GradesViewModel(
 
     private suspend fun reload(selected: Term?, synced: SyncStatus? = null) {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
-        val term = selected?.takeIf { it in terms } ?: terms.firstOrNull()
+        val term = (selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
         val enrollments = term?.let { client.enrollments(it) }.orEmpty()
         val status = synced ?: client.syncStatus()
         state.update {
             it.copy(
                 terms = terms,
+                firstAccess = terms.isEmpty(),
                 selected = term,
                 enrollments = enrollments,
                 lastSyncedAt = status.lastSyncedAt,
@@ -99,17 +115,11 @@ class GradesViewModel(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: ApiException) {
-            if (failure.status == 401) state.update { it.copy(signedOut = true) }
+            if (failure.status == 401) state.update { it.copy(sessionExpired = true) }
             else state.update { it.copy(message = feedbackOf(failure).message) }
         } catch (_: Exception) {
             state.update { it.copy(message = CONNECTION_FAILED) }
         }
-    }
-
-    fun signOut(): Job = viewModelScope.launch {
-        attempt { client.signOut() }
-        push.logout()
-        state.update { it.copy(signedOut = true) }
     }
 
     companion object {
@@ -117,9 +127,25 @@ class GradesViewModel(
     }
 }
 
-fun explain(reason: SyncFailureReason): String = when (reason) {
-    SyncFailureReason.INVALID_CREDENTIAL -> "O Siga recusou sua senha. Atualize sua credencial do Siga para voltar a sincronizar"
-    SyncFailureReason.SIGA_UNAVAILABLE -> "O Siga está fora do ar. Vamos tentar de novo em breve"
-    SyncFailureReason.SIGA_CHANGED -> "O Siga mudou e não conseguimos ler suas notas"
-    SyncFailureReason.UNKNOWN -> "Não foi possível sincronizar suas notas"
+private val SyncStatus.finished: Boolean get() = !pending && !running && lastErrorReason == null
+
+fun explain(reason: SyncFailureReason): String? = when (reason) {
+    SyncFailureReason.INVALID_CREDENTIAL -> null
+    SyncFailureReason.SIGA_UNAVAILABLE -> "O SIGA está fora do ar"
+    SyncFailureReason.SIGA_CHANGED -> "O SIGA mudou e não conseguimos ler suas notas"
+    SyncFailureReason.UNKNOWN -> "Não foi possível buscar suas notas"
+}
+
+enum class Standing { Passed, Failed, InProgress, Other }
+
+fun standingOf(result: String): Standing = when {
+    result == "Aprovado" -> Standing.Passed
+    result.startsWith("Reprovado") -> Standing.Failed
+    result == "Cursando" -> Standing.InProgress
+    else -> Standing.Other
+}
+
+fun formatGrade(grade: Double): String {
+    val tenths = (grade * 10).roundToInt()
+    return "${tenths / 10},${tenths % 10}"
 }

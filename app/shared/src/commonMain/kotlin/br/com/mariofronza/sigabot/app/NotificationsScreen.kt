@@ -2,23 +2,17 @@ package br.com.mariofronza.sigabot.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,35 +21,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
-import br.com.mariofronza.sigabot.api.Notification
 import br.com.mariofronza.sigabot.api.NotificationKind
+import br.com.mariofronza.sigabot.api.Term
+import br.com.mariofronza.sigabot.app.design.AgisIcons
+import br.com.mariofronza.sigabot.app.design.AgisSpace
+import br.com.mariofronza.sigabot.app.design.AgisSpinner
+import br.com.mariofronza.sigabot.app.design.AgisTheme
+import br.com.mariofronza.sigabot.app.design.AgisTopBar
+import br.com.mariofronza.sigabot.app.design.EmptyState
+import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.NotificationItem
+import br.com.mariofronza.sigabot.app.design.ToastHost
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.serialization.Serializable
-
-@Serializable
-data object Notifications
 
 private const val PREFETCH_DISTANCE = 3
 
-fun NavGraphBuilder.notifications(graph: AppGraph, navController: NavHostController) {
-    composable<Notifications> {
-        NotificationsScreen(viewModel { NotificationsViewModel(graph.client) }, onBack = { navController.popBackStack() })
-    }
-}
-
 @Composable
-fun NotificationsButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text("Notificações") }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit) {
+fun NotificationsScreen(
+    viewModel: NotificationsViewModel,
+    onSignedOut: () -> Unit,
+    onOpenTerm: (Term) -> Unit,
+    bottomBar: @Composable () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnSessionExpired(state.sessionExpired, onSignedOut)
+    ErrorToast(state.error, retry = { viewModel.loadMore() })
     val list = rememberLazyListState()
     LaunchedEffect(list) {
         snapshotFlow {
@@ -64,26 +54,31 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit) {
         }.distinctUntilChanged().collect { nearEnd -> if (nearEnd) viewModel.loadMore() }
     }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Notificações") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Voltar") } },
-            )
-        },
+        snackbarHost = { ToastHost() },
+        topBar = { AgisTopBar("Notificações") },
+        bottomBar = bottomBar,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when {
-                state.items.isEmpty() && state.endReached ->
-                    Text("Nenhuma notificação ainda", Modifier.align(Alignment.Center))
-                state.items.isEmpty() && state.error != null -> Retry(state.error, viewModel, Modifier.align(Alignment.Center))
-                else -> LazyColumn(
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            if (state.items.isEmpty() && state.endReached) {
+                EmptyState(AgisIcons.Inbox, "Nada por aqui ainda", "Notas novas e avisos dos administradores aparecem aqui.")
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
                     state = list,
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(AgisSpace.lg),
+                    verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
                 ) {
-                    items(state.items, key = { it.id }) { NotificationCard(it) }
-                    if (state.loading) item { CircularProgressIndicator(Modifier.padding(16.dp)) }
-                    state.error?.let { error -> item { Retry(error, viewModel) } }
+                    items(state.items, key = { it.id }) { notification ->
+                        val term = notification.term.takeIf { notification.kind == NotificationKind.GRADE_POSTED }
+                        NotificationItem(
+                            notification.message,
+                            announcement = notification.kind == NotificationKind.ANNOUNCEMENT,
+                            time = relativeTime(notification.createdAt),
+                            term = term?.label,
+                            onClick = term?.let { { onOpenTerm(it) } },
+                        )
+                    }
+                    if (state.loading) item { LoadingMore() }
                 }
             }
         }
@@ -91,25 +86,13 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Retry(error: String?, viewModel: NotificationsViewModel, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = { viewModel.loadMore() }) { Text("Tentar novamente") }
-    }
-}
-
-@Composable
-private fun NotificationCard(notification: Notification) {
-    val colors = MaterialTheme.colorScheme
-    val container = when (notification.kind) {
-        NotificationKind.GRADE_POSTED -> colors.primaryContainer
-        NotificationKind.ANNOUNCEMENT -> colors.tertiaryContainer
-    }
-    Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(labelOf(notification.kind), style = MaterialTheme.typography.labelLarge)
-            Text(notification.message, style = MaterialTheme.typography.bodyLarge)
-            Text(formatDate(notification.createdAt), style = MaterialTheme.typography.bodySmall)
-        }
+private fun LoadingMore() {
+    Row(
+        Modifier.fillMaxWidth().padding(AgisSpace.md),
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AgisSpinner(null, size = 16.dp, tint = AgisTheme.colors.textSecondary)
+        Text("Carregando mais…", style = AgisTheme.type.caption, color = AgisTheme.colors.textSecondary)
     }
 }

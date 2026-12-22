@@ -6,59 +6,77 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.mariofronza.sigabot.app.design.AgisButton
+import br.com.mariofronza.sigabot.app.design.AgisSpace
+import br.com.mariofronza.sigabot.app.design.AgisTextField
+import br.com.mariofronza.sigabot.app.design.AgisTheme
+import br.com.mariofronza.sigabot.app.design.AgisTopBar
+import br.com.mariofronza.sigabot.app.design.Brand
+import br.com.mariofronza.sigabot.app.design.ButtonStyle
+import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.Hint
+import br.com.mariofronza.sigabot.app.design.LocalToast
+import br.com.mariofronza.sigabot.app.design.SectionLabel
+import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.Tone
+
+private const val SESSION_EXPIRED = "Sessão expirada. Entre novamente"
+private val FORM_WIDTH = 480.dp
 
 @Composable
 fun SignInScreen(viewModel: SignInViewModel, onSignedIn: () -> Unit, onSignUp: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
-    Form("Entrar", state.feedback.message) {
-        FormField("E-mail", state.email, viewModel::onEmail, state.feedback.errors[Field.Email], KeyboardType.Email)
-        FormField("Senha", state.password, viewModel::onPassword, state.feedback.errors[Field.Password], KeyboardType.Password)
-        SubmitButton("Entrar", state.submitting) { viewModel.submit() }
-        TextButton(onClick = onSignUp) { Text("Criar conta") }
+    ErrorToast(state.feedback.message)
+    Scaffold(snackbarHost = { ToastHost() }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.xl),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = FORM_WIDTH), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg)) {
+                Brand(Modifier.align(Alignment.CenterHorizontally).padding(bottom = AgisSpace.xl))
+                AgisTextField(state.email, viewModel::onEmail, "E-mail", error = state.feedback.errors[Field.Email], keyboardType = KeyboardType.Email)
+                AgisTextField(state.password, viewModel::onPassword, "Senha", error = state.feedback.errors[Field.Password], isPassword = true)
+                AgisButton(
+                    state.retryIn?.let { "Entrar · ${it}s" } ?: "Entrar",
+                    { viewModel.submit() },
+                    loading = state.submitting,
+                    enabled = state.retryIn == null,
+                )
+                AgisButton("Criar conta", onSignUp, style = ButtonStyle.Ghost)
+            }
+        }
     }
 }
 
 @Composable
-fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onSignIn: () -> Unit) {
+fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
-    Form("Criar conta", state.feedback.message) {
-        FormField("E-mail", state.email, viewModel::onEmail, state.feedback.errors[Field.Email], KeyboardType.Email)
-        FormField("Senha", state.password, viewModel::onPassword, state.feedback.errors[Field.Password], KeyboardType.Password)
-        FormField("CPF Siga", state.cpf, viewModel::onCpf, state.feedback.errors[Field.Cpf], KeyboardType.Number)
-        FormField(
-            "Senha Siga",
-            state.sigaPassword,
-            viewModel::onSigaPassword,
-            state.feedback.errors[Field.SigaPassword],
-            KeyboardType.Password,
-        )
-        SubmitButton("Criar conta", state.submitting) { viewModel.submit() }
-        TextButton(onClick = onSignIn) { Text("Já tenho conta") }
+    FormScreen("Criar conta", state.feedback.message, onBack) {
+        SectionLabel("Sua conta")
+        AgisTextField(state.email, viewModel::onEmail, "E-mail", error = state.feedback.errors[Field.Email], keyboardType = KeyboardType.Email)
+        AgisTextField(state.password, viewModel::onPassword, "Senha", error = state.feedback.errors[Field.Password], isPassword = true)
+        SectionLabel("Credenciais do SIGA", Modifier.padding(top = AgisSpace.sm))
+        Hint("Usadas só para buscar suas notas. Ficam guardadas com criptografia no servidor.")
+        AgisTextField(state.cpf, viewModel::onCpf, "CPF", error = state.feedback.errors[Field.Cpf], keyboardType = KeyboardType.Number)
+        AgisTextField(state.sigaPassword, viewModel::onSigaPassword, "Senha do SIGA", error = state.feedback.errors[Field.SigaPassword], isPassword = true)
+        AgisButton("Criar conta", { viewModel.submit() }, Modifier.padding(top = AgisSpace.sm), loading = state.submitting)
     }
 }
 
@@ -70,62 +88,44 @@ fun SigaCredentialScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.saved) { if (state.saved) onSaved() }
-    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
-    Form("Credencial Siga", state.feedback.message) {
-        FormField("CPF Siga", state.cpf, viewModel::onCpf, state.feedback.errors[Field.Cpf], KeyboardType.Number)
-        FormField("Senha Siga", state.password, viewModel::onPassword, state.feedback.errors[Field.SigaPassword], KeyboardType.Password)
-        SubmitButton("Salvar", state.submitting) { viewModel.submit() }
-        TextButton(onClick = onBack) { Text("Voltar") }
+    val toasts = LocalToast.current
+    LaunchedEffect(state.saved) {
+        if (!state.saved) return@LaunchedEffect
+        toasts.show("Credenciais salvas. Buscando suas notas", Tone.Success)
+        onSaved()
+    }
+    OnSessionExpired(state.sessionExpired, onSignedOut)
+    FormScreen("Credenciais do SIGA", state.feedback.message, onBack) {
+        Text(
+            "Use o mesmo CPF e senha com que você entra no SIGA. Eles ficam guardados com criptografia e servem só para buscar suas notas.",
+            style = AgisTheme.type.label.copy(fontWeight = FontWeight.Normal),
+            color = AgisTheme.colors.textSecondary,
+        )
+        AgisTextField(state.cpf, viewModel::onCpf, "CPF", error = state.feedback.errors[Field.Cpf], keyboardType = KeyboardType.Number)
+        AgisTextField(state.password, viewModel::onPassword, "Senha do SIGA", error = state.feedback.errors[Field.SigaPassword], isPassword = true)
+        AgisButton("Salvar e sincronizar", { viewModel.submit() }, Modifier.padding(top = AgisSpace.sm), loading = state.submitting)
     }
 }
 
 @Composable
-private fun Form(title: String, message: String?, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold { padding ->
+fun OnSessionExpired(expired: Boolean, onSignedOut: () -> Unit) {
+    val toasts = LocalToast.current
+    LaunchedEffect(expired) {
+        if (!expired) return@LaunchedEffect
+        toasts.show(SESSION_EXPIRED, Tone.Info)
+        onSignedOut()
+    }
+}
+
+@Composable
+internal fun FormScreen(title: String, message: String?, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ErrorToast(message)
+    Scaffold(topBar = { AgisTopBar(title, onBack) }, snackbarHost = { ToastHost() }) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            content()
+            Column(Modifier.widthIn(max = FORM_WIDTH).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg), content = content)
         }
-    }
-}
-
-@Composable
-private fun FormField(label: String, value: String, onChange: (String) -> Unit, error: String?, type: KeyboardType) {
-    if (type == KeyboardType.Password) return SecretField(label, value, onChange, error)
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = type),
-        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun SecretField(label: String, value: String, onChange: (String) -> Unit, error: String?) {
-    val field = rememberTextFieldState(value)
-    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onChange) }
-    OutlinedSecureTextField(
-        state = field,
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun SubmitButton(label: String, submitting: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = !submitting, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
-        if (submitting) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else Text(label)
     }
 }

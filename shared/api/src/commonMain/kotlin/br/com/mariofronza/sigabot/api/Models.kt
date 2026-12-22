@@ -20,6 +20,9 @@ data class User(val id: String, val email: String, val fullName: String, val rol
 data class Credentials(val email: String, val password: String)
 
 @Serializable
+data class DeleteAccountRequest(val password: String)
+
+@Serializable
 data class Session(val accessToken: String, val refreshToken: String, val userId: String)
 
 @Serializable

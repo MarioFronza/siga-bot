@@ -20,6 +20,8 @@ interface UserGateway {
 
     suspend fun save(user: User): User
 
+    suspend fun delete(id: UserID)
+
     context(_: Raise<UserError>)
     suspend fun register(user: User): User
 }

@@ -4,12 +4,14 @@ import arrow.core.left
 import arrow.core.nonEmptyListOf
 import arrow.core.right
 import br.com.mariofronza.sigabot.application.user.create.CreateUserOutput
+import br.com.mariofronza.sigabot.application.user.delete.DeleteUserCommand
 import br.com.mariofronza.sigabot.application.user.retrieve.list.UserListOutput
 import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialCommand
 import br.com.mariofronza.sigabot.application.user.update.credential.UpdateCredentialOutput
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
+import br.com.mariofronza.sigabot.domain.exceptions.WrongPassword
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
 import br.com.mariofronza.sigabot.domain.user.Email
@@ -21,6 +23,7 @@ import br.com.mariofronza.sigabot.domain.validation.handler.Notification as Vali
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
@@ -165,6 +168,29 @@ class UserAPITest : ApiSpec({
 
             response.status shouldBe HttpStatusCode.Conflict
             response.json().at("field").text() shouldBe "cpf"
+        }
+    }
+
+    test("deletes the signed in account") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { deleteUser.execute(any()) } returns Unit.right()
+
+        api {
+            client.delete("/api/v1/me") { bearer(user); json("""{"password":"secret"}""") }.status shouldBe HttpStatusCode.NoContent
+        }
+
+        coVerify { deleteUser.execute(DeleteUserCommand(user.id, "secret")) }
+    }
+
+    test("answers 403 on the password field when the password is wrong") {
+        val user = signedIn(Role.STUDENT)
+        coEvery { deleteUser.execute(any()) } returns WrongPassword.left()
+
+        api {
+            val response = client.delete("/api/v1/me") { bearer(user); json("""{"password":"wrong"}""") }
+
+            response.status shouldBe HttpStatusCode.Forbidden
+            response.json().at("errors", 0, "field").text() shouldBe "password"
         }
     }
 

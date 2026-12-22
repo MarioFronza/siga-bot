@@ -65,6 +65,7 @@ class AppConfig(
         createUser = userUseCases.createUser,
         listUsers = userUseCases.listUsers,
         updateCredential = userUseCases.updateCredential,
+        deleteUser = userUseCases.deleteUser,
         requestSync = syncUseCases.requestSync,
         getSyncStatus = syncUseCases.getSyncStatus,
         listEnrolledPeriods = enrollmentUseCases.listEnrolledPeriods,

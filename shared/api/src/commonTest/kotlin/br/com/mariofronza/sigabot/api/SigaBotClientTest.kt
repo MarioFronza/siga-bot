@@ -11,6 +11,7 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.time.Duration.Companion.seconds
@@ -132,6 +133,27 @@ class SigaBotClientTest : FunSpec({
 
         shouldThrow<ApiException> { api.signOut() }
         tokens.session.shouldBeNull()
+    }
+
+    test("forgets the session once the account is deleted") {
+        val tokens = MemoryTokenStore(fresh)
+        val api = client(tokens) { request ->
+            request.method shouldBe HttpMethod.Delete
+            request.url.encodedPath shouldBe "/api/v1/me"
+            json("", HttpStatusCode.NoContent)
+        }
+
+        api.deleteMe("secret")
+
+        tokens.session.shouldBeNull()
+    }
+
+    test("keeps the session when the password does not delete the account") {
+        val tokens = MemoryTokenStore(fresh)
+        val api = client(tokens) { json("""{"status":403,"errors":[{"field":"password","message":"Wrong password"}]}""", HttpStatusCode.Forbidden) }
+
+        shouldThrow<ApiException> { api.deleteMe("wrong") }.status shouldBe 403
+        tokens.session shouldBe fresh
     }
 })
 

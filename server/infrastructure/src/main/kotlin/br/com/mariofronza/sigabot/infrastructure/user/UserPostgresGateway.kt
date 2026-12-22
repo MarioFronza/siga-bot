@@ -71,6 +71,10 @@ class UserPostgresGateway(
         }
     }
 
+    override suspend fun delete(id: UserID) {
+        jdbc { dsl.deleteFrom(USERS).where(USERS.EXTERNAL_ID.eq(id.value)).execute() }
+    }
+
     override suspend fun save(user: User): User = dsl.inTransaction { jdbc {
         if (dsl.fetchExists(USERS, USERS.EXTERNAL_ID.eq(user.id.value))) update(user) else insert(user)
         user

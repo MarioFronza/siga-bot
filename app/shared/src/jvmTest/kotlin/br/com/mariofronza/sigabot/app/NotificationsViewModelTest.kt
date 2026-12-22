@@ -1,6 +1,5 @@
 package br.com.mariofronza.sigabot.app
 
-import br.com.mariofronza.sigabot.api.NotificationKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -8,6 +7,7 @@ import io.kotest.matchers.shouldBe
 import io.ktor.http.HttpStatusCode
 import kotlinx.datetime.TimeZone
 import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 private fun notification(id: Long, kind: String = "GRADE_POSTED") =
@@ -84,9 +84,17 @@ class NotificationsViewModelTest : FunSpec({
         viewModel.uiState.value.endReached shouldBe true
     }
 
-    test("labels each kind and formats the date for Brazil") {
-        labelOf(NotificationKind.GRADE_POSTED) shouldBe "Nota"
-        labelOf(NotificationKind.ANNOUNCEMENT) shouldBe "Aviso"
-        formatDate(Instant.parse("2026-11-20T12:05:00Z"), TimeZone.of("America/Sao_Paulo")) shouldBe "20/11/2026 09:05"
+    test("tells the time relative to now under a day and the date after") {
+        val now = Instant.parse("2026-11-20T12:00:00Z")
+        val brazil = TimeZone.of("America/Sao_Paulo")
+        fun ago(text: String) = relativeTime(now - Duration.parse(text), now, brazil)
+
+        ago("20s") shouldBe "agora"
+        ago("5m") shouldBe "há 5 min"
+        ago("2h") shouldBe "há 2 h"
+        ago("23h59m") shouldBe "há 23 h"
+        ago("24h") shouldBe "19 nov"
+        ago("300d") shouldBe "24 jan"
+        ago("400d") shouldBe "16 out 2025"
     }
 })

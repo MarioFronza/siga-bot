@@ -64,9 +64,9 @@ class ToastState {
 val LocalToast = staticCompositionLocalOf<ToastState> { error("No ToastState provided") }
 
 @Composable
-fun ErrorToast(message: String?) {
+fun ErrorToast(message: String?, retry: (() -> Unit)? = null) {
     val toasts = LocalToast.current
-    LaunchedEffect(message) { message?.let { toasts.show(it, Tone.Error) } }
+    LaunchedEffect(message) { message?.let { toasts.show(it, Tone.Error, retry?.let { ToastAction("Tentar de novo", it) }) } }
 }
 
 @Composable

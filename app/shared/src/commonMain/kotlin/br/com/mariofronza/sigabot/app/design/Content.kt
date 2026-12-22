@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -71,5 +74,44 @@ fun ListRow(
         Text(label, style = AgisTheme.type.body, color = color, modifier = Modifier.weight(1f))
         value?.let { Text(it, style = AgisTheme.type.label, color = colors.textSecondary) }
         if (chevron) Icon(AgisIcons.ChevronRight, null, tint = colors.textSecondary)
+    }
+}
+
+@Composable
+fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    Column(
+        modifier.padding(horizontal = AgisSpace.xl, vertical = AgisSpace.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.lg),
+    ) {
+        Box(Modifier.size(72.dp).background(AgisTheme.colors.bgElevated, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(32.dp), tint = AgisTheme.colors.textSecondary)
+        }
+        Text(title, style = AgisTheme.type.heading, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Text(body, style = AgisTheme.type.body, color = AgisTheme.colors.textSecondary, textAlign = TextAlign.Center)
+        action?.invoke()
+    }
+}
+
+@Composable
+fun NotificationItem(message: String, announcement: Boolean, time: String, modifier: Modifier = Modifier, term: String? = null, onClick: (() -> Unit)? = null) {
+    val colors = AgisTheme.colors
+    val caption = listOfNotNull(term, time).joinToString(" · ")
+    Row(
+        modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(AgisSpace.lg).semantics(mergeDescendants = true) { },
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+    ) {
+        Box(
+            Modifier.size(40.dp).background(if (announcement) colors.accentContainer else colors.infoContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (announcement) AgisIcons.Megaphone else AgisIcons.Bell, null, Modifier.size(20.dp), tint = if (announcement) colors.accent else colors.info)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(AgisSpace.xs)) {
+            Text(message, style = AgisTheme.type.body)
+            Text(caption, style = AgisTheme.type.caption, color = colors.textSecondary)
+        }
     }
 }

@@ -3,7 +3,6 @@ package br.com.mariofronza.sigabot.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.mariofronza.sigabot.api.Notification
-import br.com.mariofronza.sigabot.api.NotificationKind
 import br.com.mariofronza.sigabot.api.SigaBotClient
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,9 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 data class NotificationsState(
     val items: List<Notification> = emptyList(),
@@ -44,16 +40,4 @@ class NotificationsViewModel(private val client: SigaBotClient) : ViewModel() {
             state.update { it.copy(loading = false, error = feedback?.message) }
         }.also { running = it }
     }
-}
-
-fun labelOf(kind: NotificationKind): String = when (kind) {
-    NotificationKind.GRADE_POSTED -> "Nota"
-    NotificationKind.ANNOUNCEMENT -> "Aviso"
-}
-
-fun formatDate(instant: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): String {
-    val local = instant.toLocalDateTime(zone)
-    fun Int.twoDigits() = toString().padStart(2, '0')
-    return "${local.day.twoDigits()}/${local.month.ordinal.plus(1).twoDigits()}/${local.year} " +
-        "${local.hour.twoDigits()}:${local.minute.twoDigits()}"
 }

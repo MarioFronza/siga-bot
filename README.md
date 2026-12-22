@@ -80,6 +80,8 @@ Tests that need Docker are tagged. The use case integration tests (`XxxUseCaseIT
 
 `app/` holds one Compose Multiplatform app for Android, iOS, desktop and web. `app/shared` has the screens and ViewModels and talks to the server through `shared/api`. The Android app needs the Android SDK (compileSdk 37.1), and the iOS app needs a Mac with Xcode.
 
+The screens follow the [agis design system](https://github.com/MarioFronza/agis-ux). `app/shared/.../design` holds its theme: the color roles of `tokens.json` for light and dark, Roboto bundled as a compose resource so every platform renders the same type, and the spacing and radius scales.
+
 ```bash
 ./gradlew :app:androidApp:installDebug
 ./gradlew :app:desktopApp:run

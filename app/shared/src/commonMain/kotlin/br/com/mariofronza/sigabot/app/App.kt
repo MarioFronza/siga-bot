@@ -1,9 +1,5 @@
 package br.com.mariofronza.sigabot.app
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -12,10 +8,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import br.com.mariofronza.sigabot.app.design.AgisTheme
 
 @Composable
 fun App(graph: AppGraph) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+    AgisTheme {
         val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens) }
         start?.let { destination -> Navigation(graph, rememberNavController(), destination) }
     }

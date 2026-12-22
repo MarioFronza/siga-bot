@@ -19,7 +19,7 @@ import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.ToastState
 
 @Composable
-fun App(graph: AppGraph) {
+fun App(graph: AppGraph, resetToken: String? = null) {
     val dark = when (graph.appearance.mode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
@@ -27,7 +27,7 @@ fun App(graph: AppGraph) {
     }
     AgisTheme(dark) {
         CompositionLocalProvider(LocalToast provides remember { ToastState() }) {
-            val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens) }
+            val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens, resetToken) }
             start?.let { destination -> Navigation(graph, rememberNavController(), destination) }
         }
     }
@@ -55,6 +55,23 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                 viewModel { SignInViewModel(graph.client, graph.preferences, graph.push) },
                 onSignedIn = { enter(Home()) },
                 onSignUp = { navController.navigate(SignUp) },
+                onForgotPassword = { email -> navController.navigate(ForgotPassword(email)) },
+            )
+        }
+        composable<ForgotPassword> { entry ->
+            val email = entry.toRoute<ForgotPassword>().email
+            ForgotPasswordScreen(
+                viewModel { ForgotPasswordViewModel(graph.client, email) },
+                onBack = { if (!navController.popBackStack()) signIn() },
+                onSignIn = signIn,
+            )
+        }
+        composable<NewPassword> { entry ->
+            val token = entry.toRoute<NewPassword>().token
+            NewPasswordScreen(
+                viewModel { NewPasswordViewModel(graph.client, token) },
+                onSignIn = signIn,
+                onNewLink = { navController.navigate(ForgotPassword()) { popUpTo<NewPassword> { inclusive = true } } },
             )
         }
         composable<SignUp> {

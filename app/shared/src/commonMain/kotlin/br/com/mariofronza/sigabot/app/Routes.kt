@@ -11,6 +11,12 @@ data object SignIn
 data object SignUp
 
 @Serializable
+data class ForgotPassword(val email: String = "")
+
+@Serializable
+data class NewPassword(val token: String)
+
+@Serializable
 data class Home(val year: Int? = null, val term: Int? = null) {
     val opening: Term? get() = year?.let { year -> term?.let { Term(year, it) } }
 }
@@ -27,4 +33,8 @@ data object UpdateSigaCredential
 @Serializable
 data object AppearanceSettings
 
-suspend fun startDestination(tokens: TokenStore): Any = if (tokens.load() == null) SignIn else Home()
+suspend fun startDestination(tokens: TokenStore, resetToken: String? = null): Any = when {
+    resetToken != null -> NewPassword(resetToken)
+    tokens.load() == null -> SignIn
+    else -> Home()
+}

@@ -61,13 +61,13 @@ class SigaCredentialViewModelTest : FunSpec({
         )
     }
 
-    test("signs out when the session is gone") {
+    test("says the session expired when it is gone") {
         val viewModel = SigaCredentialViewModel(
             client(MemoryTokenStore(session)) { json("""{"status":401}""", HttpStatusCode.Unauthorized) },
         ).fill()
 
         viewModel.submit().join()
 
-        viewModel.uiState.value.signedOut shouldBe true
+        viewModel.uiState.value.sessionExpired shouldBe true
     }
 })

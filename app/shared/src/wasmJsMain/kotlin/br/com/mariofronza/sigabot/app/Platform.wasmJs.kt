@@ -17,6 +17,12 @@ private external fun setItem(key: String, value: String)
 @JsFun("(key) => window.localStorage.removeItem(key)")
 private external fun removeItem(key: String)
 
+class LocalStoragePreferences : DevicePreferences {
+    override fun get(key: String): String? = getItem("siga-bot.$key")
+
+    override fun set(key: String, value: String?) = if (value == null) removeItem("siga-bot.$key") else setItem("siga-bot.$key", value)
+}
+
 class LocalStorageTokenStore : TokenStore {
     override suspend fun load(): Session? =
         getItem(KEY)?.let { runCatching { ApiJson.decodeFromString<Session>(it) }.getOrNull() }

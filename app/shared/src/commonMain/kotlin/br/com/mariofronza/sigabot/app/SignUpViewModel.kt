@@ -23,7 +23,11 @@ data class SignUpState(
     val signedIn: Boolean = false,
 )
 
-class SignUpViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
+class SignUpViewModel(
+    private val client: SigaBotClient,
+    private val preferences: DevicePreferences,
+    private val push: Push = NoPush,
+) : ViewModel() {
     private val state = MutableStateFlow(SignUpState())
     val uiState: StateFlow<SignUpState> = state.asStateFlow()
 
@@ -43,7 +47,10 @@ class SignUpViewModel(private val client: SigaBotClient, private val push: Push 
             client.signUp(SignUpRequest(email, form.password, SigaCredential(form.cpf.trim(), form.sigaPassword)))
             push.login(client.signIn(Credentials(email, form.password)).userId)
         }
-        if (feedback == null) push.requestPermission()
+        if (feedback == null) {
+            preferences[LAST_EMAIL] = email
+            push.requestPermission()
+        }
         state.update { it.copy(submitting = false, feedback = feedback ?: Feedback(), signedIn = feedback == null) }
     }
 }

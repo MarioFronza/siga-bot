@@ -151,12 +151,12 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
-    test("goes back to sign in when the session is gone") {
+    test("says the session expired when it is gone") {
         onMain {
             val viewModel = GradesViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
             viewModel.load().join()
 
-            viewModel.uiState.value.signedOut shouldBe true
+            viewModel.uiState.value.sessionExpired shouldBe true
         }
     }
 

@@ -31,16 +31,16 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
     NavHost(navController, startDestination = start) {
         composable<SignIn> {
             SignInScreen(
-                viewModel { SignInViewModel(graph.client, graph.push) },
+                viewModel { SignInViewModel(graph.client, graph.preferences, graph.push) },
                 onSignedIn = { enter(Home) },
                 onSignUp = { navController.navigate(SignUp) },
             )
         }
         composable<SignUp> {
             SignUpScreen(
-                viewModel { SignUpViewModel(graph.client, graph.push) },
+                viewModel { SignUpViewModel(graph.client, graph.preferences, graph.push) },
                 onSignedIn = { enter(Home) },
-                onSignIn = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
             )
         }
         composable<Home> {
@@ -59,6 +59,6 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                 onBack = { navController.popBackStack() },
             )
         }
-        notifications(graph, navController)
+        notifications(graph, navController, onSignedOut = { enter(SignIn) })
     }
 }

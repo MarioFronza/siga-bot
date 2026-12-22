@@ -19,7 +19,7 @@ data class SigaCredentialState(
     val feedback: Feedback = Feedback(),
     val submitting: Boolean = false,
     val saved: Boolean = false,
-    val signedOut: Boolean = false,
+    val sessionExpired: Boolean = false,
 )
 
 class SigaCredentialViewModel(private val client: SigaBotClient) : ViewModel() {
@@ -39,13 +39,13 @@ class SigaCredentialViewModel(private val client: SigaBotClient) : ViewModel() {
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: ApiException) {
-            if (failure.status == 401) SigaCredentialState(signedOut = true)
+            if (failure.status == 401) SigaCredentialState(sessionExpired = true)
             else SigaCredentialState(feedback = feedbackOf(failure).asSigaPassword())
         } catch (_: Exception) {
             SigaCredentialState(feedback = Feedback(message = CONNECTION_FAILED))
         }
         state.update {
-            it.copy(submitting = false, feedback = outcome.feedback, saved = outcome.saved, signedOut = outcome.signedOut)
+            it.copy(submitting = false, feedback = outcome.feedback, saved = outcome.saved, sessionExpired = outcome.sessionExpired)
         }
     }
 }

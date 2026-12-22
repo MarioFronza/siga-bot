@@ -19,6 +19,16 @@ import kotlinx.coroutines.withContext
 
 internal actual fun httpEngine(): HttpClientEngine = CIO.create()
 
+class AndroidPreferences(context: Context) : DevicePreferences {
+    private val preferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+
+    override fun get(key: String): String? = preferences.getString(key, null)
+
+    override fun set(key: String, value: String?) {
+        preferences.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+    }
+}
+
 class AndroidTokenStore(context: Context) : TokenStore {
     private val preferences = context.getSharedPreferences("session", Context.MODE_PRIVATE)
 

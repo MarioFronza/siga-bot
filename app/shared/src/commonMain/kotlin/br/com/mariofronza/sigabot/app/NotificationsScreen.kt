@@ -42,9 +42,9 @@ data object Notifications
 
 private const val PREFETCH_DISTANCE = 3
 
-fun NavGraphBuilder.notifications(graph: AppGraph, navController: NavHostController) {
+fun NavGraphBuilder.notifications(graph: AppGraph, navController: NavHostController, onSignedOut: () -> Unit) {
     composable<Notifications> {
-        NotificationsScreen(viewModel { NotificationsViewModel(graph.client) }, onBack = { navController.popBackStack() })
+        NotificationsScreen(viewModel { NotificationsViewModel(graph.client) }, onBack = { navController.popBackStack() }, onSignedOut)
     }
 }
 
@@ -55,8 +55,9 @@ fun NotificationsButton(onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit) {
+fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit, onSignedOut: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnSessionExpired(state.sessionExpired, onSignedOut)
     val list = rememberLazyListState()
     LaunchedEffect(list) {
         snapshotFlow {

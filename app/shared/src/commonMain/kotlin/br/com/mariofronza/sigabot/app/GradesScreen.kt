@@ -46,6 +46,7 @@ fun GradesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message)
     Scaffold(
         snackbarHost = { ToastHost() },

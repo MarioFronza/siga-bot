@@ -7,6 +7,7 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 
 class SignUpViewModelTest : FunSpec({
+    val preferences = MemoryPreferences()
     onTestMainDispatcher()
 
     fun SignUpViewModel.fill() = apply {
@@ -27,6 +28,7 @@ class SignUpViewModelTest : FunSpec({
                     else -> json(ApiJson.encodeToString(session))
                 }
             },
+            preferences,
         ).fill()
 
         viewModel.submit().join()
@@ -36,6 +38,7 @@ class SignUpViewModelTest : FunSpec({
         bodies["/api/v1/users"] shouldBe
             """{"email":"ana@test.com","password":"app-password","sigaCredential":{"cpf":"000.000.000-00","password":"siga-password"}}"""
         bodies["/api/v1/sessions"] shouldBe """{"email":"ana@test.com","password":"app-password"}"""
+        preferences[LAST_EMAIL] shouldBe "ana@test.com"
     }
 
     test("shows the error of every invalid field") {
@@ -46,6 +49,7 @@ class SignUpViewModelTest : FunSpec({
                     HttpStatusCode.BadRequest,
                 )
             },
+            preferences,
         ).fill()
 
         viewModel.submit().join()
@@ -63,6 +67,7 @@ class SignUpViewModelTest : FunSpec({
                     HttpStatusCode.Conflict,
                 )
             },
+            preferences,
         ).fill()
 
         viewModel.submit().join()
@@ -74,6 +79,7 @@ class SignUpViewModelTest : FunSpec({
     test("points at an email already registered") {
         val viewModel = SignUpViewModel(
             client(MemoryTokenStore()) { json("""{"status":409,"field":"email"}""", HttpStatusCode.Conflict) },
+            preferences,
         ).fill()
 
         viewModel.submit().join()

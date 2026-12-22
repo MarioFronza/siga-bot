@@ -10,10 +10,23 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileAttribute
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.Properties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal actual fun httpEngine(): HttpClientEngine = CIO.create()
+
+class FilePreferences(private val file: Path = FileTokenStore.defaultFile().resolveSibling("preferences.properties")) : DevicePreferences {
+    private val values = Properties().apply { if (Files.exists(file)) Files.newBufferedReader(file).use(::load) }
+
+    override fun get(key: String): String? = values.getProperty(key)
+
+    override fun set(key: String, value: String?) {
+        if (value == null) values.remove(key) else values.setProperty(key, value)
+        Files.createDirectories(file.parent)
+        Files.newBufferedWriter(file).use { values.store(it, null) }
+    }
+}
 
 class FileTokenStore(private val file: Path = defaultFile()) : TokenStore {
 

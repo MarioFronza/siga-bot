@@ -19,6 +19,13 @@ private fun page(number: Int, totalPages: Int, vararg ids: Long) =
 class NotificationsViewModelTest : FunSpec({
     onTestMainDispatcher()
 
+    test("says the session expired when it is gone") {
+        val viewModel = NotificationsViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
+        viewModel.loadMore().join()
+
+        viewModel.uiState.value.sessionExpired shouldBe true
+    }
+
     test("loads the first page newest first") {
         val viewModel = NotificationsViewModel(client(MemoryTokenStore(session)) { json(page(0, 2, 9, 8)) })
         viewModel.loadMore().join()

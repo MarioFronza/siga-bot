@@ -8,6 +8,7 @@ internal expect fun httpEngine(): HttpClientEngine
 
 class AppGraph(
     val tokens: TokenStore,
+    val preferences: DevicePreferences,
     val serverUrl: String = apiUrl(),
     engine: HttpClientEngine = httpEngine(),
     val push: Push = NoPush,

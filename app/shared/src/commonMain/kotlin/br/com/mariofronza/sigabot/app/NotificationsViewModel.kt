@@ -20,6 +20,7 @@ data class NotificationsState(
     val loading: Boolean = false,
     val endReached: Boolean = false,
     val error: String? = null,
+    val sessionExpired: Boolean = false,
 )
 
 class NotificationsViewModel(private val client: SigaBotClient) : ViewModel() {
@@ -33,7 +34,7 @@ class NotificationsViewModel(private val client: SigaBotClient) : ViewModel() {
         if (state.value.endReached) return Job().apply { complete() }
         state.update { it.copy(loading = true, error = null) }
         return viewModelScope.launch {
-            val feedback = attempt {
+            val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
                 val page = client.notifications(page = nextPage)
                 nextPage = page.page.number + 1
                 state.update {

@@ -26,6 +26,7 @@ import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
@@ -44,6 +45,14 @@ import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
 internal actual fun httpEngine(): HttpClientEngine = Darwin.create()
+
+class UserDefaultsPreferences : DevicePreferences {
+    private val defaults = NSUserDefaults.standardUserDefaults
+
+    override fun get(key: String): String? = defaults.stringForKey(key)
+
+    override fun set(key: String, value: String?) = if (value == null) defaults.removeObjectForKey(key) else defaults.setObject(value, key)
+}
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class KeychainTokenStore(private val service: String = "br.com.mariofronza.sigabot") : TokenStore {

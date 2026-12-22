@@ -31,6 +31,7 @@ data class GradesState(
     val refreshing: Boolean = false,
     val message: String? = null,
     val signedOut: Boolean = false,
+    val sessionExpired: Boolean = false,
 ) {
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
 }
@@ -99,7 +100,7 @@ class GradesViewModel(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: ApiException) {
-            if (failure.status == 401) state.update { it.copy(signedOut = true) }
+            if (failure.status == 401) state.update { it.copy(sessionExpired = true) }
             else state.update { it.copy(message = feedbackOf(failure).message) }
         } catch (_: Exception) {
             state.update { it.copy(message = CONNECTION_FAILED) }

@@ -22,6 +22,14 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
+class MemoryPreferences : DevicePreferences {
+    private val values = mutableMapOf<String, String>()
+    override fun get(key: String): String? = values[key]
+    override fun set(key: String, value: String?) {
+        if (value == null) values.remove(key) else values[key] = value
+    }
+}
+
 class MemoryTokenStore(var session: Session? = null) : TokenStore {
     override suspend fun load() = session
     override suspend fun save(session: Session) {

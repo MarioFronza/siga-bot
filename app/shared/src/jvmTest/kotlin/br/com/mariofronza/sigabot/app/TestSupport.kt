@@ -14,8 +14,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 class MemoryTokenStore(var session: Session? = null) : TokenStore {
@@ -49,4 +53,15 @@ fun MockRequestHandleScope.json(
 fun Spec.onTestMainDispatcher() {
     beforeSpec { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     afterSpec { Dispatchers.resetMain() }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+fun onMain(block: suspend TestScope.() -> Unit) = runTest {
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+        block()
+        advanceUntilIdle()
+    } finally {
+        Dispatchers.resetMain()
+    }
 }

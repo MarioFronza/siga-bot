@@ -53,16 +53,6 @@ private class Server(var terms: String = TERMS, val statuses: ArrayDeque<String>
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun onMain(block: suspend TestScope.() -> Unit) = runTest {
-    Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-    try {
-        block()
-    } finally {
-        Dispatchers.resetMain()
-    }
-}
-
 private fun grades(server: Server, block: suspend TestScope.(GradesViewModel) -> Unit) = onMain {
     val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(server) { answer(it) } }, pollInterval = 2.seconds)
     viewModel.load().join()

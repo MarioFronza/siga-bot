@@ -16,13 +16,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,8 +49,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 enum class ButtonStyle { Primary, Secondary, Ghost, Danger, Text }
@@ -128,10 +134,13 @@ fun AgisTextField(
     error: String? = null,
     helper: String? = null,
     isPassword: Boolean = false,
-    keyboardType: KeyboardType = if (isPassword) KeyboardType.Password else KeyboardType.Text,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     val colors = AgisTheme.colors
     val type = AgisTheme.type
+    val field = rememberTextFieldState(value)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onValueChange) }
+    LaunchedEffect(value) { if (value != field.text.toString()) field.setTextAndPlaceCursorAtEnd(value) }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     var revealed by rememberSaveable { mutableStateOf(false) }
@@ -141,46 +150,60 @@ fun AgisTextField(
         else -> BorderStroke(1.dp, colors.borderControl)
     }
     val shape = RoundedCornerShape(AgisRadius.sm)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.xs)) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = type.body.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.accent),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            visualTransformation = if (isPassword && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
-            interactionSource = interaction,
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = label
-                error?.let { error(it) }
-            },
-            decorationBox = { field ->
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 50.dp)
-                        .background(colors.bgSurface, shape)
-                        .border(border, shape)
-                        .padding(start = AgisSpace.lg, end = if (isPassword) AgisSpace.xs else AgisSpace.lg),
-                    verticalAlignment = Alignment.CenterVertically,
+    val decorator = TextFieldDecorator { inner ->
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = 50.dp)
+                .background(colors.bgSurface, shape)
+                .border(border, shape)
+                .padding(start = AgisSpace.lg, end = if (isPassword) AgisSpace.xs else AgisSpace.lg),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = AgisSpace.md)) {
+                if (field.text.isEmpty()) Text(label, style = type.body, color = colors.textSecondary)
+                inner()
+            }
+            if (isPassword) {
+                Box(
+                    Modifier.size(TouchTarget)
+                        .clickable(role = Role.Switch) { revealed = !revealed }
+                        .semantics { contentDescription = if (revealed) "Ocultar senha" else "Mostrar senha" },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.weight(1f).padding(vertical = AgisSpace.md)) {
-                        if (value.isEmpty()) Text(label, style = type.body, color = colors.textSecondary)
-                        field()
-                    }
-                    if (isPassword) {
-                        Box(
-                            Modifier.size(TouchTarget)
-                                .clickable(role = Role.Switch) { revealed = !revealed }
-                                .semantics { contentDescription = if (revealed) "Ocultar senha" else "Mostrar senha" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(AgisIcons.Eye, null, tint = if (revealed) colors.textLink else colors.textSecondary)
-                        }
-                    }
+                    Icon(AgisIcons.Eye, null, tint = if (revealed) colors.textLink else colors.textSecondary)
                 }
-            },
-        )
+            }
+        }
+    }
+    val semantics = Modifier.fillMaxWidth().semantics {
+        contentDescription = label
+        error?.let { error(it) }
+    }
+    val textStyle = type.body.copy(color = colors.textPrimary)
+    val cursor = SolidColor(colors.accent)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.xs)) {
+        if (isPassword) {
+            BasicSecureTextField(
+                state = field,
+                modifier = semantics,
+                textStyle = textStyle,
+                cursorBrush = cursor,
+                interactionSource = interaction,
+                textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+                decorator = decorator,
+            )
+        } else {
+            BasicTextField(
+                state = field,
+                modifier = semantics,
+                textStyle = textStyle,
+                cursorBrush = cursor,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                interactionSource = interaction,
+                decorator = decorator,
+            )
+        }
         (error ?: helper)?.let { text ->
             Text(
                 text,

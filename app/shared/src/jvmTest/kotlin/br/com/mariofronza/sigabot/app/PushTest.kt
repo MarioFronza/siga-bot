@@ -61,7 +61,7 @@ class PushTest : FunSpec({
 
     test("unlinks the device on sign out") {
         val push = RecordingPush()
-        val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { json("", HttpStatusCode.NoContent) }, push = push)
+        val viewModel = ProfileViewModel(client(MemoryTokenStore(session)) { json("", HttpStatusCode.NoContent) }, push)
 
         viewModel.signOut().join()
 

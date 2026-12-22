@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,34 +27,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import br.com.mariofronza.sigabot.api.Notification
 import br.com.mariofronza.sigabot.api.NotificationKind
+import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.ToastHost
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.serialization.Serializable
-
-@Serializable
-data object Notifications
 
 private const val PREFETCH_DISTANCE = 3
 
-fun NavGraphBuilder.notifications(graph: AppGraph, navController: NavHostController, onSignedOut: () -> Unit) {
-    composable<Notifications> {
-        NotificationsScreen(viewModel { NotificationsViewModel(graph.client) }, onBack = { navController.popBackStack() }, onSignedOut)
-    }
-}
-
-@Composable
-fun NotificationsButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text("Notificações") }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit, onSignedOut: () -> Unit) {
+fun NotificationsScreen(viewModel: NotificationsViewModel, onSignedOut: () -> Unit, bottomBar: @Composable () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     OnSessionExpired(state.sessionExpired, onSignedOut)
     val list = rememberLazyListState()
@@ -67,12 +49,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit, o
     }
     Scaffold(
         snackbarHost = { ToastHost() },
-        topBar = {
-            TopAppBar(
-                title = { Text("Notificações") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Voltar") } },
-            )
-        },
+        topBar = { AgisTopBar("Notificações") },
+        bottomBar = bottomBar,
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {

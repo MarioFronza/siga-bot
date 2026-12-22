@@ -10,7 +10,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import br.com.mariofronza.sigabot.app.design.AgisBottomNav
 import br.com.mariofronza.sigabot.app.design.AgisTheme
+import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.ToastState
 
@@ -27,6 +29,18 @@ fun App(graph: AppGraph) {
 @Composable
 private fun Navigation(graph: AppGraph, navController: NavHostController, start: Any) {
     fun enter(route: Any) = navController.navigate(route) { popUpTo(navController.graph.id) { inclusive = true } }
+    fun select(tab: Tab) = navController.navigate(
+        when (tab) {
+            Tab.Grades -> Home
+            Tab.Inbox -> Notifications
+            Tab.Profile -> Profile
+        },
+    ) {
+        popUpTo<Home> { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    val signIn = { enter(SignIn) }
 
     NavHost(navController, startDestination = start) {
         composable<SignIn> {
@@ -45,20 +59,33 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
         }
         composable<Home> {
             GradesScreen(
-                viewModel { GradesViewModel(graph.client, push = graph.push) },
-                onSignedOut = { enter(SignIn) },
-                onNotifications = { navController.navigate(Notifications) },
+                viewModel { GradesViewModel(graph.client) },
+                onSignedOut = signIn,
                 onSigaCredential = { navController.navigate(UpdateSigaCredential) },
+                bottomBar = { AgisBottomNav(Tab.Grades, ::select) },
+            )
+        }
+        composable<Notifications> {
+            NotificationsScreen(
+                viewModel { NotificationsViewModel(graph.client) },
+                onSignedOut = signIn,
+                bottomBar = { AgisBottomNav(Tab.Inbox, ::select) },
+            )
+        }
+        composable<Profile> {
+            ProfileScreen(
+                viewModel { ProfileViewModel(graph.client, graph.push) },
+                onSignedOut = signIn,
+                bottomBar = { AgisBottomNav(Tab.Profile, ::select) },
             )
         }
         composable<UpdateSigaCredential> {
             SigaCredentialScreen(
                 viewModel { SigaCredentialViewModel(graph.client) },
                 onSaved = { navController.popBackStack() },
-                onSignedOut = { enter(SignIn) },
+                onSignedOut = signIn,
                 onBack = { navController.popBackStack() },
             )
         }
-        notifications(graph, navController, onSignedOut = { enter(SignIn) })
     }
 }

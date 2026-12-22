@@ -1,0 +1,38 @@
+package br.com.mariofronza.sigabot.app
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.mariofronza.sigabot.api.SigaBotClient
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class ProfileState(
+    val fullName: String = "",
+    val email: String = "",
+    val message: String? = null,
+    val signedOut: Boolean = false,
+    val sessionExpired: Boolean = false,
+)
+
+class ProfileViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
+    private val state = MutableStateFlow(ProfileState())
+    val uiState: StateFlow<ProfileState> = state.asStateFlow()
+
+    fun load(): Job = viewModelScope.launch {
+        val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
+            val user = client.me()
+            state.update { it.copy(fullName = user.fullName, email = user.email) }
+        }
+        state.update { it.copy(message = feedback?.message) }
+    }
+
+    fun signOut(): Job = viewModelScope.launch {
+        attempt { client.signOut() }
+        push.logout()
+        state.update { it.copy(signedOut = true) }
+    }
+}

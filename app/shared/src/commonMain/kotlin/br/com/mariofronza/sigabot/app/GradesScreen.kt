@@ -18,8 +18,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.api.Enrollment
+import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.ErrorToast
 import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.api.Term
@@ -40,26 +39,17 @@ import kotlin.time.Instant
 fun GradesScreen(
     viewModel: GradesViewModel,
     onSignedOut: () -> Unit,
-    onNotifications: () -> Unit,
     onSigaCredential: () -> Unit,
+    bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message)
     Scaffold(
         snackbarHost = { ToastHost() },
-        topBar = {
-            TopAppBar(
-                title = { Text("Notas") },
-                actions = {
-                    NotificationsButton(onNotifications)
-                    TextButton(onClick = onSigaCredential) { Text("Credencial Siga") }
-                    TextButton(onClick = { viewModel.signOut() }) { Text("Sair") }
-                },
-            )
-        },
+        topBar = { AgisTopBar("Notas") },
+        bottomBar = bottomBar,
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state.refreshing,

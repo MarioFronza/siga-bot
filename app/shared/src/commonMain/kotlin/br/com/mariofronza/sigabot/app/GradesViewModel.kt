@@ -30,7 +30,6 @@ data class GradesState(
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val message: String? = null,
-    val signedOut: Boolean = false,
     val sessionExpired: Boolean = false,
 ) {
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
@@ -39,7 +38,6 @@ data class GradesState(
 class GradesViewModel(
     private val client: SigaBotClient,
     private val pollInterval: Duration = 2.seconds,
-    private val push: Push = NoPush,
 ) : ViewModel() {
     private val state = MutableStateFlow(GradesState())
     val uiState: StateFlow<GradesState> = state.asStateFlow()
@@ -105,12 +103,6 @@ class GradesViewModel(
         } catch (_: Exception) {
             state.update { it.copy(message = CONNECTION_FAILED) }
         }
-    }
-
-    fun signOut(): Job = viewModelScope.launch {
-        attempt { client.signOut() }
-        push.logout()
-        state.update { it.copy(signedOut = true) }
     }
 
     companion object {

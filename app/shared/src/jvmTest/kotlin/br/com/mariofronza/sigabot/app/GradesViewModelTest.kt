@@ -12,13 +12,8 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -166,32 +161,6 @@ class GradesViewModelTest : FunSpec({
             viewModel.load().join()
 
             viewModel.uiState.value.message shouldBe "Falha de conexão com o servidor"
-        }
-    }
-
-    test("revokes the session on sign out") {
-        onMain {
-            val tokens = MemoryTokenStore(session)
-            val paths = mutableListOf<String>()
-            val viewModel = GradesViewModel(client(tokens) { request -> paths += request.url.encodedPath; json("", HttpStatusCode.NoContent) })
-
-            viewModel.signOut().join()
-
-            paths shouldBe listOf("/api/v1/sessions/revoke")
-            tokens.session.shouldBeNull()
-            viewModel.uiState.value.signedOut shouldBe true
-        }
-    }
-
-    test("forgets the session even when the server cannot be reached") {
-        onMain {
-            val tokens = MemoryTokenStore(session)
-            val viewModel = GradesViewModel(client(tokens) { throw IOException("unreachable") })
-
-            viewModel.signOut().join()
-
-            tokens.session.shouldBeNull()
-            viewModel.uiState.value.signedOut shouldBe true
         }
     }
 

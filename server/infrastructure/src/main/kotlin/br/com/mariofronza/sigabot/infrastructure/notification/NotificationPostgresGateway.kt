@@ -6,6 +6,7 @@ import br.com.mariofronza.sigabot.domain.notification.NotificationID
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.Pagination
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.persistence.jdbc
 import br.com.mariofronza.sigabot.infrastructure.persistence.jooq.tables.references.NOTIFICATIONS
@@ -34,19 +35,22 @@ class NotificationPostgresGateway(
                     message = it.message,
                     kind = NotificationKind.valueOf(it.kind),
                     createdAt = it.notNull(NOTIFICATIONS.CREATED_AT).toInstant(),
+                    period = it.periodYear?.let { year -> AcademicPeriod(year, it.notNull(NOTIFICATIONS.PERIOD_TERM)) },
                 )
             }
         Pagination(query.page, query.perPage, dsl.fetchCount(NOTIFICATIONS, ofUser).toLong(), notifications)
     }
 
-    override suspend fun create(recipient: UserID, message: String, kind: NotificationKind): Notification = jdbc {
+    override suspend fun create(recipient: UserID, message: String, kind: NotificationKind, period: AcademicPeriod?): Notification = jdbc {
         val saved = dsl.insertInto(NOTIFICATIONS)
             .set(NOTIFICATIONS.USER_ID, userKey(recipient))
             .set(NOTIFICATIONS.MESSAGE, message)
             .set(NOTIFICATIONS.KIND, kind.name)
+            .set(NOTIFICATIONS.PERIOD_YEAR, period?.year)
+            .set(NOTIFICATIONS.PERIOD_TERM, period?.term)
             .returning(NOTIFICATIONS.ID, NOTIFICATIONS.CREATED_AT)
             .fetchSingle()
-        Notification(NotificationID(saved.notNull(NOTIFICATIONS.ID)), recipient, message, kind, saved.notNull(NOTIFICATIONS.CREATED_AT).toInstant())
+        Notification(NotificationID(saved.notNull(NOTIFICATIONS.ID)), recipient, message, kind, saved.notNull(NOTIFICATIONS.CREATED_AT).toInstant(), period)
     }
 
     override suspend fun saveForEveryActiveUser(message: String, kind: NotificationKind): Unit = jdbc {

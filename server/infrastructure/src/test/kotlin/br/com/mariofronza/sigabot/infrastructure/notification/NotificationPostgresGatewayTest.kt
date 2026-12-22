@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.infrastructure.notification
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.notification.NotificationKind
 import br.com.mariofronza.sigabot.domain.pagination.SearchQuery
+import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.user.AcademicAccount
 import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.User
@@ -36,6 +37,14 @@ class NotificationPostgresGatewayTest : FunSpec() {
             val stored = notifications.findByRecipient(user.id, SearchQuery(0, 20)).items.single()
             stored.message shouldBe "Nova nota em Banco de Dados"
             stored.kind shouldBe NotificationKind.GRADE_POSTED
+        }
+
+        test("keeps the term of a grade notification and none for an announcement") {
+            val user = newUser()
+            notifications.create(user.id, "Nova nota em Banco de Dados", NotificationKind.GRADE_POSTED, AcademicPeriod(2026, 1))
+            notifications.create(user.id, "As notas saíram", NotificationKind.ANNOUNCEMENT)
+
+            notifications.findByRecipient(user.id, SearchQuery(0, 20)).items.map { it.period } shouldBe listOf(null, AcademicPeriod(2026, 1))
         }
 
         test("pages a user's notifications newest first") {

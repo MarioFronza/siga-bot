@@ -65,7 +65,7 @@ class DefaultSyncStudentUseCase(
         logger.info("New grade for user {} in {}", student.id, event.offering.subject)
         val message = "${student.username}, você possui uma nota nova da matéria ${event.offering.subject}"
         outbox.add(student.id, message)
-        notifications.create(student.id, message, NotificationKind.GRADE_POSTED)
+        notifications.create(student.id, message, NotificationKind.GRADE_POSTED, event.offering.period)
     }
 
     private fun systemFor(account: AcademicAccount) =

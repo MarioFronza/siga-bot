@@ -1285,6 +1285,17 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "term": {
+            "description": "Term of the grade for GRADE_POSTED; null for announcements and for notifications stored before terms were kept",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Term"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

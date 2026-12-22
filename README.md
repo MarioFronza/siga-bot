@@ -44,6 +44,8 @@ cp .env.example .env
 | `SECRETKEY` | exactly 32 chars, used to encrypt SIGA credentials, e.g. `openssl rand -hex 16` |
 | `ONESIGNAL_APIKEY` | OneSignal REST API key |
 | `ADMIN_EMAILS` | optional, comma-separated. Listed users get the `ADMIN` role at startup, and listed emails get it at sign-up |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_FROM` | optional. The SMTP server that sends password reset emails. `SMTP_PORT` defaults to `587` with STARTTLS, and `465` uses implicit TLS. Any provider works. Without `SMTP_HOST` a reset request still answers `202`, and the server only logs that no email was sent |
+| `PUBLIC_URL` | required with `SMTP_HOST`. The address the app is served at, e.g. `https://siga.example.com`, used to build the reset link |
 | `SIGA_YEAR` / `SIGA_TERM` | optional. By default the hourly job syncs the most recent period SIGA lists, so nothing changes across a semester boundary. Set both to pin a period, e.g. `2026` / `1` |
 
 With Docker Compose, after building the distribution the image packages:
@@ -222,6 +224,8 @@ A rate-limited request answers `429` with `Retry-After: <seconds>` and a problem
 | `POST /api/v1/sessions` | public | log in |
 | `POST /api/v1/sessions/refresh` | public | trade a refresh token for new tokens |
 | `POST /api/v1/sessions/revoke` | public | log out |
+| `POST /api/v1/password-resets` | public | email a link to set a new password |
+| `PUT /api/v1/password-resets/{token}` | public | set a new password from that link |
 | `GET /api/v1/me` | authenticated | the signed-in user |
 | `DELETE /api/v1/me` | authenticated | delete the account with `{ "password" }`, signing every device out; a wrong password answers `403` on `password` |
 | `GET /api/v1/me/terms` | `STUDENT` | terms with grades, newest first |
@@ -280,6 +284,22 @@ Response `200` has the same body as `/sessions`, with a new refresh token. The o
 ### `POST /api/v1/sessions/revoke`
 
 Logs out. Same body as `/sessions/refresh`. It answers `204` and revokes every refresh token of that session.
+
+### `POST /api/v1/password-resets`
+
+```json
+{ "email": "ana@edu.udesc.br" }
+```
+
+Response `202`, whether or not the email is registered, so the answer never tells who has an account. A registered address gets an email with a single-use link to `{PUBLIC_URL}/reset-password?token=...`, valid for 30 minutes. Only a hash of the token is stored.
+
+### `PUT /api/v1/password-resets/{token}`
+
+```json
+{ "password": "new-password" }
+```
+
+Response `204`. It revokes every refresh token of the account, so every device signs in again. It answers `400` on `password` under 8 characters, and `410` when the link expired or was already used.
 
 ### `GET /api/v1/me/terms`
 

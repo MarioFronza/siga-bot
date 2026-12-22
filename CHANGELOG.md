@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.5.0](https://github.com/MarioFronza/siga-bot/compare/v3.4.2...v3.5.0) (2026-12-22)
+
+
+### Features
+
+* **app:** agis design system and student screens ([668b4b3](https://github.com/MarioFronza/siga-bot/commit/668b4b3a7c7aaf158065206f8361cf1ab9995d1e))
+
+
+### Bug Fixes
+
+* **deps:** bump flyway from 12.11.0 to 13.15.0 ([#179](https://github.com/MarioFronza/siga-bot/issues/179)) ([6064d3a](https://github.com/MarioFronza/siga-bot/commit/6064d3ab19e9a7c8db05ba8eed1f8f557e804601))
+* **deps:** bump the gradle group across 1 directory with 34 updates ([#218](https://github.com/MarioFronza/siga-bot/issues/218)) ([cfc602e](https://github.com/MarioFronza/siga-bot/commit/cfc602e81f1cb4d3fe9bc4d3108aec08a87bb07c))
+* **docker:** remove the pebble binary from the image ([#180](https://github.com/MarioFronza/siga-bot/issues/180)) ([b9b3aa6](https://github.com/MarioFronza/siga-bot/commit/b9b3aa6c92d5640fb71e165ccb19786d412afa96))
+
 ## [3.4.2](https://github.com/MarioFronza/siga-bot/compare/v3.4.1...v3.4.2) (2026-12-12)
 
 

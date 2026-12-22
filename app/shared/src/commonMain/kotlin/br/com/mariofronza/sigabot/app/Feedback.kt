@@ -13,6 +13,7 @@ data class Feedback(
 )
 
 internal const val WRONG_CREDENTIALS = "E-mail ou senha incorretos"
+internal const val WRONG_PASSWORD = "Senha incorreta"
 internal const val SERVER_UNAVAILABLE = "Servidor indisponível, tente novamente mais tarde"
 internal const val CONNECTION_FAILED = "Falha de conexão com o servidor"
 
@@ -35,6 +36,7 @@ internal fun feedbackOf(failure: ApiException): Feedback {
         .toMap()
     return when {
         failure.status == 401 -> Feedback(errors = mapOf(Field.Password to WRONG_CREDENTIALS))
+        failure.status == 403 && Field.Password in fieldErrors -> Feedback(errors = mapOf(Field.Password to WRONG_PASSWORD))
         failure.status == 409 -> conflict(fieldOf(problem?.field))
         failure.status == 429 -> Feedback(message = tooManyAttempts(failure.retryAfter), retryAfter = failure.retryAfter)
         fieldErrors.isNotEmpty() -> Feedback(errors = fieldErrors)

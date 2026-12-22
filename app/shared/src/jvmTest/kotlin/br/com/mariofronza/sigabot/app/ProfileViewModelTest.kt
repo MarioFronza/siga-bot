@@ -63,6 +63,46 @@ class ProfileViewModelTest : FunSpec({
         }
     }
 
+    test("deletes the account with the password and signs out of push") {
+        onMain {
+            val tokens = MemoryTokenStore(session)
+            val push = RecordingPush()
+            val requests = mutableListOf<String>()
+            val viewModel = ProfileViewModel(
+                client(tokens) { request ->
+                    requests += "${request.method.value} ${request.url.encodedPath} ${(request.body as TextContent).text}"
+                    json("", HttpStatusCode.NoContent)
+                },
+                push,
+            )
+
+            viewModel.deleteAccount("secret").join()
+
+            requests shouldBe listOf("""DELETE /api/v1/me {"password":"secret"}""")
+            tokens.session.shouldBeNull()
+            push.events shouldBe listOf("logout")
+            viewModel.uiState.value.signedOut shouldBe true
+            viewModel.uiState.value.deleting shouldBe false
+        }
+    }
+
+    test("keeps the account and says the password is wrong") {
+        onMain {
+            val tokens = MemoryTokenStore(session)
+            val viewModel = ProfileViewModel(
+                client(tokens) {
+                    json("""{"status":403,"errors":[{"field":"password","message":"Wrong password"}]}""", HttpStatusCode.Forbidden)
+                },
+            )
+
+            viewModel.deleteAccount("wrong").join()
+
+            viewModel.uiState.value.deleteFeedback.errors shouldBe mapOf(Field.Password to "Senha incorreta")
+            viewModel.uiState.value.signedOut shouldBe false
+            tokens.session shouldBe session
+        }
+    }
+
     test("revokes the session on sign out") {
         onMain {
             val tokens = MemoryTokenStore(session)

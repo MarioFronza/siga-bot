@@ -13,12 +13,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.mariofronza.sigabot.app.design.AgisDialog
 import br.com.mariofronza.sigabot.app.design.AgisIcons
 import br.com.mariofronza.sigabot.app.design.AgisSpace
+import br.com.mariofronza.sigabot.app.design.AgisTextField
 import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.Avatar
@@ -40,6 +45,7 @@ fun ProfileScreen(
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var deleting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
@@ -64,9 +70,35 @@ fun ProfileScreen(
                 }
                 ListGroup {
                     ListRow("Sair", AgisIcons.Logout, { viewModel.signOut() }, danger = true)
+                    ListDivider()
+                    ListRow("Excluir conta", AgisIcons.Trash, { deleting = true }, danger = true)
                 }
             }
         }
+    }
+    if (deleting) DeleteAccountDialog(state, onDelete = { viewModel.deleteAccount(it) }, onDismiss = { deleting = false })
+}
+
+@Composable
+private fun DeleteAccountDialog(state: ProfileState, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
+    var password by rememberSaveable { mutableStateOf("") }
+    AgisDialog(
+        "Excluir sua conta?",
+        "Isso remove suas notas, notificações e credencial do SIGA e encerra a sessão em todos os aparelhos. Não dá para desfazer.",
+        "Excluir conta",
+        onConfirm = { onDelete(password) },
+        onDismiss = onDismiss,
+        destructive = true,
+        confirming = state.deleting,
+    ) {
+        AgisTextField(
+            password,
+            { password = it },
+            "Sua senha",
+            error = state.deleteFeedback.errors[Field.Password],
+            helper = "Digite sua senha para confirmar",
+            isPassword = true,
+        )
     }
 }
 

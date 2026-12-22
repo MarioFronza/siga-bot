@@ -18,6 +18,8 @@ data class ProfileState(
     val signedOut: Boolean = false,
     val sessionExpired: Boolean = false,
     val syncsRequested: Int = 0,
+    val deleting: Boolean = false,
+    val deleteFeedback: Feedback = Feedback(),
 )
 
 class ProfileViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
@@ -39,6 +41,16 @@ class ProfileViewModel(private val client: SigaBotClient, private val push: Push
             state.update { it.copy(syncsRequested = it.syncsRequested + 1) }
         }
         state.update { it.copy(message = feedback?.message) }
+    }
+
+    fun deleteAccount(password: String): Job = viewModelScope.launch {
+        state.update { it.copy(deleting = true, deleteFeedback = Feedback()) }
+        val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
+            client.deleteMe(password)
+            push.logout()
+            state.update { it.copy(signedOut = true) }
+        }
+        state.update { it.copy(deleting = false, deleteFeedback = feedback ?: Feedback()) }
     }
 
     fun signOut(): Job = viewModelScope.launch {

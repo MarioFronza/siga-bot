@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -68,11 +69,16 @@ private fun icon(vararg paths: String) = lazy {
 }
 
 @Composable
-fun AgisSpinner(contentDescription: String?, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+fun AgisSpinner(
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    tint: Color = LocalContentColor.current,
+) {
     val turn by rememberInfiniteTransition().animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
     )
-    Icon(AgisIcons.Loader, contentDescription, modifier.size(size).rotate(turn))
+    Icon(AgisIcons.Loader, contentDescription, modifier.size(size).rotate(turn), tint = tint)
 }

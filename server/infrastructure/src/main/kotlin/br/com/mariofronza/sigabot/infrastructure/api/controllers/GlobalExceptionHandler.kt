@@ -8,6 +8,7 @@ import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.exceptions.DomainError
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidCredentials
+import br.com.mariofronza.sigabot.domain.exceptions.ResetLinkExpired
 import br.com.mariofronza.sigabot.domain.exceptions.WrongPassword
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidRefreshToken
@@ -84,6 +85,7 @@ fun problemOf(error: DomainError): ProblemException = when (error) {
     is UserNotFound -> ProblemException(HttpStatusCode.NotFound, "User ${error.id} not found")
     is InvalidRefreshToken -> ProblemException(HttpStatusCode.Unauthorized, "Invalid refresh token: ${error.reason}")
     InvalidCredentials -> ProblemException(HttpStatusCode.Unauthorized)
+    ResetLinkExpired -> ProblemException(HttpStatusCode.Gone, "This password reset link expired or was already used.")
     WrongPassword -> ProblemException(
         HttpStatusCode.Forbidden,
         "Wrong password.",

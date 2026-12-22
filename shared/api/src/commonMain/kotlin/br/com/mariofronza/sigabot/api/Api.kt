@@ -27,6 +27,14 @@ class Api {
     }
 
     @Serializable
+    @Resource("password-resets")
+    class PasswordResets(val parent: Api = Api()) {
+        @Serializable
+        @Resource("{token}")
+        class Token(val parent: PasswordResets = PasswordResets(), val token: String)
+    }
+
+    @Serializable
     @Resource("me")
     class Me(val parent: Api = Api()) {
         @Serializable

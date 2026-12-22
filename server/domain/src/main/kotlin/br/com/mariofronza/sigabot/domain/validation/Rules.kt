@@ -14,3 +14,7 @@ fun notBlank(value: String): String = value.also { ensure(it.isNotBlank()) { "mu
 context(_: Raise<String>)
 fun atMost(length: Int, value: String): String =
     value.also { ensure(it.length <= length) { "size must be between 0 and $length" } }
+
+context(_: Raise<String>)
+fun atLeast(length: Int, value: String): String =
+    value.also { ensure(it.length >= length) { "size must be at least $length" } }

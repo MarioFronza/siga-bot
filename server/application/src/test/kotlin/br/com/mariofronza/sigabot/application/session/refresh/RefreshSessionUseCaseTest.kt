@@ -32,6 +32,9 @@ class RefreshSessionUseCaseTest : FunSpec({
         val all = mutableMapOf<SessionID, RefreshToken>()
         override suspend fun save(token: RefreshToken) { all[token.id] = token }
         override suspend fun findByHash(tokenHash: ByteArray) = all.values.firstOrNull { it.tokenHash.contentEquals(tokenHash) }
+        override suspend fun revokeAllOf(userId: br.com.mariofronza.sigabot.domain.user.UserID, now: Instant) {
+            all.replaceAll { _, token -> if (token.userId == userId) token.revoke(now) else token }
+        }
         override suspend fun revokeFamily(familyId: UUID, now: Instant) {
             all.replaceAll { _, token -> if (token.familyId == familyId) token.revoke(now) else token }
         }

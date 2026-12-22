@@ -56,5 +56,12 @@ class SessionPostgresGateway(
             .execute()
     }
 
+    override suspend fun revokeAllOf(userId: UserID, now: Instant): Unit = jdbc {
+        dsl.update(REFRESH_TOKENS)
+            .set(REFRESH_TOKENS.REVOKED_AT, now.utc())
+            .where(REFRESH_TOKENS.USER_ID.eq(userKey(userId)).and(REFRESH_TOKENS.REVOKED_AT.isNull))
+            .execute()
+    }
+
     private fun Instant.utc(): OffsetDateTime = atOffset(ZoneOffset.UTC)
 }

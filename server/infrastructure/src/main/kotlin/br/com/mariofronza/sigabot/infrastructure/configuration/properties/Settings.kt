@@ -16,6 +16,8 @@ data class Settings(
     val sigaPeriod: AcademicPeriod?,
     val port: Int,
     val rateLimitPerMinute: Int,
+    val smtp: Smtp? = null,
+    val publicUrl: String? = null,
 ) {
     companion object {
         fun from(environment: Map<String, String>): Settings {
@@ -36,10 +38,32 @@ data class Settings(
                 sigaPeriod = if (year != null && term != null) AcademicPeriod(year, term) else null,
                 port = optional("SERVER_PORT")?.toInt() ?: DEFAULT_PORT,
                 rateLimitPerMinute = optional("SECURITY_RATELIMIT_PERMINUTE")?.toInt() ?: DEFAULT_RATE_LIMIT,
+                smtp = optional("SMTP_HOST")?.let { host ->
+                    check(optional("PUBLIC_URL") != null) { "PUBLIC_URL is required with SMTP_HOST, to build the reset link" }
+                    Smtp(
+                        host = host,
+                        port = optional("SMTP_PORT")?.toInt() ?: DEFAULT_SMTP_PORT,
+                        username = optional("SMTP_USERNAME"),
+                        password = optional("SMTP_PASSWORD"),
+                        from = checkNotNull(optional("SMTP_FROM")) { "SMTP_FROM is required with SMTP_HOST" },
+                    )
+                },
+                publicUrl = optional("PUBLIC_URL"),
             )
         }
 
         private const val DEFAULT_PORT = 8080
         private const val DEFAULT_RATE_LIMIT = 10
+        private const val DEFAULT_SMTP_PORT = 587
     }
+}
+
+data class Smtp(
+    val host: String,
+    val port: Int,
+    val username: String?,
+    val password: String?,
+    val from: String,
+) {
+    override fun toString() = "Smtp(host=$host, port=$port, username=$username, from=$from)"
 }

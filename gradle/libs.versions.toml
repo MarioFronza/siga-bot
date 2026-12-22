@@ -21,6 +21,7 @@ logback = "1.6.10"
 junit-platform = "6.1.3"
 arrow = "2.4.0"
 bcrypt = "0.10.2"
+angus-mail = "2.0.5"
 agp = "9.5.3"
 compose-multiplatform = "1.13.0"
 compose-material3 = "1.13.0"
@@ -79,6 +80,7 @@ arrow-fx-coroutines = { module = "io.arrow-kt:arrow-fx-coroutines", version.ref 
 suspendapp = { module = "io.arrow-kt:suspendapp", version.ref = "arrow" }
 suspendapp-ktor = { module = "io.arrow-kt:suspendapp-ktor", version.ref = "arrow" }
 bcrypt = { module = "at.favre.lib:bcrypt", version.ref = "bcrypt" }
+angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angus-mail" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }

@@ -39,6 +39,10 @@ data object InvalidCredentials : SessionError
 
 data class InvalidRefreshToken(val reason: String) : SessionError
 
+sealed interface PasswordResetError : DomainError
+
+data object ResetLinkExpired : PasswordResetError
+
 sealed interface AcademicSystemError : DomainError
 
 data object SigaCredentialRejected : AcademicSystemError

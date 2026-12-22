@@ -16,6 +16,8 @@ object ApiFixtures {
         listUsers = mockk(relaxed = true),
         updateCredential = mockk(relaxed = true),
         deleteUser = mockk(relaxed = true),
+        requestPasswordReset = mockk(relaxed = true),
+        resetPassword = mockk(relaxed = true),
         requestSync = mockk(relaxed = true),
         getSyncStatus = mockk(relaxed = true),
         listEnrolledPeriods = mockk(relaxed = true),

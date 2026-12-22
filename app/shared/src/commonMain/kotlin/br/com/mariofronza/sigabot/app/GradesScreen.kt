@@ -1,6 +1,25 @@
 package br.com.mariofronza.sigabot.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import br.com.mariofronza.sigabot.app.design.ButtonStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +33,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,6 +66,7 @@ import br.com.mariofronza.sigabot.app.design.EmptyState
 import br.com.mariofronza.sigabot.app.design.ErrorToast
 import br.com.mariofronza.sigabot.app.design.StatusBadge
 import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.TouchTarget
 import kotlin.time.Instant
 
 private const val MIN_ATTENDANCE = 75.0
@@ -61,6 +79,7 @@ fun GradesScreen(
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var picking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.load() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message)
@@ -83,10 +102,18 @@ fun GradesScreen(
             verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
         ) {
             if (state.credentialRejected) item { CredentialBanner(onSigaCredential) }
-            state.selected?.let { term -> item { Summary(term, state) } }
-            if (state.terms.size > 1) item { TermPicker(state.terms, state.selected, viewModel::select) }
+            state.selected?.let { term -> item { Summary(term, state, onPickTerm = { picking = true }) } }
             items(state.enrollments, key = { it.subject + it.classSection }) { EnrollmentCard(it) }
         }
+    }
+    if (picking) {
+        TermSheet(
+            state.terms,
+            state.selected,
+            onSelect = { viewModel.select(it); picking = false },
+            onSyncAll = { viewModel.refresh(everyTerm = true); picking = false },
+            onDismiss = { picking = false },
+        )
     }
 }
 
@@ -112,7 +139,7 @@ private fun HomeHeader(firstName: String, syncing: Boolean, onSync: () -> Unit) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Summary(term: Term, state: GradesState) {
+private fun Summary(term: Term, state: GradesState, onPickTerm: () -> Unit) {
     val colors = AgisTheme.colors
     Column(
         Modifier.fillMaxWidth().background(colors.bgSurfaceAlt, RoundedCornerShape(AgisRadius.lg)).padding(AgisSpace.lg),
@@ -120,7 +147,7 @@ private fun Summary(term: Term, state: GradesState) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Média do período", style = AgisTheme.type.caption, color = colors.textSecondary)
-            Text(term.label, style = AgisTheme.type.label)
+            TermChip(term, onPickTerm)
         }
         Text(state.average?.let(::formatGrade) ?: "—", style = AgisTheme.type.display)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm), verticalArrangement = Arrangement.spacedBy(AgisSpace.sm)) {
@@ -211,10 +238,59 @@ private fun CredentialBanner(onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun TermPicker(terms: List<Term>, selected: Term?, onSelect: (Term) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(terms) { term ->
-            FilterChip(selected = term == selected, onClick = { onSelect(term) }, label = { Text(term.label) })
+private fun TermChip(term: Term, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clearAndSetSemantics {
+                contentDescription = "Período ${term.label}, alterar"
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .heightIn(min = TouchTarget).clickable(interactionSource = null, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.background(AgisTheme.colors.bgElevated, CircleShape).height(32.dp).padding(start = AgisSpace.md, end = AgisSpace.sm),
+            horizontalArrangement = Arrangement.spacedBy(AgisSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(term.label, style = AgisTheme.type.label)
+            Icon(AgisIcons.ChevronDown, null, Modifier.size(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TermSheet(terms: List<Term>, selected: Term?, onSelect: (Term) -> Unit, onSyncAll: () -> Unit, onDismiss: () -> Unit) {
+    val colors = AgisTheme.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.bgSurfaceAlt,
+        contentColor = colors.textPrimary,
+        scrimColor = colors.scrim,
+        shape = RoundedCornerShape(topStart = AgisRadius.lg, topEnd = AgisRadius.lg),
+        dragHandle = { Box(Modifier.padding(top = AgisSpace.md, bottom = AgisSpace.sm).size(48.dp, 5.dp).background(colors.border, CircleShape)) },
+    ) {
+        Column(
+            Modifier.padding(start = AgisSpace.lg, end = AgisSpace.lg, bottom = AgisSpace.xl).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(AgisSpace.sm),
+        ) {
+            Text("Período", style = AgisTheme.type.heading, modifier = Modifier.padding(bottom = AgisSpace.xs).semantics { heading() })
+            terms.forEach { term ->
+                val on = term == selected
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(AgisRadius.sm))
+                        .background(if (on) colors.accentContainer else Color.Transparent)
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(term) })
+                        .padding(horizontal = AgisSpace.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(term.label, style = AgisTheme.type.bodyStrong, color = if (on) colors.textPrimary else colors.textSecondary, modifier = Modifier.weight(1f))
+                    if (on) Icon(AgisIcons.Check, null, tint = colors.accent)
+                }
+            }
+            AgisButton("Sincronizar todos os períodos", onSyncAll, Modifier.padding(top = AgisSpace.sm), style = ButtonStyle.Secondary, icon = AgisIcons.Sync)
         }
     }
 }

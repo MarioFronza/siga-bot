@@ -66,10 +66,11 @@ class GradesViewModel(
         }
     }
 
-    fun refresh(): Job = viewModelScope.launch {
+    fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {
         state.update { it.copy(refreshing = true, message = null) }
         guarded {
-            client.requestSync(state.value.selected?.let(SyncRequest::of) ?: SyncRequest.everything())
+            val term = state.value.selected.takeUnless { everyTerm }
+            client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
             reload(state.value.selected, awaitSync())
         }
         state.update { it.copy(refreshing = false) }

@@ -158,6 +158,16 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("syncs every term on request even with a term selected") {
+        val server = Server()
+        grades(server) { viewModel ->
+            viewModel.refresh(everyTerm = true).join()
+
+            server.syncBodies shouldBe listOf("""{"scope":"full"}""")
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
     test("syncs the selected term, polls while the sync runs, then reloads the grades") {
         val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), status(running = true), status(syncedAt = "2026-11-21T09:00:00Z"))))
         grades(server) { viewModel ->

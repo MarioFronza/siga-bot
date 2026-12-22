@@ -8,6 +8,7 @@ import br.com.mariofronza.sigabot.api.SignUpRequest
 import br.com.mariofronza.sigabot.api.TokenStore
 import br.com.mariofronza.sigabot.api.User
 import br.com.mariofronza.sigabot.domain.user.Email
+import br.com.mariofronza.sigabot.infrastructure.FakeMailer
 import br.com.mariofronza.sigabot.infrastructure.FakePush
 import br.com.mariofronza.sigabot.infrastructure.FakeSiga
 import br.com.mariofronza.sigabot.infrastructure.api.api
@@ -48,6 +49,7 @@ abstract class E2ESpec(body: E2ESpec.() -> Unit) : FunSpec() {
 
     val siga = FakeSiga()
     val push = FakePush()
+    val mail = FakeMailer()
     val adminEmail = unique("admin")
 
     private val settings = Settings(
@@ -64,7 +66,7 @@ abstract class E2ESpec(body: E2ESpec.() -> Unit) : FunSpec() {
         rateLimitPerMinute = 1000,
     )
 
-    val app by lazy { AppConfig(E2EDatabase.dsl, settings, listOf(siga), push, PrometheusMeterRegistry(PrometheusConfig.DEFAULT), Clock.systemUTC()) }
+    val app by lazy { AppConfig(E2EDatabase.dsl, settings, listOf(siga), push, mail, PrometheusMeterRegistry(PrometheusConfig.DEFAULT), Clock.systemUTC()) }
 
     fun e2e(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application { api(app.apiDependencies { true }) }

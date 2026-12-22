@@ -13,8 +13,10 @@ import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
 import br.com.mariofronza.sigabot.domain.exceptions.NotificationError
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.notification.PushGateway
+import br.com.mariofronza.sigabot.domain.passwordreset.PasswordResetMailer
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.domain.user.Email
 import br.com.mariofronza.sigabot.domain.user.UserID
 import br.com.mariofronza.sigabot.infrastructure.configuration.security.JWTUtil
 import br.com.mariofronza.sigabot.infrastructure.enrollment.EnrollmentPostgresGateway
@@ -86,4 +88,15 @@ class FakePush : PushGateway {
     override suspend fun sendTo(recipient: UserID, message: String) {
         direct += recipient to message
     }
+}
+
+class FakeMailer : PasswordResetMailer {
+
+    val sent = mutableListOf<Pair<Email, String>>()
+
+    override suspend fun send(to: Email, token: String) {
+        sent += to to token
+    }
+
+    fun tokenFor(email: String) = sent.last { it.first.value == email }.second
 }

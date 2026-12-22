@@ -24,6 +24,8 @@ data class User(
 
     fun rename(fullName: String) = copy(fullName = fullName)
 
+    fun changePassword(passwordHash: String) = copy(passwordHash = passwordHash)
+
     fun grant(role: Role) = copy(roles = roles + role)
 
     fun replaceAccount(account: AcademicAccount) =

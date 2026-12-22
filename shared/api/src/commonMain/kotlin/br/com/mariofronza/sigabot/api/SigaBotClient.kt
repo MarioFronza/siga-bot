@@ -68,6 +68,14 @@ class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: Htt
         }
     }
 
+    suspend fun requestPasswordReset(email: String) {
+        http.post(Api.PasswordResets()) { setBody(PasswordResetRequest(email)) }.ensureSuccess()
+    }
+
+    suspend fun resetPassword(token: String, password: String) {
+        http.put(Api.PasswordResets.Token(token = token)) { setBody(NewPasswordRequest(password)) }.ensureSuccess()
+    }
+
     suspend fun me(): User = authorized { auth -> http.get(Api.Me(), auth) }.decode()
 
     suspend fun deleteMe(password: String) {

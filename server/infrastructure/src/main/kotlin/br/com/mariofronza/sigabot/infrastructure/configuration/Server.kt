@@ -10,6 +10,8 @@ import br.com.mariofronza.sigabot.infrastructure.configuration.properties.Settin
 import br.com.mariofronza.sigabot.infrastructure.enrollment.udescSiga
 import br.com.mariofronza.sigabot.infrastructure.notification.OneSignalPushGateway
 import br.com.mariofronza.sigabot.infrastructure.notification.onesignal.OneSignalService
+import br.com.mariofronza.sigabot.infrastructure.passwordreset.SmtpPasswordResetMailer
+import br.com.mariofronza.sigabot.infrastructure.passwordreset.UnconfiguredPasswordResetMailer
 import br.com.mariofronza.sigabot.infrastructure.persistence.dataSource
 import br.com.mariofronza.sigabot.infrastructure.persistence.dslContext
 import br.com.mariofronza.sigabot.infrastructure.persistence.migrate
@@ -29,7 +31,8 @@ suspend fun ResourceScope.start(settings: Settings) {
     migrate(dataSource)
     val metrics = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
     val push = OneSignalPushGateway(OneSignalService(settings.oneSignalApiKey, settings.oneSignalBaseUrl))
-    val app = AppConfig(dslContext(dataSource), settings, listOf(udescSiga()), push, metrics, Clock.systemUTC())
+    val mailer = settings.smtp?.let { SmtpPasswordResetMailer(it, checkNotNull(settings.publicUrl)) } ?: UnconfiguredPasswordResetMailer
+    val app = AppConfig(dslContext(dataSource), settings, listOf(udescSiga()), push, mailer, metrics, Clock.systemUTC())
 
     app.userUseCases.grantAdmins.execute()
 

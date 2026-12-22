@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.ktor.client.encoding)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ksoup)
+    implementation(libs.angus.mail)
 
     implementation(libs.jooq)
     implementation(libs.hikari)

@@ -23,6 +23,12 @@ data class Credentials(val email: String, val password: String)
 data class DeleteAccountRequest(val password: String)
 
 @Serializable
+data class PasswordResetRequest(val email: String)
+
+@Serializable
+data class NewPasswordRequest(val password: String)
+
+@Serializable
 data class Session(val accessToken: String, val refreshToken: String, val userId: String)
 
 @Serializable

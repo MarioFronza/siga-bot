@@ -11,6 +11,8 @@ import br.com.mariofronza.sigabot.application.session.revoke.RevokeSessionUseCas
 import br.com.mariofronza.sigabot.application.sync.request.RequestSyncUseCase
 import br.com.mariofronza.sigabot.application.sync.retrieve.get.GetSyncStatusUseCase
 import br.com.mariofronza.sigabot.application.user.create.CreateUserUseCase
+import br.com.mariofronza.sigabot.application.passwordreset.request.RequestPasswordResetUseCase
+import br.com.mariofronza.sigabot.application.passwordreset.reset.ResetPasswordUseCase
 import br.com.mariofronza.sigabot.application.user.delete.DeleteUserUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.GetUserByEmailUseCase
 import br.com.mariofronza.sigabot.application.user.retrieve.get.UserOutput
@@ -62,6 +64,8 @@ abstract class ApiSpec(body: ApiSpec.() -> Unit) : FunSpec() {
     val listUsers: ListUsersUseCase = mockk()
     val updateCredential: UpdateCredentialUseCase = mockk()
     val deleteUser: DeleteUserUseCase = mockk()
+    val requestPasswordReset: RequestPasswordResetUseCase = mockk()
+    val resetPassword: ResetPasswordUseCase = mockk()
     val requestSync: RequestSyncUseCase = mockk(relaxed = true)
     val getSyncStatus: GetSyncStatusUseCase = mockk()
     val listEnrolledPeriods: ListEnrolledPeriodsUseCase = mockk()
@@ -80,6 +84,8 @@ abstract class ApiSpec(body: ApiSpec.() -> Unit) : FunSpec() {
         listUsers = listUsers,
         updateCredential = updateCredential,
         deleteUser = deleteUser,
+        requestPasswordReset = requestPasswordReset,
+        resetPassword = resetPassword,
         requestSync = requestSync,
         getSyncStatus = getSyncStatus,
         listEnrolledPeriods = listEnrolledPeriods,

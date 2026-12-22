@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.0](https://github.com/MarioFronza/siga-bot/compare/v3.5.0...v3.6.0) (2026-12-22)
+
+
+### Features
+
+* **app:** side bar and card grid on wide windows ([#219](https://github.com/MarioFronza/siga-bot/issues/219)) ([81dc344](https://github.com/MarioFronza/siga-bot/commit/81dc3446c10ac6f3a3ef828247a19f5d108d07a7))
+
 ## [3.5.0](https://github.com/MarioFronza/siga-bot/compare/v3.4.2...v3.5.0) (2026-12-22)
 
 

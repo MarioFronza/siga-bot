@@ -11,6 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,6 +82,50 @@ fun AgisBottomNav(selected: Tab, onSelect: (Tab) -> Unit) {
                     Icon(tab.icon, null, tint = if (on) colors.accent else colors.textSecondary)
                 }
                 Text(tab.label, style = AgisTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary)
+            }
+        }
+    }
+}
+
+private val Wide = 840.dp
+
+/** Bottom bar on phones; on wide windows a side bar and the content centered up to a readable width. */
+@Composable
+fun AgisNavFrame(selected: Tab, onSelect: (Tab) -> Unit, content: @Composable (bottomBar: @Composable () -> Unit) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(AgisTheme.colors.bgCanvas)) {
+        if (maxWidth < Wide) {
+            content { AgisBottomNav(selected, onSelect) }
+            return@BoxWithConstraints
+        }
+        Row(Modifier.fillMaxSize()) {
+            AgisSideNav(selected, onSelect)
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content {} }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgisSideNav(selected: Tab, onSelect: (Tab) -> Unit) {
+    val colors = AgisTheme.colors
+    Column(
+        Modifier.width(240.dp).fillMaxHeight().background(colors.bgDeep).padding(AgisSpace.lg).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.xs),
+    ) {
+        Brand(Modifier.padding(start = AgisSpace.md, top = AgisSpace.sm, bottom = AgisSpace.xl))
+        Tab.entries.forEach { tab ->
+            val on = tab == selected
+            Row(
+                Modifier.fillMaxWidth().height(TouchTarget)
+                    .background(if (on) colors.accentContainer else Color.Transparent, RoundedCornerShape(AgisRadius.md))
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = AgisSpace.md),
+                horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(tab.icon, null, tint = if (on) colors.accent else colors.textSecondary)
+                Text(tab.label, style = AgisTheme.type.body, color = if (on) colors.textPrimary else colors.textSecondary)
             }
         }
     }

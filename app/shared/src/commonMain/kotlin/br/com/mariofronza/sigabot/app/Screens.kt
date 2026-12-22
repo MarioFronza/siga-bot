@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.app.design.AgisButton
 import br.com.mariofronza.sigabot.app.design.AgisTextField
+import br.com.mariofronza.sigabot.app.design.AgisTheme
+import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.app.design.ButtonStyle
 
 @Composable
@@ -75,14 +77,14 @@ fun SigaCredentialScreen(
 
 @Composable
 private fun Form(title: String, message: String?, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold { padding ->
+    ErrorToast(message)
+    Scaffold(snackbarHost = { ToastHost() }) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Text(title, style = AgisTheme.type.title)
             Column(
                 modifier = Modifier.widthIn(max = 480.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

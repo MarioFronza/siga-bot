@@ -33,6 +33,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import br.com.mariofronza.sigabot.api.Notification
 import br.com.mariofronza.sigabot.api.NotificationKind
+import br.com.mariofronza.sigabot.app.design.ToastHost
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.Serializable
 
@@ -64,6 +65,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit) {
         }.distinctUntilChanged().collect { nearEnd -> if (nearEnd) viewModel.loadMore() }
     }
     Scaffold(
+        snackbarHost = { ToastHost() },
         topBar = {
             TopAppBar(
                 title = { Text("Notificações") },

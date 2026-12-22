@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.api.Enrollment
+import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.api.Term
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -44,7 +46,9 @@ fun GradesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    ErrorToast(state.message)
     Scaffold(
+        snackbarHost = { ToastHost() },
         topBar = {
             TopAppBar(
                 title = { Text("Notas") },
@@ -67,7 +71,7 @@ fun GradesScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (state.credentialRejected) item { CredentialBanner(onSigaCredential) }
-                item { SyncLine(state.lastSyncedAt, state.message) }
+                item { SyncLine(state.lastSyncedAt) }
                 if (state.terms.isNotEmpty()) item { TermPicker(state.terms, state.selected, viewModel::select) }
                 if (state.enrollments.isEmpty() && !state.loading) {
                     item { Text("Nenhuma nota ainda. Puxe para sincronizar com o Siga.") }
@@ -95,14 +99,11 @@ private fun CredentialBanner(onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun SyncLine(lastSyncedAt: Instant?, message: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            lastSyncedAt?.let { "Sincronizado em ${it.local()}" } ?: "Ainda não sincronizado",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
+private fun SyncLine(lastSyncedAt: Instant?) {
+    Text(
+        lastSyncedAt?.let { "Sincronizado em ${it.local()}" } ?: "Ainda não sincronizado",
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

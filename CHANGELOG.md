@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.0](https://github.com/MarioFronza/siga-bot/compare/v3.6.0...v3.7.0) (2026-12-22)
+
+
+### Features
+
+* **app:** forgot password and new password screens ([#222](https://github.com/MarioFronza/siga-bot/issues/222)) ([3b51d78](https://github.com/MarioFronza/siga-bot/commit/3b51d78fa331f05c00b8ed0497e1d21347234b80))
+* **server:** password reset by email ([#221](https://github.com/MarioFronza/siga-bot/issues/221)) ([54be3f3](https://github.com/MarioFronza/siga-bot/commit/54be3f3998bb8e0bb3cd3dfff1877f94e91f67b9))
+
 ## [3.6.0](https://github.com/MarioFronza/siga-bot/compare/v3.5.0...v3.6.0) (2026-12-22)
 
 

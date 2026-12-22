@@ -113,7 +113,7 @@ fun ToastHost(modifier: Modifier = Modifier, state: ToastState = LocalToast.curr
                     style = AgisTheme.type.label.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                     color = colors.accentOnInverse,
                     modifier = Modifier
-                        .clickable(role = Role.Button) {
+                        .handCursor().clickable(role = Role.Button) {
                             state.dismiss(toast)
                             action.onClick()
                         }

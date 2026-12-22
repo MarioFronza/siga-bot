@@ -73,7 +73,7 @@ fun ListRow(
     val colors = AgisTheme.colors
     val color = if (danger) colors.danger else colors.textPrimary
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = AgisSpace.lg),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).handCursor().clickable(role = Role.Button, onClick = onClick).padding(horizontal = AgisSpace.lg),
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -106,7 +106,7 @@ fun NotificationItem(message: String, announcement: Boolean, time: String, modif
     val caption = listOfNotNull(term, time).joinToString(" · ")
     Row(
         modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.handCursor().clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(AgisSpace.lg).semantics(mergeDescendants = true) { },
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {
@@ -160,7 +160,7 @@ fun AgisBanner(title: String, body: String, actionLabel: String, onAction: () ->
                 style = AgisTheme.type.label,
                 color = colors.textOnStatus,
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(AgisRadius.sm)).background(colors.danger)
-                    .clickable(role = Role.Button, onClick = onAction).heightIn(min = 32.dp)
+                    .handCursor().clickable(role = Role.Button, onClick = onAction).heightIn(min = 32.dp)
                     .padding(horizontal = AgisSpace.md, vertical = 6.dp),
             )
         }
@@ -171,7 +171,7 @@ fun AgisBanner(title: String, body: String, actionLabel: String, onAction: () ->
 fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit, description: String? = null) {
     val colors = AgisTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = TouchTarget).selectable(selected, role = Role.RadioButton, onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = TouchTarget).handCursor().selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = AgisSpace.lg, vertical = AgisSpace.md),
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
         verticalAlignment = Alignment.CenterVertically,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -63,7 +64,7 @@ fun NotificationsScreen(
                 EmptyState(AgisIcons.Inbox, "Nada por aqui ainda", "Notas novas e avisos dos administradores aparecem aqui.")
             } else {
                 LazyColumn(
-                    Modifier.fillMaxSize(),
+                    Modifier.align(Alignment.TopStart).widthIn(max = 720.dp).fillMaxSize(),
                     state = list,
                     contentPadding = PaddingValues(AgisSpace.lg),
                     verticalArrangement = Arrangement.spacedBy(AgisSpace.md),

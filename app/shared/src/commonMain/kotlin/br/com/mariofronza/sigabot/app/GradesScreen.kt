@@ -33,8 +33,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
@@ -105,13 +107,15 @@ fun GradesScreen(
             }
             return@Scaffold
         }
-        LazyColumn(
+        LazyVerticalGrid(
+            GridCells.Adaptive(360.dp),
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(AgisSpace.lg),
             verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
+            horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
         ) {
             if (state.credentialRejected) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     AgisBanner(
                         "O SIGA recusou sua senha",
                         "A sincronização está pausada até você atualizar. Suas notas salvas continuam aqui.",
@@ -120,7 +124,7 @@ fun GradesScreen(
                     )
                 }
             }
-            state.selected?.let { term -> item { Summary(term, state, onPickTerm = { picking = true }) } }
+            state.selected?.let { term -> item(span = { GridItemSpan(maxLineSpan) }) { Summary(term, state, onPickTerm = { picking = true }) } }
             items(state.enrollments, key = { it.subject + it.classSection }) {
                 EnrollmentCard(it, Modifier.alpha(if (state.refreshing) 0.5f else 1f))
             }

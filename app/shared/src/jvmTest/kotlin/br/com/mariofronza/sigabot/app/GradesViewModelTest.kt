@@ -192,20 +192,68 @@ class GradesViewModelTest : FunSpec({
     }
 
     listOf(
-        SyncFailureReason.INVALID_CREDENTIAL to "O Siga recusou sua senha. Atualize sua credencial do Siga para voltar a sincronizar",
-        SyncFailureReason.SIGA_UNAVAILABLE to "O Siga está fora do ar. Vamos tentar de novo em breve",
-        SyncFailureReason.SIGA_CHANGED to "O Siga mudou e não conseguimos ler suas notas",
-        SyncFailureReason.UNKNOWN to "Não foi possível sincronizar suas notas",
+        SyncFailureReason.SIGA_UNAVAILABLE to "O SIGA está fora do ar",
+        SyncFailureReason.SIGA_CHANGED to "O SIGA mudou e não conseguimos ler suas notas",
+        SyncFailureReason.UNKNOWN to "Não foi possível buscar suas notas",
     ).forEach { (reason, message) ->
-        test("tells the sync failed with $reason") {
+        test("tells the sync failed with $reason and keeps the grades") {
             val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), status(reason = reason))))
             grades(server) { viewModel ->
                 viewModel.refresh().join()
 
                 viewModel.uiState.value.failure shouldBe reason
                 viewModel.uiState.value.message shouldBe message
+                viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2026.1")
+                viewModel.uiState.value.syncsFinished shouldBe 0
                 viewModel.uiState.value.refreshing shouldBe false
             }
+        }
+    }
+
+    test("flags a rejected password without a toast") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(reason = SyncFailureReason.INVALID_CREDENTIAL))))
+        grades(server) { viewModel ->
+            viewModel.refresh().join()
+
+            viewModel.uiState.value.credentialRejected shouldBe true
+            viewModel.uiState.value.message.shouldBeNull()
+        }
+    }
+
+    test("tells which term is syncing while it runs") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), SYNCED)))
+        grades(server) { viewModel ->
+            val sync = viewModel.refresh()
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.refreshing shouldBe true
+            viewModel.uiState.value.syncingTerm shouldBe Term(2026, 1)
+
+            sync.join()
+            viewModel.uiState.value.syncingTerm.shouldBeNull()
+        }
+    }
+
+    test("tells no single term is syncing when every term is") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(pending = true), SYNCED)))
+        grades(server) { viewModel ->
+            val sync = viewModel.refresh(everyTerm = true)
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.refreshing shouldBe true
+            viewModel.uiState.value.syncingTerm.shouldBeNull()
+            sync.join()
+        }
+    }
+
+    test("counts each sync that finishes") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), SYNCED)))
+        grades(server) { viewModel ->
+            viewModel.uiState.value.syncsFinished shouldBe 0
+
+            viewModel.refresh().join()
+
+            viewModel.uiState.value.syncsFinished shouldBe 1
         }
     }
 

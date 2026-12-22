@@ -13,6 +13,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,9 +37,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.api.Enrollment
 import br.com.mariofronza.sigabot.api.Term
+import br.com.mariofronza.sigabot.app.design.AgisBanner
 import br.com.mariofronza.sigabot.app.design.AgisButton
 import br.com.mariofronza.sigabot.app.design.AgisIconButton
 import br.com.mariofronza.sigabot.app.design.AgisIcons
@@ -64,9 +63,12 @@ import br.com.mariofronza.sigabot.app.design.Avatar
 import br.com.mariofronza.sigabot.app.design.BadgeTone
 import br.com.mariofronza.sigabot.app.design.EmptyState
 import br.com.mariofronza.sigabot.app.design.ErrorToast
+import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.StatusBadge
 import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.Tone
 import br.com.mariofronza.sigabot.app.design.TouchTarget
+import kotlinx.coroutines.awaitCancellation
 import kotlin.time.Instant
 
 private const val MIN_ATTENDANCE = 75.0
@@ -82,16 +84,23 @@ fun GradesScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.load() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
-    ErrorToast(state.message)
+    ErrorToast(state.message, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
+    SyncToasts(state)
     Scaffold(
         snackbarHost = { ToastHost() },
-        topBar = { HomeHeader(state.firstName, state.refreshing, onSync = { viewModel.refresh() }) },
+        topBar = { HomeHeader(state.firstName, state.refreshing, enabled = !state.credentialRejected, onSync = { viewModel.refresh() }) },
         bottomBar = bottomBar,
     ) { padding ->
         if (state.firstAccess) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(AgisIcons.Sync, "Vamos buscar suas notas", "Nada do SIGA ainda. A primeira busca pode levar até um minuto.") {
-                    AgisButton("Buscar notas no SIGA", { viewModel.refresh() }, Modifier.padding(top = AgisSpace.sm), loading = state.refreshing)
+                    AgisButton(
+                        "Buscar notas no SIGA",
+                        { viewModel.refresh() },
+                        Modifier.padding(top = AgisSpace.sm),
+                        loading = state.refreshing,
+                        enabled = !state.credentialRejected,
+                    )
                 }
             }
             return@Scaffold
@@ -101,9 +110,20 @@ fun GradesScreen(
             contentPadding = PaddingValues(AgisSpace.lg),
             verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
         ) {
-            if (state.credentialRejected) item { CredentialBanner(onSigaCredential) }
+            if (state.credentialRejected) {
+                item {
+                    AgisBanner(
+                        "O SIGA recusou sua senha",
+                        "A sincronização está pausada até você atualizar. Suas notas salvas continuam aqui.",
+                        "Atualizar senha",
+                        onSigaCredential,
+                    )
+                }
+            }
             state.selected?.let { term -> item { Summary(term, state, onPickTerm = { picking = true }) } }
-            items(state.enrollments, key = { it.subject + it.classSection }) { EnrollmentCard(it) }
+            items(state.enrollments, key = { it.subject + it.classSection }) {
+                EnrollmentCard(it, Modifier.alpha(if (state.refreshing) 0.5f else 1f))
+            }
         }
     }
     if (picking) {
@@ -118,7 +138,25 @@ fun GradesScreen(
 }
 
 @Composable
-private fun HomeHeader(firstName: String, syncing: Boolean, onSync: () -> Unit) {
+private fun SyncToasts(state: GradesState) {
+    val toasts = LocalToast.current
+    LaunchedEffect(state.refreshing) {
+        if (!state.refreshing) return@LaunchedEffect
+        val target = state.syncingTerm?.label ?: "todos os períodos"
+        val toast = toasts.show("Buscando $target no SIGA", Tone.Info, progress = true)
+        try {
+            awaitCancellation()
+        } finally {
+            toasts.dismiss(toast)
+        }
+    }
+    LaunchedEffect(state.syncsFinished) {
+        if (state.syncsFinished > 0) toasts.show("Notas atualizadas", Tone.Success)
+    }
+}
+
+@Composable
+private fun HomeHeader(firstName: String, syncing: Boolean, enabled: Boolean, onSync: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = AgisSpace.lg, end = AgisSpace.lg, top = AgisSpace.md),
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
@@ -133,7 +171,7 @@ private fun HomeHeader(firstName: String, syncing: Boolean, onSync: () -> Unit) 
                 Text(firstName, style = AgisTheme.type.title)
             }
         }
-        AgisIconButton(AgisIcons.Sync, "Sincronizar notas", onSync, loading = syncing)
+        AgisIconButton(AgisIcons.Sync, "Sincronizar notas", onSync, loading = syncing, enabled = enabled)
     }
 }
 
@@ -177,7 +215,7 @@ private val Standing.tone: BadgeTone
     }
 
 @Composable
-private fun EnrollmentCard(enrollment: Enrollment) {
+private fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier) {
     val colors = AgisTheme.colors
     val standing = standingOf(enrollment.result)
     val gradeColor = when (standing) {
@@ -187,7 +225,7 @@ private fun EnrollmentCard(enrollment: Enrollment) {
         Standing.Other -> colors.textPrimary
     }
     Column(
-        Modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
+        modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
             .semantics(mergeDescendants = true) { }.padding(AgisSpace.lg),
         verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {
@@ -218,22 +256,6 @@ private fun Stat(label: String, value: String, bad: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = AgisTheme.type.caption, color = AgisTheme.colors.textSecondary)
         Text(value, style = AgisTheme.type.label, color = if (bad) AgisTheme.colors.danger else Color.Unspecified)
-    }
-}
-
-@Composable
-private fun CredentialBanner(onUpdate: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "O Siga recusou sua senha e paramos de sincronizar suas notas.",
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Button(onClick = onUpdate) { Text("Atualizar credencial") }
-        }
     }
 }
 

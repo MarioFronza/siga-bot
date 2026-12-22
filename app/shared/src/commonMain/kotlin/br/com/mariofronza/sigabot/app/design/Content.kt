@@ -21,8 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -134,4 +137,29 @@ fun StatusBadge(text: String, tone: BadgeTone, modifier: Modifier = Modifier) {
         color = content,
         modifier = modifier.background(container, CircleShape).padding(horizontal = AgisSpace.md, vertical = AgisSpace.xs),
     )
+}
+
+@Composable
+fun AgisBanner(title: String, body: String, actionLabel: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AgisTheme.colors
+    Row(
+        modifier.fillMaxWidth().background(colors.dangerContainer, RoundedCornerShape(AgisRadius.md))
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = AgisSpace.lg, vertical = AgisSpace.md),
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+    ) {
+        Icon(AgisIcons.Alert, null, Modifier.padding(top = 2.dp), tint = colors.danger)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = AgisTheme.type.label, color = colors.danger)
+            Text(body, style = AgisTheme.type.label.copy(fontWeight = FontWeight.Normal))
+            Text(
+                actionLabel,
+                style = AgisTheme.type.label,
+                color = colors.textOnStatus,
+                modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(AgisRadius.sm)).background(colors.danger)
+                    .clickable(role = Role.Button, onClick = onAction).heightIn(min = 32.dp)
+                    .padding(horizontal = AgisSpace.md, vertical = 6.dp),
+            )
+        }
+    }
 }

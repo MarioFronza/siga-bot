@@ -34,6 +34,8 @@ data class GradesState(
     val sessionExpired: Boolean = false,
     val firstName: String = "",
     val firstAccess: Boolean = false,
+    val syncingTerm: Term? = null,
+    val syncsFinished: Int = 0,
 ) {
     val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
@@ -67,13 +69,15 @@ class GradesViewModel(
     }
 
     fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {
-        state.update { it.copy(refreshing = true, message = null) }
+        val term = state.value.selected.takeUnless { everyTerm }
+        state.update { it.copy(refreshing = true, syncingTerm = term, message = null) }
         guarded {
-            val term = state.value.selected.takeUnless { everyTerm }
             client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
-            reload(state.value.selected, awaitSync())
+            val status = awaitSync()
+            reload(state.value.selected, status)
+            if (status.finished) state.update { it.copy(syncsFinished = it.syncsFinished + 1) }
         }
-        state.update { it.copy(refreshing = false) }
+        state.update { it.copy(refreshing = false, syncingTerm = null) }
     }
 
     private suspend fun awaitSync(): SyncStatus {
@@ -122,11 +126,13 @@ class GradesViewModel(
     }
 }
 
-fun explain(reason: SyncFailureReason): String = when (reason) {
-    SyncFailureReason.INVALID_CREDENTIAL -> "O Siga recusou sua senha. Atualize sua credencial do Siga para voltar a sincronizar"
-    SyncFailureReason.SIGA_UNAVAILABLE -> "O Siga está fora do ar. Vamos tentar de novo em breve"
-    SyncFailureReason.SIGA_CHANGED -> "O Siga mudou e não conseguimos ler suas notas"
-    SyncFailureReason.UNKNOWN -> "Não foi possível sincronizar suas notas"
+private val SyncStatus.finished: Boolean get() = !pending && !running && lastErrorReason == null
+
+fun explain(reason: SyncFailureReason): String? = when (reason) {
+    SyncFailureReason.INVALID_CREDENTIAL -> null
+    SyncFailureReason.SIGA_UNAVAILABLE -> "O SIGA está fora do ar"
+    SyncFailureReason.SIGA_CHANGED -> "O SIGA mudou e não conseguimos ler suas notas"
+    SyncFailureReason.UNKNOWN -> "Não foi possível buscar suas notas"
 }
 
 enum class Standing { Passed, Failed, InProgress, Other }

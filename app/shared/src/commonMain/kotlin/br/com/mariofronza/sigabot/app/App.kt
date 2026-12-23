@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,7 +23,7 @@ import br.com.mariofronza.sigabot.app.design.ToastState
 import br.com.mariofronza.sigabot.app.design.WindowWidth
 
 @Composable
-fun App(graph: AppGraph, resetToken: String? = null) {
+fun App(graph: AppGraph, resetToken: String? = null, onNavHostReady: suspend (NavController) -> Unit = {}) {
     val dark = when (graph.appearance.mode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
@@ -31,7 +32,11 @@ fun App(graph: AppGraph, resetToken: String? = null) {
     AgisTheme(dark) {
         CompositionLocalProvider(LocalToast provides remember { ToastState() }) {
             val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens, resetToken) }
-            start?.let { destination -> Navigation(graph, rememberNavController(), destination) }
+            start?.let { destination ->
+                val navController = rememberNavController()
+                Navigation(graph, navController, destination)
+                LaunchedEffect(navController) { onNavHostReady(navController) }
+            }
         }
     }
 }

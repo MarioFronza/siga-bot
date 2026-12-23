@@ -4,8 +4,34 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>siga-bot</title>
-    <style>html, body { margin: 0; height: 100%; overflow: hidden; }</style>
-    <script type="application/javascript" src="app.js"></script>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #F4F5FB; color: #010A43; }
+        #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; font: 16px system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+        #splash b { font-size: 44px; letter-spacing: -1px; }
+        #splash b i { color: #E31556; font-style: normal; }
+        #splash span { width: 28px; height: 28px; border: 3px solid #E31556; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+        #app { position: fixed; inset: 0; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-color-scheme: dark) { html, body { background: #010A43; color: #FFFFFF; } }
+    </style>
 </head>
-<body></body>
+<body>
+<div id="splash" role="status"><b>agis<i>.</i></b><span></span></div>
+<div id="app"></div>
+<script>
+    const splash = document.getElementById("splash");
+    const wasmGc = typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+    if (wasmGc) {
+        new MutationObserver((_, observer) => {
+            splash.setAttribute("aria-hidden", "true");
+            observer.disconnect();
+        }).observe(document.getElementById("app"), { childList: true });
+        document.head.appendChild(Object.assign(document.createElement("script"), { src: "app.js" }));
+    } else {
+        splash.lastElementChild.replaceWith(Object.assign(document.createElement("p"), {
+            textContent: "Este navegador não roda o siga-bot. No iPhone, atualize para o iOS 18.2 ou mais novo. No computador, use a versão mais recente do Chrome, Firefox, Edge ou Safari.",
+        }));
+    }
+</script>
+</body>
 </html>

@@ -9,7 +9,7 @@ import org.w3c.dom.url.URLSearchParams
 fun main() {
     val graph = AppGraph(LocalStorageTokenStore(), LocalStoragePreferences())
     val resetToken = resetToken()
-    ComposeViewport { App(graph, resetToken) }
+    ComposeViewport("app") { App(graph, resetToken) }
 }
 
 /** The token of a `/reset-password?token=...` link, taken out of the address bar so a reload or a shared screenshot does not carry it. */

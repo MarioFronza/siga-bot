@@ -33,6 +33,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.http.HttpHeaders
+import io.ktor.server.response.header
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.metrics.micrometer.MicrometerMetrics
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
@@ -81,7 +83,10 @@ fun Application.api(deps: ApiDependencies) {
         enrollmentApi(EnrollmentController(deps.listEnrolledPeriods, deps.listEnrollments))
         syncApi(SyncController(deps.requestSync, deps.getSyncStatus))
         notificationApi(NotificationController(deps.listNotifications, deps.broadcastNotification, deps.notifyStudent))
-        staticResources("/", "web") { default("index.html") }
+        staticResources("/", "web") {
+            default("index.html")
+            modify { resource, call -> call.response.header(HttpHeaders.CacheControl, cacheControlOf(resource.path)) }
+        }
         route("/api/{version}/{path...}") {
             handle {
                 if (call.parameters["version"] == "v1") call.respondProblem(HttpStatusCode.NotFound)
@@ -90,3 +95,8 @@ fun Application.api(deps: ApiDependencies) {
         }
     }
 }
+
+private val contentHashed = Regex("""/[0-9a-f]{20}\.wasm$""")
+
+private fun cacheControlOf(path: String): String =
+    if (contentHashed.containsMatchIn(path)) "public, max-age=31536000, immutable" else "no-cache"

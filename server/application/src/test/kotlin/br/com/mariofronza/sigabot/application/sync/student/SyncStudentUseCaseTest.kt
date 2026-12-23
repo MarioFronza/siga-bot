@@ -137,6 +137,17 @@ class SyncStudentUseCaseTest : FunSpec({
         coVerify { notifications.create(user.id, "Saiu sua nota em Trabalho 2 de Banco de Dados: 8,0", NotificationKind.GRADE_POSTED, period) }
     }
 
+    test("writes the assessment grade with one decimal and a comma") {
+        fun partial(grade: Double?) = PartialGrades(listOf(Assessment("P1", "Prova 1", null, grade?.let(::Grade), null)), null)
+        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(any(), any()) } } returns
+            AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(9.5), partial(25.0 / 3))))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5).copy(partialGrades = partial(null)))
+
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
+
+        coVerify { outbox.add(user.id, "Saiu sua nota em Prova 1 de Banco de Dados: 8,3") }
+    }
+
     test("queues nothing when storing fails") {
         sigaReports(9.5)
         coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(0.0))

@@ -21,6 +21,7 @@ import br.com.mariofronza.sigabot.domain.user.CredentialCipher
 import br.com.mariofronza.sigabot.domain.user.User
 import br.com.mariofronza.sigabot.domain.user.UserGateway
 import org.slf4j.LoggerFactory
+import java.util.Locale
 
 class DefaultSyncStudentUseCase(
     private val users: UserGateway,
@@ -76,7 +77,7 @@ class DefaultSyncStudentUseCase(
 
     private suspend fun announce(student: User, event: AssessmentGraded) {
         logger.info("New assessment grade for user {} in {}", student.id, event.offering.subject)
-        val message = "Saiu sua nota em ${event.assessment} de ${event.offering.subject}: ${event.grade.value.toString().replace('.', ',')}"
+        val message = "Saiu sua nota em ${event.assessment} de ${event.offering.subject}: ${"%.1f".format(BRAZIL, event.grade.value)}"
         outbox.add(student.id, message)
         notifications.create(student.id, message, NotificationKind.GRADE_POSTED, event.offering.period)
     }
@@ -93,5 +94,6 @@ class DefaultSyncStudentUseCase(
 
     companion object {
         private val logger = LoggerFactory.getLogger(DefaultSyncStudentUseCase::class.java)
+        private val BRAZIL = Locale.of("pt", "BR")
     }
 }

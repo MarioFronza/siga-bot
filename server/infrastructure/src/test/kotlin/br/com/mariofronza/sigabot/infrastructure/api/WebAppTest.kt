@@ -7,6 +7,7 @@ import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
@@ -43,6 +44,22 @@ class WebAppTest : FunSpec({
 
             response.status shouldBe HttpStatusCode.OK
             response.contentType()?.withoutParameters() shouldBe ContentType("application", "wasm")
+        }
+    }
+
+    test("lets browsers keep a content hashed wasm module for a year") {
+        webApp {
+            val response = client.get("/0123456789abcdef0123.wasm")
+
+            response.headers[HttpHeaders.CacheControl] shouldBe "public, max-age=31536000, immutable"
+        }
+    }
+
+    test("makes browsers revalidate the page, so a deploy shows up on the next visit") {
+        webApp {
+            val response = client.get("/")
+
+            response.headers[HttpHeaders.CacheControl] shouldBe "no-cache"
         }
     }
 

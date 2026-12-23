@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,6 +70,9 @@ import br.com.mariofronza.sigabot.app.design.ErrorToast
 import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.StatusBadge
 import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.handCursor
+import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
+import br.com.mariofronza.sigabot.app.design.WindowWidth
 import br.com.mariofronza.sigabot.app.design.Tone
 import br.com.mariofronza.sigabot.app.design.TouchTarget
 import kotlinx.coroutines.awaitCancellation
@@ -272,7 +277,7 @@ private fun TermChip(term: Term, onClick: () -> Unit) {
                 role = Role.Button
                 onClick { onClick(); true }
             }
-            .heightIn(min = TouchTarget).clickable(interactionSource = null, indication = null, onClick = onClick),
+            .heightIn(min = TouchTarget).handCursor().clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -286,10 +291,19 @@ private fun TermChip(term: Term, onClick: () -> Unit) {
     }
 }
 
+/** Bottom sheet on phones; a dialog on larger windows, where Material 3 swaps sheets for dialogs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TermSheet(terms: List<Term>, selected: Term?, onSelect: (Term) -> Unit, onSyncAll: () -> Unit, onDismiss: () -> Unit) {
     val colors = AgisTheme.colors
+    if (LocalWindowWidth.current != WindowWidth.Compact) {
+        Dialog(onDismissRequest = onDismiss) {
+            Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().background(colors.bgSurfaceAlt, RoundedCornerShape(AgisRadius.lg)).padding(vertical = AgisSpace.lg)) {
+                TermList(terms, selected, onSelect, onSyncAll)
+            }
+        }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bgSurfaceAlt,
@@ -298,25 +312,31 @@ private fun TermSheet(terms: List<Term>, selected: Term?, onSelect: (Term) -> Un
         shape = RoundedCornerShape(topStart = AgisRadius.lg, topEnd = AgisRadius.lg),
         dragHandle = { Box(Modifier.padding(top = AgisSpace.md, bottom = AgisSpace.sm).size(48.dp, 5.dp).background(colors.border, CircleShape)) },
     ) {
-        Column(
-            Modifier.padding(start = AgisSpace.lg, end = AgisSpace.lg, bottom = AgisSpace.xl).selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(AgisSpace.sm),
-        ) {
-            Text("Período", style = AgisTheme.type.heading, modifier = Modifier.padding(bottom = AgisSpace.xs).semantics { heading() })
-            terms.forEach { term ->
-                val on = term == selected
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(AgisRadius.sm))
-                        .background(if (on) colors.accentContainer else Color.Transparent)
-                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(term) })
-                        .padding(horizontal = AgisSpace.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(term.label, style = AgisTheme.type.bodyStrong, color = if (on) colors.textPrimary else colors.textSecondary, modifier = Modifier.weight(1f))
-                    if (on) Icon(AgisIcons.Check, null, tint = colors.accent)
-                }
+        TermList(terms, selected, onSelect, onSyncAll, Modifier.padding(bottom = AgisSpace.xl))
+    }
+}
+
+@Composable
+private fun TermList(terms: List<Term>, selected: Term?, onSelect: (Term) -> Unit, onSyncAll: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AgisTheme.colors
+    Column(
+        modifier.padding(horizontal = AgisSpace.lg).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.sm),
+    ) {
+        Text("Período", style = AgisTheme.type.heading, modifier = Modifier.padding(bottom = AgisSpace.xs).semantics { heading() })
+        terms.forEach { term ->
+            val on = term == selected
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(AgisRadius.sm))
+                    .background(if (on) colors.accentContainer else Color.Transparent)
+                    .handCursor().selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(term) })
+                    .padding(horizontal = AgisSpace.lg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(term.label, style = AgisTheme.type.bodyStrong, color = if (on) colors.textPrimary else colors.textSecondary, modifier = Modifier.weight(1f))
+                if (on) Icon(AgisIcons.Check, null, tint = colors.accent)
             }
-            AgisButton("Sincronizar todos os períodos", onSyncAll, Modifier.padding(top = AgisSpace.sm), style = ButtonStyle.Secondary, icon = AgisIcons.Sync)
         }
+        AgisButton("Sincronizar todos os períodos", onSyncAll, Modifier.padding(top = AgisSpace.sm), style = ButtonStyle.Secondary, icon = AgisIcons.Sync)
     }
 }

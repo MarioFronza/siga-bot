@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -28,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -42,14 +42,17 @@ fun AgisTopBar(title: String, onBack: (() -> Unit)? = null) {
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        onBack?.let {
-            Box(
-                Modifier.size(TouchTarget).clickable(role = Role.Button, onClick = it).semantics { contentDescription = "Voltar" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(AgisIcons.Back, null) }
-        }
+        onBack?.let { BackButton(it) }
         Text(title, style = AgisTheme.type.title, modifier = Modifier.semantics { heading() })
     }
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit) {
+    Box(
+        Modifier.size(TouchTarget).clip(CircleShape).handCursor().clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = "Voltar" },
+        contentAlignment = Alignment.Center,
+    ) { Icon(AgisIcons.Back, null) }
 }
 
 enum class Tab(val label: String) { Grades("Notas"), Inbox("Notificações"), Profile("Perfil") }
@@ -63,45 +66,56 @@ private val Tab.icon: ImageVector
 
 @Composable
 fun AgisBottomNav(selected: Tab, onSelect: (Tab) -> Unit) {
-    val colors = AgisTheme.colors
     Row(
-        Modifier.fillMaxWidth().background(colors.bgDeep).navigationBarsPadding()
+        Modifier.fillMaxWidth().background(AgisTheme.colors.bgDeep).navigationBarsPadding()
             .padding(top = AgisSpace.sm, bottom = AgisSpace.md).selectableGroup(),
     ) {
-        Tab.entries.forEach { tab ->
-            val on = tab == selected
-            Column(
-                Modifier.weight(1f).selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AgisSpace.xs),
-            ) {
-                Box(
-                    Modifier.size(width = 56.dp, height = 32.dp).background(if (on) colors.accentContainer else Color.Transparent, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(tab.icon, null, tint = if (on) colors.accent else colors.textSecondary)
-                }
-                Text(tab.label, style = AgisTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary)
-            }
-        }
+        Tab.entries.forEach { tab -> NavItem(tab, tab == selected, onSelect, Modifier.weight(1f)) }
     }
 }
 
-private val Wide = 840.dp
+/** Material 3 navigation rail, for medium windows. */
+@Composable
+private fun AgisNavRail(selected: Tab, onSelect: (Tab) -> Unit) {
+    Column(
+        Modifier.width(80.dp).fillMaxHeight().background(AgisTheme.colors.bgDeep).statusBarsPadding()
+            .padding(top = AgisSpace.xl).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
+    ) {
+        Tab.entries.forEach { tab -> NavItem(tab, tab == selected, onSelect, Modifier.fillMaxWidth()) }
+    }
+}
 
-/** Bottom bar on phones; on wide windows a side bar and the content centered up to a readable width. */
+@Composable
+private fun NavItem(tab: Tab, on: Boolean, onSelect: (Tab) -> Unit, modifier: Modifier) {
+    val colors = AgisTheme.colors
+    Column(
+        modifier.handCursor().selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.xs),
+    ) {
+        Box(
+            Modifier.size(width = 56.dp, height = 32.dp).background(if (on) colors.accentContainer else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(tab.icon, null, tint = if (on) colors.accent else colors.textSecondary)
+        }
+        Text(tab.label, style = AgisTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary)
+    }
+}
+
+/** Bottom bar on compact windows, a rail on medium ones, a side bar on expanded ones, as Material 3 lays out navigation. */
 @Composable
 fun AgisNavFrame(selected: Tab, onSelect: (Tab) -> Unit, content: @Composable (bottomBar: @Composable () -> Unit) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(AgisTheme.colors.bgCanvas)) {
-        if (maxWidth < Wide) {
-            content { AgisBottomNav(selected, onSelect) }
-            return@BoxWithConstraints
-        }
-        Row(Modifier.fillMaxSize()) {
-            AgisSideNav(selected, onSelect)
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content {} }
-            }
+    val width = LocalWindowWidth.current
+    if (width == WindowWidth.Compact) {
+        content { AgisBottomNav(selected, onSelect) }
+        return
+    }
+    Row(Modifier.fillMaxSize().background(AgisTheme.colors.bgCanvas)) {
+        if (width == WindowWidth.Medium) AgisNavRail(selected, onSelect) else AgisSideNav(selected, onSelect)
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content {} }
         }
     }
 }
@@ -119,7 +133,7 @@ private fun AgisSideNav(selected: Tab, onSelect: (Tab) -> Unit) {
             Row(
                 Modifier.fillMaxWidth().height(TouchTarget)
                     .background(if (on) colors.accentContainer else Color.Transparent, RoundedCornerShape(AgisRadius.md))
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
+                    .handCursor().selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
                     .padding(horizontal = AgisSpace.md),
                 horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
                 verticalAlignment = Alignment.CenterVertically,

@@ -162,7 +162,7 @@ fun AgisTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> 
     val type = agisTypography()
     CompositionLocalProvider(LocalAgisColors provides colors, LocalAgisTypography provides type) {
         MaterialTheme(colorScheme = colorScheme(colors, dark), typography = materialTypography(type)) {
-            CompositionLocalProvider(LocalContentColor provides colors.textPrimary, content = content)
+            CompositionLocalProvider(LocalContentColor provides colors.textPrimary) { ProvideWindowWidth(content) }
         }
     }
 }

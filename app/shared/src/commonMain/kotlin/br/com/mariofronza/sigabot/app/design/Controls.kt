@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
@@ -85,7 +87,7 @@ fun AgisButton(
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(background, shape)
             .then(if (style == ButtonStyle.Ghost) Modifier.border(BorderStroke(1.dp, colors.borderControl), shape) else Modifier)
-            .clickable(interaction, ripple(), enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .handCursor().clickable(interaction, ripple(), enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .semantics { if (loading) stateDescription = LOADING }
             .padding(horizontal = if (style == ButtonStyle.Text) AgisSpace.md else AgisSpace.xl, vertical = AgisSpace.md),
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm, Alignment.CenterHorizontally),
@@ -114,7 +116,7 @@ fun AgisIconButton(
             .size(TouchTarget)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(colors.bgElevated, RoundedCornerShape(AgisRadius.md))
-            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .handCursor().clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .semantics {
                 this.contentDescription = contentDescription
                 if (loading) stateDescription = LOADING
@@ -135,9 +137,12 @@ fun AgisTextField(
     helper: String? = null,
     isPassword: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val colors = AgisTheme.colors
     val type = AgisTheme.type
+    val imeAction = if (onSubmit == null) ImeAction.Next else ImeAction.Done
+    val keyboardAction = onSubmit?.let { submit -> KeyboardActionHandler { submit() } }
     val field = rememberTextFieldState(value)
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onValueChange) }
     LaunchedEffect(value) { if (value != field.text.toString()) field.setTextAndPlaceCursorAtEnd(value) }
@@ -166,7 +171,7 @@ fun AgisTextField(
             if (isPassword) {
                 Box(
                     Modifier.size(TouchTarget)
-                        .clickable(role = Role.Switch) { revealed = !revealed }
+                        .handCursor().clickable(role = Role.Switch) { revealed = !revealed }
                         .semantics { contentDescription = if (revealed) "Ocultar senha" else "Mostrar senha" },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -188,6 +193,8 @@ fun AgisTextField(
                 modifier = semantics,
                 textStyle = textStyle,
                 cursorBrush = cursor,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+                onKeyboardAction = keyboardAction,
                 interactionSource = interaction,
                 textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
                 decorator = decorator,
@@ -198,7 +205,8 @@ fun AgisTextField(
                 modifier = semantics,
                 textStyle = textStyle,
                 cursorBrush = cursor,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+                onKeyboardAction = keyboardAction,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 interactionSource = interaction,
                 decorator = decorator,

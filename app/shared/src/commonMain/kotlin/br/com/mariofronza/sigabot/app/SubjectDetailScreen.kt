@@ -81,7 +81,7 @@ private fun PartialAverage(average: Double?) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Média parcial", style = AgisTheme.type.label, color = AgisTheme.colors.textSecondary)
+        Text("Média parcial", Modifier.weight(1f), style = AgisTheme.type.label, color = AgisTheme.colors.textSecondary)
         Text(average?.let(::formatGrade) ?: "—", style = AgisTheme.type.display.copy(fontSize = 28.sp, lineHeight = 36.sp))
     }
 }

@@ -41,7 +41,9 @@ data class Enrollment(
                 enrollment.registerEvent(GradePosted(studentId, offering, grade))
             }
             val previousGrades = existing?.partialGrades ?: return enrollment
-            partialGrades?.newlyGraded(previousGrades)?.forEach { enrollment.registerEvent(AssessmentGraded(studentId, offering, it)) }
+            partialGrades?.newlyGraded(previousGrades)?.forEach { (assessment, grade) ->
+                enrollment.registerEvent(AssessmentGraded(studentId, offering, assessment.name, grade))
+            }
             return enrollment
         }
     }

@@ -112,7 +112,7 @@ class EnrollmentTest : FunSpec({
 
         val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T2", 8.0)))
 
-        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, assessment("T2", 8.0)))
+        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, "Trabalho T2", Grade(8.0)))
     }
 
     test("announces an assessment posted with its grade") {
@@ -120,7 +120,7 @@ class EnrollmentTest : FunSpec({
 
         val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T1", 7.0)))
 
-        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, assessment("T1", 7.0)))
+        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, "Trabalho T1", Grade(7.0)))
     }
 
     test("stays quiet about assessments whose grade did not change") {

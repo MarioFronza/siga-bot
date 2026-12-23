@@ -5,9 +5,9 @@ import java.time.LocalDate
 
 data class PartialGrades(val assessments: List<Assessment>, val average: Grade?) : ValueObject {
 
-    fun newlyGraded(previous: PartialGrades): List<Assessment> {
+    fun newlyGraded(previous: PartialGrades): List<Pair<Assessment, Grade>> {
         val previousGrades = previous.assessments.associate { it.code to it.grade }
-        return assessments.filter { it.grade != null && it.grade != previousGrades[it.code] }
+        return assessments.mapNotNull { assessment -> assessment.grade?.takeIf { it != previousGrades[assessment.code] }?.let { assessment to it } }
     }
 }
 

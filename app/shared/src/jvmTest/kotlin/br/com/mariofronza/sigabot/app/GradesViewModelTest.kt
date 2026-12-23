@@ -409,6 +409,16 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("says the session expired when a picked term is refused") {
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
+
+            viewModel.select(Term(2026, 1)).join()
+
+            viewModel.uiState.value.sessionExpired shouldBe true
+        }
+    }
+
     test("says the connection failed when the server cannot be reached") {
         onMain {
             val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { throw IOException("unreachable") })

@@ -111,7 +111,7 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                     navController.popBackStack<SubjectDetail>(inclusive = true)
                 }
             }
-            SubjectDetailScreen(grades, route, onBack = { navController.popBackStack() })
+            SubjectDetailScreen(grades, route, onBack = { navController.popBackStack() }, onSignedOut = signIn)
         }
         composable<Notifications> {
             AgisNavFrame(Tab.Inbox, ::select) { bottomBar ->

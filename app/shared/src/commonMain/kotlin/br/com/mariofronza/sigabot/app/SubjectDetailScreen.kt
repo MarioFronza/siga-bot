@@ -43,8 +43,9 @@ import br.com.mariofronza.sigabot.app.design.StatusBadge
 import br.com.mariofronza.sigabot.app.design.ToastHost
 
 @Composable
-fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack: () -> Unit) {
+fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack: () -> Unit, onSignedOut: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnSessionExpired(state.sessionExpired, onSignedOut)
     LaunchedEffect(route) { if (state.selected != route.period) viewModel.select(route.period) }
     val enrollment = state.enrollment(route.period, route.subject, route.classSection)
     Scaffold(topBar = { AgisTopBar(route.subject, onBack) }, snackbarHost = { ToastHost() }) { padding ->

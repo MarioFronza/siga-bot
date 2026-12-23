@@ -13,6 +13,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import java.io.IOException
@@ -39,14 +40,18 @@ private class Server(
 ) {
     val calls = mutableListOf<String>()
     val syncBodies = mutableListOf<String>()
+    var enrollmentsGate: CompletableDeferred<Unit>? = null
 
-    fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
+    suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath
         calls += "${request.method.value} $path"
         return when {
             path == "/api/v1/me" -> json("""{"id":"u1","email":"ana@edu.udesc.br","fullName":"Ana Souza","roles":["STUDENT"]}""")
             path == "/api/v1/me/terms" -> json(terms)
-            path.startsWith("/api/v1/me/terms/") -> json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            path.startsWith("/api/v1/me/terms/") -> {
+                enrollmentsGate?.await()
+                json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            }
             request.method == HttpMethod.Post && path == "/api/v1/me/syncs" -> {
                 syncBodies += (request.body as TextContent).text
                 json("", HttpStatusCode.Accepted)
@@ -262,12 +267,15 @@ class GradesViewModelTest : FunSpec({
     }
 
     test("is loading while the picked term loads") {
-        grades(Server()) { viewModel ->
+        val server = Server()
+        grades(server) { viewModel ->
+            val response = CompletableDeferred<Unit>().also { server.enrollmentsGate = it }
             val picking = viewModel.select(Term(2025, 1))
             testScheduler.runCurrent()
 
             viewModel.uiState.value.loading shouldBe true
 
+            response.complete(Unit)
             picking.join()
             viewModel.uiState.value.loading shouldBe false
         }

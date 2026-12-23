@@ -101,6 +101,36 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("loads the grades the first time the screen opens") {
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(Server()) { answer(it) } })
+
+            viewModel.open()?.join()
+
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
+    test("opens again without reloading the grades already loaded") {
+        val server = Server()
+        grades(server) { viewModel ->
+            server.calls.clear()
+
+            viewModel.open()?.join()
+
+            server.calls.shouldBeEmpty()
+        }
+    }
+
+    test("opens again reloading while the SIGA password is rejected, to clear the banner once it is fixed") {
+        val server = Server(statuses = ArrayDeque(listOf(status(reason = SyncFailureReason.INVALID_CREDENTIAL), SYNCED)))
+        grades(server) { viewModel ->
+            viewModel.open()?.join()
+
+            viewModel.uiState.value.credentialRejected shouldBe false
+        }
+    }
+
     test("greets the student by first name") {
         grades(Server()) { viewModel ->
             viewModel.uiState.value.firstName shouldBe "Ana"

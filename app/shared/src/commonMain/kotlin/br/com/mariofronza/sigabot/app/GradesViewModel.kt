@@ -37,6 +37,7 @@ data class GradesState(
     val firstAccess: Boolean = false,
     val syncingTerm: Term? = null,
     val syncsFinished: Int = 0,
+    val loaded: Boolean = false,
 ) {
     val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
@@ -64,6 +65,8 @@ class GradesViewModel(
         guarded { reload(state.value.selected) }
         state.update { it.copy(loading = false) }
     }
+
+    fun open(): Job? = state.value.takeIf { !it.loaded || it.credentialRejected }?.let { load() }
 
     fun select(term: Term): Job = viewModelScope.launch {
         state.update { it.copy(selected = term) }
@@ -103,6 +106,7 @@ class GradesViewModel(
         state.update {
             it.copy(
                 terms = terms,
+                loaded = true,
                 firstAccess = terms.isEmpty(),
                 selected = term,
                 enrollments = enrollments,

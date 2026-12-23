@@ -90,7 +90,7 @@ fun GradesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(Unit) { viewModel.open() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
     SyncToasts(state)

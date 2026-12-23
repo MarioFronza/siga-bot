@@ -68,11 +68,14 @@ class PartialGradesExtractionTest : FunSpec({
         posts.clear()
     }
 
-    test("queries each subject of the synced period and keys the grades by period and subject") {
+    test("queries each subject of the synced period and keys the grades by period and subject, null when SIGA failed") {
         val result = extraction.extract(siga, context(), dashboard, mentorWebSession = "JSESSIONID=mentor", periods = listOf("2026/1"))
 
         result shouldBe mapOf(
-            "2026/1" to mapOf("banco de dados" to PartialGradesOutput(listOf(AssessmentRow("T1", "Trabalho 1", java.time.LocalDate.of(2026, 3, 10), 7.0, 7.5)), null)),
+            "2026/1" to mapOf(
+                "banco de dados" to PartialGradesOutput(listOf(AssessmentRow("T1", "Trabalho 1", java.time.LocalDate.of(2026, 3, 10), 7.0, 7.5)), null),
+                "redes" to null,
+            ),
         )
     }
 

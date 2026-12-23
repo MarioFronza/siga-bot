@@ -55,14 +55,20 @@ class SemesterResultsExtraction(
             studentName = studentName,
             course = course,
             semesterResultsPeriod = semesterResultsOutput.map { response ->
-                val periodGrades = partialGrades[response.period].orEmpty()
+                val periodGrades = partialGrades[response.period]
                 response.toSemesterResultsPeriod().let { period ->
                     period.copy(semesterResults = period.semesterResults.map {
-                        it.copy(partialGrades = periodGrades[PartialGradesExtraction.subjectKey(it.subjectName)])
+                        it.copy(partialGrades = periodGrades?.let { grades -> matchPartialGrades(grades, period.period, it.subjectName) })
                     })
                 }
             }
         )
+    }
+
+    private fun matchPartialGrades(grades: Map<String, PartialGradesOutput?>, period: String, subject: String): PartialGradesOutput? {
+        val key = PartialGradesExtraction.subjectKey(subject)
+        if (key !in grades) logger.warn("SIGA lists no partial grades subject named {} in {}", subject, period)
+        return grades[key]
     }
 
     private suspend fun extractPartialGrades(
@@ -70,7 +76,7 @@ class SemesterResultsExtraction(
         dashboard: String,
         mentorWebSession: String,
         periods: List<String>,
-    ): Map<String, Map<String, PartialGradesOutput>> = try {
+    ): Map<String, Map<String, PartialGradesOutput?>> = try {
         partialGradesExtraction.extract(siga, extractorContext, dashboard, mentorWebSession, periods)
     } catch (e: IOException) {
         logger.warn("SIGA did not show the partial grades: {}", e.toString())

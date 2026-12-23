@@ -26,7 +26,7 @@ class PartialGradesExtraction(
         dashboard: String,
         mentorWebSession: String,
         periods: Collection<String>,
-    ): Map<String, Map<String, PartialGradesOutput>> {
+    ): Map<String, Map<String, PartialGradesOutput?>> {
         val legacySession = extractorContext.headerSessionId
         extractorContext.headerSessionId = mentorWebSession
         extractorContext.url = dashboardParser.extractDashboardPartialGradesUrl(dashboard)
@@ -35,9 +35,12 @@ class PartialGradesExtraction(
         val query = parser.extractForm(queryFormStep.execute(siga, extractorContext).payload())
         if (query.period !in periods) return emptyMap()
 
-        val grades = query.subjects.mapNotNull { (subject, id) ->
-            try {
-                subjectKey(subject) to parser.extractPartialGrades(queryStep.execute(siga, extractorContext, query, id).payload())
+        query.subjects.keys.groupBy(::subjectKey).filterValues { it.size > 1 }.forEach { (key, subjects) ->
+            logger.warn("SIGA lists {} subjects named {}, only the last keeps its partial grades: {}", subjects.size, key, subjects)
+        }
+        val grades = query.subjects.map { (subject, id) ->
+            subjectKey(subject) to try {
+                parser.extractPartialGrades(queryStep.execute(siga, extractorContext, query, id).payload())
             } catch (e: IOException) {
                 logger.warn("SIGA did not answer the partial grades of {}: {}", subject, e.toString())
                 null

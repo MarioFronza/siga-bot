@@ -281,6 +281,17 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("forgets the grades of the previous term when the picked one fails to load") {
+        val server = Server(enrollments = "[${enrollment("Banco de Dados", 9.2, "Aprovado")}]")
+        grades(server) { viewModel ->
+            server.enrollmentsGate = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("unreachable")) }
+
+            viewModel.select(Term(2025, 1)).join()
+
+            viewModel.uiState.value.enrollment(Term(2025, 1), "Banco de Dados", "BAN01").shouldBeNull()
+        }
+    }
+
     test("shows no grades before the first sync") {
         grades(Server(terms = "[]", statuses = ArrayDeque(listOf(NEVER_SYNCED)))) { viewModel ->
             viewModel.uiState.value.selected.shouldBeNull()

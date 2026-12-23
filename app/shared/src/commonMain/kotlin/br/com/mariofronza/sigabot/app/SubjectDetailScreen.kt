@@ -112,7 +112,9 @@ private fun AssessmentRow(assessment: Assessment) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(assessment.name, style = AgisTheme.type.bodyStrong)
-            Text(listOfNotNull(assessment.code.takeIf { it.isNotBlank() }, date).joinToString(" · "), style = AgisTheme.type.caption, color = colors.textSecondary)
+            listOfNotNull(assessment.code.takeIf { it.isNotBlank() }, date).takeIf { it.isNotEmpty() }?.let {
+                Text(it.joinToString(" · "), style = AgisTheme.type.caption, color = colors.textSecondary)
+            }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (grade == null) {

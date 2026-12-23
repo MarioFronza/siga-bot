@@ -19,4 +19,5 @@ data class SemesterResultOutput(
     val absencesCount: Int,
     val attendancePercentage: Double?,
     val result: String,
+    val partialGrades: PartialGradesOutput? = null,
 )

@@ -3,8 +3,10 @@ package br.com.mariofronza.sigabot.infrastructure.enrollment
 import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
+import br.com.mariofronza.sigabot.domain.enrollment.Assessment
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.PartialGrades
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
@@ -73,6 +75,12 @@ class SigaAcademicSystemGateway(
     private fun resultOf(period: AcademicPeriod, course: String, result: SemesterResultOutput) = AcademicRecord.Result(
         offering = SubjectOffering(institution, period, course, result.groupName, result.subjectName, result.courseLoad),
         outcome = SemesterOutcome(result.finalGrade?.let(::Grade), result.absencesCount, result.attendancePercentage?.let(::Attendance), result.result),
+        partialGrades = result.partialGrades?.let { partial ->
+            PartialGrades(
+                partial.assessments.map { Assessment(it.code, it.name, it.date, it.grade?.let(::Grade), it.classAverage?.let(::Grade)) },
+                partial.average?.let(::Grade),
+            )
+        },
     )
 }
 

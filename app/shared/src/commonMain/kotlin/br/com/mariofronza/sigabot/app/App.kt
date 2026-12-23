@@ -106,7 +106,7 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
             val grades = viewModel(home) { GradesViewModel(graph.client) }
             val route = entry.toRoute<SubjectDetail>()
             if (LocalWindowWidth.current == WindowWidth.Expanded) {
-                LaunchedEffect(Unit) {
+                LaunchedEffect(route) {
                     grades.focus(route)
                     navController.popBackStack<SubjectDetail>(inclusive = true)
                 }

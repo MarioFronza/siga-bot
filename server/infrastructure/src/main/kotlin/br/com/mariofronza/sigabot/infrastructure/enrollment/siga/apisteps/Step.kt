@@ -39,7 +39,7 @@ abstract class Step {
 
     fun SigaResponse.updateSessionId(extractorContext: ExtractorContext, position: Int = 1): SigaResponse {
         if (isSuccessful) {
-            extractorContext.headerSessionId = setCookies[position].split(";").first()
+            setCookies.getOrNull(position)?.let { extractorContext.headerSessionId = it.split(";").first() }
         }
         return this
     }

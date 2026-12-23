@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.0](https://github.com/MarioFronza/siga-bot/compare/v3.7.0...v3.8.0) (2026-12-23)
+
+
+### Features
+
+* **app:** adapt layouts to material window size classes ([#224](https://github.com/MarioFronza/siga-bot/issues/224)) ([226909b](https://github.com/MarioFronza/siga-bot/commit/226909b22181c0014e9d909bdf72548d257e5770))
+
 ## [3.7.0](https://github.com/MarioFronza/siga-bot/compare/v3.6.0...v3.7.0) (2026-12-22)
 
 

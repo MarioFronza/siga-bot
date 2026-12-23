@@ -40,5 +40,5 @@ private fun shortDate(date: LocalDate, today: LocalDate): String {
 
 fun clockTime(instant: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): String {
     val time = instant.toLocalDateTime(zone).time
-    return "${time.hour}:${time.minute.toString().padStart(2, '0')}"
+    return "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
 }

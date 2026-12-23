@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.mariofronza.sigabot.api.ApiException
+import br.com.mariofronza.sigabot.api.Assessment
 import br.com.mariofronza.sigabot.api.Enrollment
 import br.com.mariofronza.sigabot.api.SigaBotClient
 import br.com.mariofronza.sigabot.api.SyncFailureReason
@@ -154,3 +155,16 @@ fun formatGrade(grade: Double): String {
 }
 
 fun formatDate(isoDate: String): String = isoDate.split("-").reversed().joinToString("/")
+
+enum class Versus { Above, Even, Below }
+
+/** Compares at the precision formatGrade writes, so 7,5 against 7,5 never reads as below. */
+val Assessment.versusClass: Versus?
+    get() {
+        val difference = ((grade ?: return null) * 10).roundToInt() - ((classAverage ?: return null) * 10).roundToInt()
+        return when {
+            difference > 0 -> Versus.Above
+            difference < 0 -> Versus.Below
+            else -> Versus.Even
+        }
+    }

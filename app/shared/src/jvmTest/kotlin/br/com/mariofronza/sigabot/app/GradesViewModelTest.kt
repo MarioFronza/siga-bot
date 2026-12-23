@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.app
 
+import br.com.mariofronza.sigabot.api.Assessment
 import br.com.mariofronza.sigabot.api.SyncFailureReason
 import br.com.mariofronza.sigabot.api.Term
 import io.kotest.core.spec.style.FunSpec
@@ -157,6 +158,16 @@ class GradesViewModelTest : FunSpec({
 
     test("writes assessment dates as day, month and year") {
         formatDate("2026-03-10") shouldBe "10/03/2026"
+    }
+
+    test("compares an assessment grade with the class average as written on screen") {
+        fun assessment(grade: Double?, classAverage: Double?) = Assessment("T1", "Trabalho 1", "2026-03-10", grade, classAverage)
+
+        assessment(8.0, 6.9).versusClass shouldBe Versus.Above
+        assessment(7.0, 7.5).versusClass shouldBe Versus.Below
+        assessment(7.46, 7.5).versusClass shouldBe Versus.Even
+        assessment(null, 7.5).versusClass.shouldBeNull()
+        assessment(7.0, null).versusClass.shouldBeNull()
     }
 
     test("finds a subject of the selected term with its partial average and assessments") {

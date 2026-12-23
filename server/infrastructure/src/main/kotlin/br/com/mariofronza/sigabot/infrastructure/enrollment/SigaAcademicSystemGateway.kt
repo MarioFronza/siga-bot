@@ -15,12 +15,14 @@ import br.com.mariofronza.sigabot.domain.exceptions.SigaUnavailable
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
 import br.com.mariofronza.sigabot.domain.sync.SyncScope
+import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.PartialGradesExtraction
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.SemesterResultsExtraction
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.SigaFailure
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.dashboard.DashboardRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.dashboard.DashboardStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.login.LoginRedirectStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.login.LoginStep
+import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.partialgrades.PartialGradesQueryStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.prelogin.CookieStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.semesterresults.DashboardSemesterResultsStep
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.semesterresults.SemesterResultsStep
@@ -36,6 +38,7 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.prelo
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.semesterresults.DashboardSemesterResultsExtractor
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.semesterresults.SemesterResultsExtractor
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.dashboard.DashboardParser
+import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.partialgrades.PartialGradesParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.periods.PeriodsParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.semesterresults.SemesterResultsParser
@@ -95,6 +98,7 @@ fun udescSiga(siga: SigaConnector = SigaConnector()): AcademicSystemGateway = Si
         DashboardParser(),
         PeriodsParser(),
         SemesterResultsParser(),
+        PartialGradesExtraction(DashboardSemesterResultsStep(), SemesterResultsStep(), PartialGradesQueryStep(), DashboardParser(), PartialGradesParser()),
         siga,
     )
 )

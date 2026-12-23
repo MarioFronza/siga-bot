@@ -108,4 +108,10 @@ class NotificationsViewModelTest : FunSpec({
         day("2026-11-02T12:00:00Z") shouldBe "2 nov"
         day("2025-10-16T12:00:00Z") shouldBe "16 out 2025"
     }
+
+    test("tells the clock time of a notification") {
+        val brazil = TimeZone.of("America/Sao_Paulo")
+
+        clockTime(Instant.parse("2026-11-20T17:05:00Z"), brazil) shouldBe "14:05"
+    }
 })

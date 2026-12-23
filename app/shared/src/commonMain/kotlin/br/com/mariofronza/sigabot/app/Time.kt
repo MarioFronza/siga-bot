@@ -37,3 +37,8 @@ private fun shortDate(date: LocalDate, today: LocalDate): String {
     val day = "${date.day} ${MONTHS[date.month.ordinal]}"
     return if (date.year == today.year) day else "$day ${date.year}"
 }
+
+fun clockTime(instant: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): String {
+    val time = instant.toLocalDateTime(zone).time
+    return "${time.hour}:${time.minute.toString().padStart(2, '0')}"
+}

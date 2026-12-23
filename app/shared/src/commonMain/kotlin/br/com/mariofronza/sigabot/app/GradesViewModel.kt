@@ -75,9 +75,9 @@ class GradesViewModel(
         state.update { it.copy(selected = term, enrollments = emptyList(), loading = true, focused = null) }
         guarded {
             val enrollments = client.enrollments(term)
-            state.update { it.copy(enrollments = enrollments) }
+            state.update { if (it.selected == term) it.copy(enrollments = enrollments) else it }
         }
-        state.update { it.copy(loading = false) }
+        state.update { if (it.selected == term) it.copy(loading = false) else it }
     }
 
     fun focus(subject: SubjectDetail?) = state.update { it.copy(focused = subject) }

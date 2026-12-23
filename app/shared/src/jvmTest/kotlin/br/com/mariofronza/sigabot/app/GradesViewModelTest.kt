@@ -40,7 +40,7 @@ private class Server(
 ) {
     val calls = mutableListOf<String>()
     val syncBodies = mutableListOf<String>()
-    var enrollmentsGate: CompletableDeferred<Unit>? = null
+    val enrollmentsGates = mutableMapOf<Term, CompletableDeferred<Unit>>()
 
     suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath
@@ -49,7 +49,7 @@ private class Server(
             path == "/api/v1/me" -> json("""{"id":"u1","email":"ana@edu.udesc.br","fullName":"Ana Souza","roles":["STUDENT"]}""")
             path == "/api/v1/me/terms" -> json(terms)
             path.startsWith("/api/v1/me/terms/") -> {
-                enrollmentsGate?.await()
+                enrollmentsGates[path.split("/").let { Term(it[5].toInt(), it[6].toInt()) }]?.await()
                 json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
             }
             request.method == HttpMethod.Post && path == "/api/v1/me/syncs" -> {
@@ -269,7 +269,7 @@ class GradesViewModelTest : FunSpec({
     test("is loading while the picked term loads") {
         val server = Server()
         grades(server) { viewModel ->
-            val response = CompletableDeferred<Unit>().also { server.enrollmentsGate = it }
+            val response = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
             val picking = viewModel.select(Term(2025, 1))
             testScheduler.runCurrent()
 
@@ -284,11 +284,46 @@ class GradesViewModelTest : FunSpec({
     test("forgets the grades of the previous term when the picked one fails to load") {
         val server = Server(enrollments = "[${enrollment("Banco de Dados", 9.2, "Aprovado")}]")
         grades(server) { viewModel ->
-            server.enrollmentsGate = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("unreachable")) }
+            server.enrollmentsGates[Term(2025, 1)] = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("unreachable")) }
 
             viewModel.select(Term(2025, 1)).join()
 
             viewModel.uiState.value.enrollment(Term(2025, 1), "Banco de Dados", "BAN01").shouldBeNull()
+        }
+    }
+
+    test("keeps the grades of the last picked term when an earlier pick answers late") {
+        val server = Server()
+        grades(server) { viewModel ->
+            val late = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
+            val earlier = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+
+            viewModel.select(Term(2025, 2)).join()
+            late.complete(Unit)
+            earlier.join()
+
+            viewModel.uiState.value.selected shouldBe Term(2025, 2)
+            viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2025.2")
+        }
+    }
+
+    test("stays loading the last picked term when an earlier pick answers first") {
+        val server = Server()
+        grades(server) { viewModel ->
+            val earlierResponse = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
+            val laterResponse = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 2)] = it }
+            val earlier = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+            val later = viewModel.select(Term(2025, 2))
+            testScheduler.runCurrent()
+
+            earlierResponse.complete(Unit)
+            earlier.join()
+
+            viewModel.uiState.value.loading shouldBe true
+            laterResponse.complete(Unit)
+            later.join()
         }
     }
 

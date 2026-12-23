@@ -155,6 +155,20 @@ class GradesViewModelTest : FunSpec({
         formatGrade(0.04) shouldBe "0,0"
     }
 
+    test("finds a subject of the selected term with its partial average and assessments") {
+        val server = Server(
+            enrollments = """[{"subject":"Banco de Dados","classSection":"BAN01","courseLoad":72,"finalGrade":null,"absences":2,"attendancePercentage":95.0,"result":"Cursando","partialAverage":7.5,
+                "assessments":[{"code":"T1","name":"Trabalho 1","date":"2026-03-10","grade":7.0,"classAverage":7.5},{"code":"T2","name":"Trabalho 2","date":"2026-04-14","grade":8.0,"classAverage":6.9}]}]""",
+        )
+        grades(server) { viewModel ->
+            val enrollment = viewModel.uiState.value.enrollment(Term(2026, 1), "Banco de Dados", "BAN01")
+
+            enrollment?.partialAverage shouldBe 7.5
+            enrollment?.assessments?.map { it.name } shouldBe listOf("Trabalho 1", "Trabalho 2")
+            viewModel.uiState.value.enrollment(Term(2025, 1), "Banco de Dados", "BAN01").shouldBeNull()
+        }
+    }
+
     test("shows the grades of the term the student picks") {
         grades(Server()) { viewModel ->
             viewModel.select(Term(2025, 1)).join()

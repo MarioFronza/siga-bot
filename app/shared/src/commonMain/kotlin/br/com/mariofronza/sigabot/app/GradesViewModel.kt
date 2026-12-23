@@ -41,6 +41,9 @@ data class GradesState(
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
 
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
+
+    fun enrollment(term: Term, subject: String, classSection: String): Enrollment? =
+        enrollments.takeIf { term == selected }?.find { it.subject == subject && it.classSection == classSection }
 }
 
 class GradesViewModel(

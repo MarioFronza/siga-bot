@@ -170,6 +170,24 @@ class GradesViewModelTest : FunSpec({
         assessment(7.0, null).versusClass.shouldBeNull()
     }
 
+    test("describes a graded assessment above the class for screen readers") {
+        describe(Assessment("T2", "Trabalho 2", "2026-04-14", 8.0, 6.9)) shouldBe
+            "Trabalho 2 (T2), 14/04/2026. Sua nota 8,0. Média da turma 6,9, acima da turma"
+    }
+
+    test("describes a pending assessment without a date") {
+        describe(Assessment("T3", "Prova 3", null, null, null)) shouldBe "Prova 3 (T3). Nota pendente"
+    }
+
+    test("describes a graded assessment without a class average") {
+        describe(Assessment("A1", "Apresentação", "2026-05-02", 9.0, null)) shouldBe "Apresentação (A1), 02/05/2026. Sua nota 9,0"
+    }
+
+    test("describes an assessment without a code") {
+        describe(Assessment("", "Trabalho 1", "2026-03-10", 7.0, 7.5)) shouldBe
+            "Trabalho 1, 10/03/2026. Sua nota 7,0. Média da turma 7,5, abaixo da turma"
+    }
+
     test("finds a subject of the selected term with its partial average and assessments") {
         val server = Server(
             enrollments = """[{"subject":"Banco de Dados","classSection":"BAN01","courseLoad":72,"finalGrade":null,"absences":2,"attendancePercentage":95.0,"result":"Cursando","partialAverage":7.5,

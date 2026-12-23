@@ -95,7 +95,7 @@ private fun AssessmentRow(assessment: Assessment) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(assessment.name, style = AgisTheme.type.bodyStrong)
-            Text(listOfNotNull(assessment.code, date).joinToString(" · "), style = AgisTheme.type.caption, color = colors.textSecondary)
+            Text(listOfNotNull(assessment.code.takeIf { it.isNotBlank() }, date).joinToString(" · "), style = AgisTheme.type.caption, color = colors.textSecondary)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (grade == null) {
@@ -113,8 +113,9 @@ private fun AssessmentRow(assessment: Assessment) {
     }
 }
 
-private fun describe(assessment: Assessment): String {
-    val heading = listOfNotNull("${assessment.name} (${assessment.code})", assessment.date?.let(::formatDate)).joinToString(", ")
+internal fun describe(assessment: Assessment): String {
+    val name = assessment.code.takeIf { it.isNotBlank() }?.let { "${assessment.name} ($it)" } ?: assessment.name
+    val heading = listOfNotNull(name, assessment.date?.let(::formatDate)).joinToString(", ")
     val grade = assessment.grade?.let { "Sua nota ${formatGrade(it)}" } ?: "Nota pendente"
     val versus = when (assessment.versusClass) {
         Versus.Above -> ", acima da turma"

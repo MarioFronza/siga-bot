@@ -31,6 +31,9 @@ kotlin {
             implementation(libs.kotest.framework.engine)
             implementation(libs.kotest.assertions.core)
         }
+        wasmJsTest.dependencies {
+            implementation(libs.ktor.client.js)
+        }
         jvmTest.dependencies {
             implementation(libs.kotest.runner)
         }

@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.resources.Resources
@@ -25,6 +26,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
 val ApiJson = Json {
@@ -49,6 +51,9 @@ class SigaBotClient(baseUrl: String, private val tokens: TokenStore, engine: Htt
         defaultRequest {
             url(baseUrl)
             contentType(ContentType.Application.Json)
+        }
+        HttpResponseValidator {
+            handleResponseExceptionWithRequest { cause, _ -> if (cause !is Exception) throw IOException(cause.message, cause) }
         }
     }
 

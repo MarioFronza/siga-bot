@@ -232,6 +232,26 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("focuses a subject beside the list and clears it") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2026.1"
+
+            viewModel.focus(null)
+            viewModel.uiState.value.focusedEnrollment.shouldBeNull()
+        }
+    }
+
+    test("clears the focused subject when the student picks another term") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+            viewModel.select(Term(2026, 1)).join()
+
+            viewModel.uiState.value.focusedEnrollment.shouldBeNull()
+        }
+    }
+
     test("shows the grades of the term the student picks") {
         grades(Server()) { viewModel ->
             viewModel.select(Term(2025, 1)).join()

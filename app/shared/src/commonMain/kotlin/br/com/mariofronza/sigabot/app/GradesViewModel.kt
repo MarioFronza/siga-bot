@@ -38,6 +38,7 @@ data class GradesState(
     val syncingTerm: Term? = null,
     val syncsFinished: Int = 0,
     val loaded: Boolean = false,
+    val focused: SubjectDetail? = null,
 ) {
     val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
@@ -46,6 +47,8 @@ data class GradesState(
 
     fun enrollment(term: Term, subject: String, classSection: String): Enrollment? =
         enrollments.takeIf { term == selected }?.find { it.subject == subject && it.classSection == classSection }
+
+    val focusedEnrollment: Enrollment? get() = focused?.let { enrollment(it.period, it.subject, it.classSection) }
 }
 
 class GradesViewModel(
@@ -69,13 +72,15 @@ class GradesViewModel(
     fun open(): Job? = state.value.takeIf { !it.loaded || it.credentialRejected }?.let { load() }
 
     fun select(term: Term): Job = viewModelScope.launch {
-        state.update { it.copy(selected = term, loading = true) }
+        state.update { it.copy(selected = term, loading = true, focused = null) }
         guarded {
             val enrollments = client.enrollments(term)
             state.update { it.copy(enrollments = enrollments) }
         }
         state.update { it.copy(loading = false) }
     }
+
+    fun focus(subject: SubjectDetail?) = state.update { it.copy(focused = subject) }
 
     fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {
         val term = state.value.selected.takeUnless { everyTerm }

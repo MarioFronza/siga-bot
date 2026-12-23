@@ -42,7 +42,7 @@ The server ships the web app. Building `server/infrastructure` compiles the prod
 
 ## Tests
 
-Tests that need Docker are tagged. The use case integration tests (`XxxUseCaseIT`) and the gateway tests are tagged `IntegrationTest`, and the end-to-end tests under `e2e/`, which drive the whole server through `SigaBotClient`, are tagged `E2ETest`. CI runs all of them. For a fast unit run, leave them out:
+`./gradlew test` runs every test. Tests that need Docker are tagged. The use case integration tests (`XxxUseCaseIT`) and the gateway tests are tagged `IntegrationTest`, and the end-to-end tests under `e2e/`, which drive the whole server through `SigaBotClient`, are tagged `E2ETest`. CI runs all of them. For a fast unit run, leave them out:
 
 ```bash
 ./gradlew test -Pkotest.tags='!IntegrationTest & !E2ETest'

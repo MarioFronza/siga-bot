@@ -50,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,7 +159,7 @@ fun GradesScreen(
                 )
             }
         }
-        if (expanded) SubjectPane(state.focused, state.focusedEnrollment, Modifier.weight(3f))
+        if (expanded) SubjectPane(state.focused, state.focusedEnrollment, onClose = { viewModel.focus(null) }, Modifier.weight(3f))
         }
     }
     if (picking) {
@@ -233,12 +234,22 @@ private fun Summary(term: Term, state: GradesState, onPickTerm: () -> Unit) {
 }
 
 @Composable
-private fun SubjectPane(focused: SubjectDetail?, enrollment: Enrollment?, modifier: Modifier) {
+private fun SubjectPane(focused: SubjectDetail?, enrollment: Enrollment?, onClose: () -> Unit, modifier: Modifier) {
     Box(modifier.fillMaxHeight(), contentAlignment = if (enrollment == null) Alignment.Center else Alignment.TopCenter) {
         if (enrollment == null) {
             EmptyState(AgisIcons.Grades, "Escolha uma matéria para ver as avaliações", "Ela abre aqui, ao lado da lista.")
         } else {
-            key(focused) { SubjectDetailContent(enrollment, Modifier.widthIn(max = 640.dp).fillMaxSize()) }
+            Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = AgisSpace.lg, end = AgisSpace.sm, top = AgisSpace.sm),
+                    horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(enrollment.subject, style = AgisTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+                    AgisIconButton(AgisIcons.Close, "Fechar ${enrollment.subject}", onClose)
+                }
+                key(focused) { SubjectDetailContent(enrollment, Modifier.weight(1f)) }
+            }
         }
     }
 }

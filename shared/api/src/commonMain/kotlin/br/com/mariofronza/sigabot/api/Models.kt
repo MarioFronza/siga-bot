@@ -46,6 +46,17 @@ data class Enrollment(
     val absences: Int,
     val attendancePercentage: Double?,
     val result: String,
+    val partialAverage: Double? = null,
+    val assessments: List<Assessment> = emptyList(),
+)
+
+@Serializable
+data class Assessment(
+    val code: String,
+    val name: String,
+    val date: String?,
+    val grade: Double?,
+    val classAverage: Double?,
 )
 
 @Serializable

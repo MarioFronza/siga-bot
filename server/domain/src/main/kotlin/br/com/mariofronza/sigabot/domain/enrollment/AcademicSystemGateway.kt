@@ -21,5 +21,5 @@ data class AcademicRecord(
     val periods: List<AcademicPeriod>,
     val results: List<Result>,
 ) {
-    data class Result(val offering: SubjectOffering, val outcome: SemesterOutcome)
+    data class Result(val offering: SubjectOffering, val outcome: SemesterOutcome, val partialGrades: PartialGrades? = null)
 }

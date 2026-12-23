@@ -5,6 +5,7 @@ import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
+import br.com.mariofronza.sigabot.domain.enrollment.AssessmentGraded
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentGateway
 import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentID
@@ -43,7 +44,12 @@ class DefaultSyncStudentUseCase(
 
         transaction.inTransaction {
             store(user, student, record).forEach { enrollment ->
-                enrollment.publishDomainEvents { event -> if (event is GradePosted) announce(student, event) }
+                enrollment.publishDomainEvents { event ->
+                    when (event) {
+                        is GradePosted -> announce(student, event)
+                        is AssessmentGraded -> announce(student, event)
+                    }
+                }
             }
         }
         return record.periods
@@ -56,7 +62,7 @@ class DefaultSyncStudentUseCase(
             .associateBy { it.id }
         return record.results.map { result ->
             val previous = existing[EnrollmentID(student.id, result.offering.key)]
-            Enrollment.record(student.id, result.offering, previous, result.outcome)
+            Enrollment.record(student.id, result.offering, previous, result.outcome, result.partialGrades)
                 .also { if (it.differsFrom(previous)) enrollments.save(it) }
         }
     }
@@ -64,6 +70,13 @@ class DefaultSyncStudentUseCase(
     private suspend fun announce(student: User, event: GradePosted) {
         logger.info("New grade for user {} in {}", student.id, event.offering.subject)
         val message = "${student.username}, você possui uma nota nova da matéria ${event.offering.subject}"
+        outbox.add(student.id, message)
+        notifications.create(student.id, message, NotificationKind.GRADE_POSTED, event.offering.period)
+    }
+
+    private suspend fun announce(student: User, event: AssessmentGraded) {
+        logger.info("New assessment grade for user {} in {}", student.id, event.offering.subject)
+        val message = "Saiu sua nota em ${event.assessment} de ${event.offering.subject}: ${event.grade.value.toString().replace('.', ',')}"
         outbox.add(student.id, message)
         notifications.create(student.id, message, NotificationKind.GRADE_POSTED, event.offering.period)
     }

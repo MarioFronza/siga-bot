@@ -256,6 +256,29 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("lands on a deep linked subject picked while the grades load") {
+        val server = Server()
+        val termsAsked = CompletableDeferred<Unit>()
+        val terms = CompletableDeferred<Unit>()
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { request ->
+                if (request.url.encodedPath == "/api/v1/me/terms") {
+                    termsAsked.complete(Unit)
+                    terms.await()
+                }
+                with(server) { answer(request) }
+            })
+            val loading = viewModel.load()
+            termsAsked.await()
+            viewModel.focus(SubjectDetail(2025, 1, "2025.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+            terms.complete(Unit)
+            loading.join()
+
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2025.1"
+        }
+    }
+
     test("clears the focused subject when the student picks another term") {
         grades(Server()) { viewModel ->
             viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))

@@ -65,7 +65,7 @@ class GradesViewModel(
             val user = client.me()
             state.update { it.copy(firstName = user.fullName.substringBefore(' ')) }
         }
-        guarded { reload(state.value.selected) }
+        guarded { reload() }
         state.update { it.copy(loading = false) }
     }
 
@@ -88,7 +88,7 @@ class GradesViewModel(
         guarded {
             client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
             val status = awaitSync()
-            reload(state.value.selected, status)
+            reload(status)
             if (status.finished) state.update { it.copy(syncsFinished = it.syncsFinished + 1) }
         }
         state.update { it.copy(refreshing = false, syncingTerm = null) }
@@ -104,9 +104,9 @@ class GradesViewModel(
         return status
     }
 
-    private suspend fun reload(selected: Term?, synced: SyncStatus? = null) {
+    private suspend fun reload(synced: SyncStatus? = null) {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
-        val term = (selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
+        val term = (state.value.selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
         val enrollments = term?.let { client.enrollments(it) }.orEmpty()
         val status = synced ?: client.syncStatus()
         state.update {

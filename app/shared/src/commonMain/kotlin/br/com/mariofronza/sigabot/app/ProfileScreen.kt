@@ -57,6 +57,7 @@ fun ProfileScreen(
     Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar, snackbarHost = { ToastHost() }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg)) {
                 ProfileHeader(state.fullName, state.email)

@@ -241,6 +241,18 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("is loading while the picked term loads") {
+        grades(Server()) { viewModel ->
+            val picking = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.loading shouldBe true
+
+            picking.join()
+            viewModel.uiState.value.loading shouldBe false
+        }
+    }
+
     test("shows no grades before the first sync") {
         grades(Server(terms = "[]", statuses = ArrayDeque(listOf(NEVER_SYNCED)))) { viewModel ->
             viewModel.uiState.value.selected.shouldBeNull()

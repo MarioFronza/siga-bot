@@ -69,11 +69,12 @@ class GradesViewModel(
     fun open(): Job? = state.value.takeIf { !it.loaded || it.credentialRejected }?.let { load() }
 
     fun select(term: Term): Job = viewModelScope.launch {
-        state.update { it.copy(selected = term) }
+        state.update { it.copy(selected = term, loading = true) }
         guarded {
             val enrollments = client.enrollments(term)
             state.update { it.copy(enrollments = enrollments) }
         }
+        state.update { it.copy(loading = false) }
     }
 
     fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {

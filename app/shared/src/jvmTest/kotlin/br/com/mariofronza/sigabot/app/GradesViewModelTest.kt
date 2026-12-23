@@ -247,6 +247,15 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
+    test("keeps a subject focused before its term is picked, as a deep link does") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2025, 1, "2025.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2025.1"
+        }
+    }
+
     test("clears the focused subject when the student picks another term") {
         grades(Server()) { viewModel ->
             viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))

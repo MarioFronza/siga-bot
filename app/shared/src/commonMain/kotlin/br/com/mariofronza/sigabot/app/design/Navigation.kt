@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -43,7 +44,7 @@ fun AgisTopBar(title: String, onBack: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         onBack?.let { BackButton(it) }
-        Text(title, style = AgisTheme.type.title, modifier = Modifier.semantics { heading() })
+        Text(title, style = AgisTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
     }
 }
 

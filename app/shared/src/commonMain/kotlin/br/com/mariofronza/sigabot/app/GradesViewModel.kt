@@ -152,3 +152,5 @@ fun formatGrade(grade: Double): String {
     val tenths = (grade * 10).roundToInt()
     return "${tenths / 10},${tenths % 10}"
 }
+
+fun formatDate(isoDate: String): String = isoDate.split("-").reversed().joinToString("/")

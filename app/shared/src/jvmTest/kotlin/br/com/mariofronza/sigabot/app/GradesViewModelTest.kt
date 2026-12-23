@@ -155,6 +155,10 @@ class GradesViewModelTest : FunSpec({
         formatGrade(0.04) shouldBe "0,0"
     }
 
+    test("writes assessment dates as day, month and year") {
+        formatDate("2026-03-10") shouldBe "10/03/2026"
+    }
+
     test("finds a subject of the selected term with its partial average and assessments") {
         val server = Server(
             enrollments = """[{"subject":"Banco de Dados","classSection":"BAN01","courseLoad":72,"finalGrade":null,"absences":2,"attendancePercentage":95.0,"result":"Cursando","partialAverage":7.5,

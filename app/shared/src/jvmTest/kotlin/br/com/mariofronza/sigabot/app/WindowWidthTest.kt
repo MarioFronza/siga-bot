@@ -11,5 +11,7 @@ class WindowWidthTest : FunSpec({
         WindowWidth.of(600.dp) shouldBe WindowWidth.Medium
         WindowWidth.of(839.dp) shouldBe WindowWidth.Medium
         WindowWidth.of(840.dp) shouldBe WindowWidth.Expanded
+        WindowWidth.of(1199.dp) shouldBe WindowWidth.Expanded
+        WindowWidth.of(1200.dp) shouldBe WindowWidth.Large
     }
 })

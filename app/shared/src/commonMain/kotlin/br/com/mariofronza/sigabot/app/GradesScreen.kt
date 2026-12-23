@@ -98,7 +98,7 @@ fun GradesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
-    val expanded = LocalWindowWidth.current == WindowWidth.Expanded
+    val expanded = LocalWindowWidth.current >= WindowWidth.Expanded
     LaunchedEffect(Unit) { viewModel.open() }
     LaunchedEffect(expanded, state.focused) {
         val focused = state.focused ?: return@LaunchedEffect

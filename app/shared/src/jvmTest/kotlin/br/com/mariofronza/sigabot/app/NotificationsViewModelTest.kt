@@ -97,4 +97,15 @@ class NotificationsViewModelTest : FunSpec({
         ago("300d") shouldBe "24 jan"
         ago("400d") shouldBe "16 out 2025"
     }
+
+    test("names the day of a notification for grouping") {
+        val now = Instant.parse("2026-11-20T12:00:00Z")
+        val brazil = TimeZone.of("America/Sao_Paulo")
+        fun day(at: String) = dayLabel(Instant.parse(at), now, brazil)
+
+        day("2026-11-20T03:30:00Z") shouldBe "Hoje"
+        day("2026-11-20T02:30:00Z") shouldBe "Ontem"
+        day("2026-11-02T12:00:00Z") shouldBe "2 nov"
+        day("2025-10-16T12:00:00Z") shouldBe "16 out 2025"
+    }
 })

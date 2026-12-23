@@ -22,6 +22,11 @@ data class Home(val year: Int? = null, val term: Int? = null) {
 }
 
 @Serializable
+data class SubjectDetail(val year: Int, val term: Int, val subject: String, val classSection: String) {
+    val period: Term get() = Term(year, term)
+}
+
+@Serializable
 data object Notifications
 
 @Serializable

@@ -88,9 +88,18 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                     viewModel { GradesViewModel(graph.client, opening = opening) },
                     onSignedOut = signIn,
                     onSigaCredential = { navController.navigate(UpdateSigaCredential) },
+                    onOpenSubject = { navController.navigate(it) },
                     bottomBar = bottomBar,
                 )
             }
+        }
+        composable<SubjectDetail> { entry ->
+            val home = remember(entry) { navController.getBackStackEntry<Home>() }
+            SubjectDetailScreen(
+                viewModel(home) { GradesViewModel(graph.client) },
+                entry.toRoute(),
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<Notifications> {
             AgisNavFrame(Tab.Inbox, ::select) { bottomBar ->

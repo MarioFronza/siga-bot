@@ -85,6 +85,7 @@ fun GradesScreen(
     viewModel: GradesViewModel,
     onSignedOut: () -> Unit,
     onSigaCredential: () -> Unit,
+    onOpenSubject: (SubjectDetail) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,8 +131,12 @@ fun GradesScreen(
                 }
             }
             state.selected?.let { term -> item(span = { GridItemSpan(maxLineSpan) }) { Summary(term, state, onPickTerm = { picking = true }) } }
-            items(state.enrollments, key = { it.subject + it.classSection }) {
-                EnrollmentCard(it, Modifier.alpha(if (state.refreshing) 0.5f else 1f))
+            items(state.enrollments, key = { it.subject + it.classSection }) { enrollment ->
+                EnrollmentCard(
+                    enrollment,
+                    Modifier.alpha(if (state.refreshing) 0.5f else 1f),
+                    onClick = state.selected?.let { term -> { onOpenSubject(SubjectDetail(term.year, term.term, enrollment.subject, enrollment.classSection)) } },
+                )
             }
         }
     }
@@ -224,7 +229,7 @@ private val Standing.tone: BadgeTone
     }
 
 @Composable
-private fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier) {
+internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val colors = AgisTheme.colors
     val standing = standingOf(enrollment.result)
     val gradeColor = when (standing) {
@@ -234,7 +239,8 @@ private fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier
         Standing.Other -> colors.textPrimary
     }
     Column(
-        modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(AgisRadius.md)).background(colors.bgSurface)
+            .then(if (onClick != null) Modifier.handCursor().clickable(onClickLabel = "ver avaliações", role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { }.padding(AgisSpace.lg),
         verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {

@@ -132,6 +132,18 @@ class EnrollmentTest : FunSpec({
         enrollment.differsFrom(existing).shouldBeTrue()
     }
 
+    test("stays quiet about unchanged assessments SIGA lists without a code") {
+        val graded = partial(
+            Assessment("", "Seminário", null, Grade(9.0), null),
+            Assessment("", "Relatório", null, Grade(6.0), null),
+        )
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = graded)
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), graded)
+
+        enrollment.domainEvents.shouldBeEmpty()
+    }
+
     test("does not announce the partial grades it was found with") {
         val enrollment = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial(assessment("T1", 7.0)))
 

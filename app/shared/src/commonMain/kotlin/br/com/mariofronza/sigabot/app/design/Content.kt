@@ -34,6 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
@@ -110,16 +113,35 @@ fun NotificationItem(message: String, announcement: Boolean, time: String, modif
             .padding(AgisSpace.lg).semantics(mergeDescendants = true) { },
         horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {
-        Box(
-            Modifier.size(40.dp).background(if (announcement) colors.accentContainer else colors.infoContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(if (announcement) AgisIcons.Megaphone else AgisIcons.Bell, null, Modifier.size(20.dp), tint = if (announcement) colors.accent else colors.info)
-        }
+        NotificationIcon(announcement, 40.dp)
         Column(verticalArrangement = Arrangement.spacedBy(AgisSpace.xs)) {
             Text(message, style = AgisTheme.type.body)
             Text(caption, style = AgisTheme.type.caption, color = colors.textSecondary)
         }
+    }
+}
+
+@Composable
+fun StatTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null, valueColor: Color = Color.Unspecified) {
+    val colors = AgisTheme.colors
+    Column(
+        modifier.background(colors.bgSurface, RoundedCornerShape(AgisRadius.md)).semantics(mergeDescendants = true) { }.padding(AgisSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(AgisSpace.xs),
+    ) {
+        Text(label, style = AgisTheme.type.label, color = colors.textSecondary, maxLines = 1)
+        Text(value, style = AgisTheme.type.display.copy(fontSize = 32.sp, lineHeight = 40.sp), color = valueColor, maxLines = 1)
+        caption?.let { Text(it, style = AgisTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+@Composable
+fun NotificationIcon(announcement: Boolean, size: Dp) {
+    val colors = AgisTheme.colors
+    Box(
+        Modifier.size(size).background(if (announcement) colors.accentContainer else colors.infoContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(if (announcement) AgisIcons.Megaphone else AgisIcons.Bell, null, Modifier.size(size / 2), tint = if (announcement) colors.accent else colors.info)
     }
 }
 

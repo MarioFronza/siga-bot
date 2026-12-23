@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +35,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun AgisTopBar(title: String, onBack: (() -> Unit)? = null) {
@@ -107,22 +111,79 @@ private fun NavItem(tab: Tab, on: Boolean, onSelect: (Tab) -> Unit, modifier: Mo
 
 /** Bottom bar on compact windows, a rail on medium ones, a side bar on expanded ones, as Material 3 lays out navigation. */
 @Composable
-fun AgisNavFrame(selected: Tab, onSelect: (Tab) -> Unit, content: @Composable (bottomBar: @Composable () -> Unit) -> Unit) {
+fun AgisNavFrame(
+    selected: Tab,
+    onSelect: (Tab) -> Unit,
+    account: (@Composable () -> Unit)? = null,
+    content: @Composable (bottomBar: @Composable () -> Unit) -> Unit,
+) {
     val width = LocalWindowWidth.current
     if (width == WindowWidth.Compact) {
         content { AgisBottomNav(selected, onSelect) }
         return
     }
     Row(Modifier.fillMaxSize().background(AgisTheme.colors.bgCanvas)) {
-        if (width == WindowWidth.Medium) AgisNavRail(selected, onSelect) else AgisSideNav(selected, onSelect)
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content {} }
+        if (width == WindowWidth.Medium) {
+            AgisNavRail(selected, onSelect)
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content {} }
+            }
+        } else {
+            AgisSideNav(selected, onSelect, account)
+            Box(Modifier.weight(1f).fillMaxHeight()) { content {} }
+        }
+    }
+}
+
+enum class PageWidth(val max: Dp) { Data(1600.dp), Reading(880.dp) }
+
+@Composable
+fun PageFrame(width: PageWidth, content: @Composable () -> Unit) {
+    if (LocalWindowWidth.current < WindowWidth.Expanded) {
+        content()
+        return
+    }
+    Box(Modifier.fillMaxSize().padding(horizontal = AgisSpace.xxl)) {
+        Box(Modifier.widthIn(max = width.max).fillMaxSize()) { content() }
+    }
+}
+
+@Composable
+fun AgisPageHeader(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().padding(top = AgisSpace.xl, bottom = AgisSpace.lg).heightIn(min = TouchTarget),
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        onBack?.let { BackButton(it) }
+        Text(
+            title,
+            style = AgisTheme.type.title.copy(fontSize = 28.sp, lineHeight = 36.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        actions()
+    }
+}
+
+@Composable
+fun SideNavAccount(name: String, status: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = AgisSpace.sm).semantics(mergeDescendants = true) { },
+        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(name, size = 40.dp)
+        Column {
+            Text(name.ifEmpty { "Você" }, style = AgisTheme.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, style = AgisTheme.type.caption, color = AgisTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun AgisSideNav(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun AgisSideNav(selected: Tab, onSelect: (Tab) -> Unit, account: (@Composable () -> Unit)?) {
     val colors = AgisTheme.colors
     Column(
         Modifier.width(240.dp).fillMaxHeight().background(colors.bgDeep).padding(AgisSpace.lg).selectableGroup(),
@@ -142,6 +203,10 @@ private fun AgisSideNav(selected: Tab, onSelect: (Tab) -> Unit) {
                 Icon(tab.icon, null, tint = if (on) colors.accent else colors.textSecondary)
                 Text(tab.label, style = AgisTheme.type.body, color = if (on) colors.textPrimary else colors.textSecondary)
             }
+        }
+        account?.let {
+            Box(Modifier.weight(1f))
+            it()
         }
     }
 }

@@ -1,13 +1,9 @@
 package br.com.mariofronza.sigabot.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.key
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -50,7 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +83,10 @@ import kotlin.time.Instant
 
 private const val MIN_ATTENDANCE = 75.0
 
+internal fun formatAttendance(percentage: Double) = formatGrade(percentage).removeSuffix(",0") + "%"
+
+internal fun lowAttendance(percentage: Double?) = percentage != null && percentage < MIN_ATTENDANCE
+
 @Composable
 fun GradesScreen(
     viewModel: GradesViewModel,
@@ -98,68 +97,56 @@ fun GradesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
-    val expanded = LocalWindowWidth.current >= WindowWidth.Expanded
+    val width = LocalWindowWidth.current
+    val large = width >= WindowWidth.Large
     LaunchedEffect(Unit) { viewModel.open() }
-    LaunchedEffect(expanded, state.focused) {
+    LaunchedEffect(large, state.focused) {
         val focused = state.focused ?: return@LaunchedEffect
-        if (!expanded) {
+        if (!large) {
             viewModel.focus(null)
             onOpenSubject(focused)
         }
     }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = expanded && state.focused != null) { viewModel.focus(null) }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = large && state.focused != null) { viewModel.focus(null) }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
     SyncToasts(state)
-    Scaffold(
-        snackbarHost = { ToastHost() },
-        topBar = { HomeHeader(state.firstName, state.refreshing, enabled = !state.credentialRejected, onSync = { viewModel.refresh() }) },
-        bottomBar = bottomBar,
-    ) { padding ->
-        if (state.firstAccess) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                EmptyState(AgisIcons.Sync, "Vamos buscar suas notas", "Nada do SIGA ainda. A primeira busca pode levar até um minuto.") {
-                    AgisButton(
-                        "Buscar notas no SIGA",
-                        { viewModel.refresh() },
-                        Modifier.padding(top = AgisSpace.sm),
-                        loading = state.refreshing,
-                        enabled = !state.credentialRejected,
+    if (width >= WindowWidth.Expanded) {
+        WideGrades(
+            state,
+            large,
+            onSync = { viewModel.refresh() },
+            onPickTerm = { picking = true },
+            onOpen = { if (large) viewModel.focus(it) else onOpenSubject(it) },
+            onSigaCredential = onSigaCredential,
+        )
+    } else {
+        Scaffold(
+            snackbarHost = { ToastHost() },
+            topBar = { HomeHeader(state.firstName, state.refreshing, enabled = !state.credentialRejected, onSync = { viewModel.refresh() }) },
+            bottomBar = bottomBar,
+        ) { padding ->
+            if (state.firstAccess) {
+                FirstAccess(state, Modifier.fillMaxSize().padding(padding), onFetch = { viewModel.refresh() })
+                return@Scaffold
+            }
+            LazyVerticalGrid(
+                GridCells.Adaptive(360.dp),
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(AgisSpace.lg),
+                verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
+                horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+            ) {
+                if (state.credentialRejected) item(span = { GridItemSpan(maxLineSpan) }) { CredentialBanner(onSigaCredential) }
+                state.selected?.let { term -> item(span = { GridItemSpan(maxLineSpan) }) { Summary(term, state, onPickTerm = { picking = true }) } }
+                items(state.enrollments, key = { it.subject + it.classSection }) { enrollment ->
+                    EnrollmentCard(
+                        enrollment,
+                        Modifier.alpha(if (state.refreshing) 0.5f else 1f),
+                        onClick = state.route(enrollment)?.let { { onOpenSubject(it) } },
                     )
                 }
             }
-            return@Scaffold
-        }
-        Row(Modifier.fillMaxSize().padding(padding)) {
-        LazyVerticalGrid(
-            GridCells.Adaptive(360.dp),
-            Modifier.weight(if (expanded) 2f else 1f).fillMaxHeight(),
-            contentPadding = PaddingValues(AgisSpace.lg),
-            verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
-            horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
-        ) {
-            if (state.credentialRejected) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    AgisBanner(
-                        "O SIGA recusou sua senha",
-                        "A sincronização está pausada até você atualizar. Suas notas salvas continuam aqui.",
-                        "Atualizar senha",
-                        onSigaCredential,
-                    )
-                }
-            }
-            state.selected?.let { term -> item(span = { GridItemSpan(maxLineSpan) }) { Summary(term, state, onPickTerm = { picking = true }) } }
-            items(state.enrollments, key = { it.subject + it.classSection }) { enrollment ->
-                val route = state.selected?.let { term -> SubjectDetail(term.year, term.term, enrollment.subject, enrollment.classSection) }
-                EnrollmentCard(
-                    enrollment,
-                    Modifier.alpha(if (state.refreshing) 0.5f else 1f),
-                    onClick = route?.let { { if (expanded) viewModel.focus(it) else onOpenSubject(it) } },
-                    selected = expanded && route != null && route == state.focused,
-                )
-            }
-        }
-        if (expanded) SubjectPane(state.focused, state.focusedEnrollment, onClose = { viewModel.focus(null) }, Modifier.weight(3f))
         }
     }
     if (picking) {
@@ -233,37 +220,44 @@ private fun Summary(term: Term, state: GradesState, onPickTerm: () -> Unit) {
     }
 }
 
+internal fun GradesState.route(enrollment: Enrollment): SubjectDetail? =
+    selected?.let { term -> SubjectDetail(term.year, term.term, enrollment.subject, enrollment.classSection) }
+
 @Composable
-private fun SubjectPane(focused: SubjectDetail?, enrollment: Enrollment?, onClose: () -> Unit, modifier: Modifier) {
-    Box(modifier.fillMaxHeight(), contentAlignment = if (enrollment == null) Alignment.Center else Alignment.TopCenter) {
-        if (enrollment == null) {
-            EmptyState(AgisIcons.Grades, "Escolha uma matéria para ver as avaliações", "Ela abre aqui, ao lado da lista.")
-        } else {
-            Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = AgisSpace.lg, end = AgisSpace.sm, top = AgisSpace.sm),
-                    horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(enrollment.subject, style = AgisTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
-                    AgisIconButton(AgisIcons.Close, "Fechar ${enrollment.subject}", onClose)
-                }
-                key(focused) { SubjectDetailContent(enrollment, Modifier.weight(1f)) }
-            }
+internal fun FirstAccess(state: GradesState, modifier: Modifier, onFetch: () -> Unit) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        EmptyState(AgisIcons.Sync, "Vamos buscar suas notas", "Nada do SIGA ainda. A primeira busca pode levar até um minuto.") {
+            AgisButton(
+                "Buscar notas no SIGA",
+                onFetch,
+                Modifier.padding(top = AgisSpace.sm),
+                loading = state.refreshing,
+                enabled = !state.credentialRejected,
+            )
         }
     }
 }
 
-private fun count(amount: Int, one: String, many: String) = "$amount ${if (amount == 1) one else many}"
+@Composable
+internal fun CredentialBanner(onSigaCredential: () -> Unit) {
+    AgisBanner(
+        "O SIGA recusou sua senha",
+        "A sincronização está pausada até você atualizar. Suas notas salvas continuam aqui.",
+        "Atualizar senha",
+        onSigaCredential,
+    )
+}
 
-private fun updated(lastSyncedAt: Instant?): String {
+internal fun count(amount: Int, one: String, many: String) = "$amount ${if (amount == 1) one else many}"
+
+internal fun updated(lastSyncedAt: Instant?): String {
     val time = lastSyncedAt?.let(::relativeTime) ?: return "Ainda não sincronizado"
     return if (time.first().isDigit()) "Atualizado em $time" else "Atualizado $time"
 }
 
 val Term.label: String get() = "$year/$term"
 
-private val Standing.tone: BadgeTone
+internal val Standing.tone: BadgeTone
     get() = when (this) {
         Standing.Passed -> BadgeTone.Success
         Standing.Failed -> BadgeTone.Danger
@@ -272,7 +266,7 @@ private val Standing.tone: BadgeTone
     }
 
 @Composable
-internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, selected: Boolean = false) {
+internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val colors = AgisTheme.colors
     val standing = standingOf(enrollment.result)
     val gradeColor = when (standing) {
@@ -283,9 +277,8 @@ internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifie
     }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(AgisRadius.md)).background(colors.bgSurface)
-            .then(if (selected) Modifier.border(2.dp, colors.accent, RoundedCornerShape(AgisRadius.md)) else Modifier)
             .then(if (onClick != null) Modifier.handCursor().clickable(onClickLabel = "ver avaliações", role = Role.Button, onClick = onClick) else Modifier)
-            .semantics(mergeDescendants = true) { if (selected) this.selected = true }.padding(AgisSpace.lg),
+            .semantics(mergeDescendants = true) { }.padding(AgisSpace.lg),
         verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(AgisSpace.md)) {
@@ -304,7 +297,7 @@ internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifie
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Stat("Faltas", "${enrollment.absences}")
             val attendance = enrollment.attendancePercentage
-            Stat("Frequência", attendance?.let { formatGrade(it).removeSuffix(",0") + "%" } ?: "—", bad = attendance != null && attendance < MIN_ATTENDANCE)
+            Stat("Frequência", attendance?.let(::formatAttendance) ?: "—", bad = lowAttendance(attendance))
             Stat("Carga horária", "${enrollment.courseLoad}h")
         }
     }
@@ -319,7 +312,7 @@ private fun Stat(label: String, value: String, bad: Boolean = false) {
 }
 
 @Composable
-private fun TermChip(term: Term, onClick: () -> Unit) {
+internal fun TermChip(term: Term, onClick: () -> Unit) {
     Box(
         Modifier
             .clearAndSetSemantics {

@@ -12,10 +12,6 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.connector.SigaC
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.ExtractorContext
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.PartialGradesOutput
 
-/**
- * Reads the "Consulta de Notas parciais" of the period its query form opens on, which is the latest one.
- * SIGA answers one subject per query. A subject it fails to answer is left out, so its stored grades stay.
- */
 class PartialGradesExtraction(
     private val dashboardStep: DashboardSemesterResultsStep,
     private val queryFormStep: SemesterResultsStep,

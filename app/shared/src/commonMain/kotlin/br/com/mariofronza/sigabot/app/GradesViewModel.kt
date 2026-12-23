@@ -158,7 +158,6 @@ fun formatDate(isoDate: String): String = isoDate.split("-").reversed().joinToSt
 
 enum class Versus { Above, Even, Below }
 
-/** Compares at the precision formatGrade writes, so 7,5 against 7,5 never reads as below. */
 val Assessment.versusClass: Versus?
     get() {
         val difference = ((grade ?: return null) * 10).roundToInt() - ((classAverage ?: return null) * 10).roundToInt()

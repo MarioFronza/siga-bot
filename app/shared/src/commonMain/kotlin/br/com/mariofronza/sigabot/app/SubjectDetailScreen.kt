@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.mariofronza.sigabot.api.Assessment
 import br.com.mariofronza.sigabot.api.Enrollment
@@ -39,11 +38,9 @@ import br.com.mariofronza.sigabot.app.design.SectionLabel
 import br.com.mariofronza.sigabot.app.design.StatusBadge
 import br.com.mariofronza.sigabot.app.design.ToastHost
 
-/** Reads the subject from the grades already on the Grades screen, so it opens with no request and works offline. */
 @Composable
 fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Only after the app is restored straight onto this screen, with the grades gone from memory.
     LaunchedEffect(route) { if (state.selected != route.period) viewModel.select(route.period) }
     val enrollment = state.enrollment(route.period, route.subject, route.classSection)
     Scaffold(topBar = { AgisTopBar(route.subject, onBack) }, snackbarHost = { ToastHost() }) { padding ->
@@ -52,7 +49,7 @@ fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack
 }
 
 @Composable
-fun SubjectDetailContent(enrollment: Enrollment, modifier: Modifier = Modifier) {
+internal fun SubjectDetailContent(enrollment: Enrollment, modifier: Modifier = Modifier) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
         verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
@@ -82,7 +79,7 @@ private fun PartialAverage(average: Double?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Média parcial", Modifier.weight(1f), style = AgisTheme.type.label, color = AgisTheme.colors.textSecondary)
-        Text(average?.let(::formatGrade) ?: "—", style = AgisTheme.type.display.copy(fontSize = 28.sp, lineHeight = 36.sp))
+        Text(average?.let(::formatGrade) ?: "—", style = AgisTheme.type.title)
     }
 }
 

@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.infrastructure.api
 
+import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.AssessmentOutput
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.EnrollmentListOutput
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.list.ListEnrollmentsCommand
 import br.com.mariofronza.sigabot.application.enrollment.retrieve.periods.EnrolledPeriodOutput
@@ -11,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.mockk.coEvery
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
+import java.time.LocalDate
 
 class EnrollmentAPITest : ApiSpec({
 
@@ -61,6 +63,29 @@ class EnrollmentAPITest : ApiSpec({
 
             first["finalGrade"] shouldBe JsonNull
             first["attendancePercentage"] shouldBe JsonNull
+        }
+    }
+
+    test("lists the partial grades of each enrollment") {
+        val user = signedIn(Role.STUDENT)
+        val assessments = listOf(
+            AssessmentOutput("T1", "Trabalho 1", LocalDate.of(2026, 3, 10), 7.0, 7.5),
+            AssessmentOutput("P1", "Prova 1", null, null, null),
+        )
+        coEvery { listEnrollments.execute(ListEnrollmentsCommand(user.id, 2026, 1)) } returns
+            listOf(EnrollmentListOutput.from(enrollment(user)).copy(partialAverage = 7.0, assessments = assessments))
+
+        api {
+            val first = client.get("/api/v1/me/terms/2026/1/enrollments") { bearer(user) }.json().at(0)
+
+            first.at("partialAverage").text() shouldBe "7.0"
+            first.at("assessments", 0, "code").text() shouldBe "T1"
+            first.at("assessments", 0, "name").text() shouldBe "Trabalho 1"
+            first.at("assessments", 0, "date").text() shouldBe "2026-03-10"
+            first.at("assessments", 0, "grade").text() shouldBe "7.0"
+            first.at("assessments", 0, "classAverage").text() shouldBe "7.5"
+            first.at("assessments", 1).jsonObject["date"] shouldBe JsonNull
+            first.at("assessments", 1).jsonObject["grade"] shouldBe JsonNull
         }
     }
 })

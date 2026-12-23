@@ -43,6 +43,10 @@ data class GradesState(
     val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
 
+    val partialAverage: Double? get() = enrollments.mapNotNull { it.partialAverage }.takeIf { it.isNotEmpty() }?.average()
+    val attendance: Double? get() = enrollments.mapNotNull { it.attendancePercentage }.takeIf { it.isNotEmpty() }?.average()
+    val shown: Enrollment? get() = focusedEnrollment ?: enrollments.firstOrNull()
+
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
 
     fun enrollment(term: Term, subject: String, classSection: String): Enrollment? =

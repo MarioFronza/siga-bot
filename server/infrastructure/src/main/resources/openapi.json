@@ -1337,6 +1337,55 @@
           },
           "result": {
             "type": "string"
+          },
+          "partialAverage": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Assessment"
+            }
+          }
+        }
+      },
+      "Assessment": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "date",
+          "grade",
+          "classAverage"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "grade": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "classAverage": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         }
       },

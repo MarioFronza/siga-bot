@@ -88,19 +88,28 @@ class EnrollmentPostgresGateway(
             .set(ENROLLMENTS.ABSENCES, enrollment.absences)
             .set(ENROLLMENTS.ATTENDANCE_PERCENTAGE, enrollment.attendance?.percentage?.let(BigDecimal::valueOf))
             .set(ENROLLMENTS.RESULT, enrollment.result)
+            .set(ENROLLMENTS.PARTIAL_GRADES, enrollment.partialGrades?.toJsonb())
             .onConflict(ENROLLMENTS.USER_ID, ENROLLMENTS.SUBJECT_OFFERING_ID)
             .doUpdate()
             .set(ENROLLMENTS.FINAL_GRADE, excluded(ENROLLMENTS.FINAL_GRADE))
             .set(ENROLLMENTS.ABSENCES, excluded(ENROLLMENTS.ABSENCES))
             .set(ENROLLMENTS.ATTENDANCE_PERCENTAGE, excluded(ENROLLMENTS.ATTENDANCE_PERCENTAGE))
             .set(ENROLLMENTS.RESULT, excluded(ENROLLMENTS.RESULT))
+            .set(ENROLLMENTS.PARTIAL_GRADES, excluded(ENROLLMENTS.PARTIAL_GRADES))
             .set(ENROLLMENTS.UPDATED_AT, currentOffsetDateTime())
             .where(
-                row(ENROLLMENTS.FINAL_GRADE, ENROLLMENTS.ABSENCES, ENROLLMENTS.ATTENDANCE_PERCENTAGE, ENROLLMENTS.RESULT).isDistinctFrom(
+                row(
+                    ENROLLMENTS.FINAL_GRADE,
+                    ENROLLMENTS.ABSENCES,
+                    ENROLLMENTS.ATTENDANCE_PERCENTAGE,
+                    ENROLLMENTS.RESULT,
+                    ENROLLMENTS.PARTIAL_GRADES,
+                ).isDistinctFrom(
                     excluded(ENROLLMENTS.FINAL_GRADE),
                     excluded(ENROLLMENTS.ABSENCES),
                     excluded(ENROLLMENTS.ATTENDANCE_PERCENTAGE),
                     excluded(ENROLLMENTS.RESULT),
+                    excluded(ENROLLMENTS.PARTIAL_GRADES),
                 )
             )
             .execute()
@@ -173,5 +182,6 @@ class EnrollmentPostgresGateway(
         absences = notNull(ENROLLMENTS.ABSENCES),
         attendance = attendancePercentage?.toDouble()?.let(::Attendance),
         result = result,
+        partialGrades = partialGrades?.toPartialGrades(),
     )
 }

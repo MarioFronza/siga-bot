@@ -10,6 +10,7 @@ data class Enrollment(
     val absences: Int,
     val attendance: Attendance?,
     val result: String,
+    val partialGrades: PartialGrades? = null,
 ) : AggregateRoot<EnrollmentID>() {
 
     init {
@@ -20,14 +21,28 @@ data class Enrollment(
 
     val outcome: SemesterOutcome get() = SemesterOutcome(grade, absences, attendance, result)
 
-    fun differsFrom(previous: Enrollment?) = previous == null || offering != previous.offering || outcome != previous.outcome
+    fun differsFrom(previous: Enrollment?) =
+        previous == null || offering != previous.offering || outcome != previous.outcome || partialGrades != previous.partialGrades
 
     companion object {
-        fun record(studentId: UserID, offering: SubjectOffering, existing: Enrollment?, outcome: SemesterOutcome): Enrollment {
-            val enrollment = Enrollment(studentId, offering, outcome.grade, outcome.absences, outcome.attendance, outcome.result)
+        fun record(
+            studentId: UserID,
+            offering: SubjectOffering,
+            existing: Enrollment?,
+            outcome: SemesterOutcome,
+            partialGrades: PartialGrades? = null,
+        ): Enrollment {
+            val enrollment = Enrollment(
+                studentId, offering, outcome.grade, outcome.absences, outcome.attendance, outcome.result,
+                partialGrades ?: existing?.partialGrades,
+            )
             val grade = outcome.grade
             if (existing != null && grade != null && existing.grade != grade) {
                 enrollment.registerEvent(GradePosted(studentId, offering, grade))
+            }
+            val previousGrades = existing?.partialGrades ?: return enrollment
+            partialGrades?.newlyGraded(previousGrades)?.forEach { (assessment, grade) ->
+                enrollment.registerEvent(AssessmentGraded(studentId, offering, assessment.name, grade))
             }
             return enrollment
         }

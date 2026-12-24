@@ -3,10 +3,12 @@ package br.com.mariofronza.sigabot.app
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -15,11 +17,13 @@ import androidx.navigation.toRoute
 import br.com.mariofronza.sigabot.app.design.AgisNavFrame
 import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.LocalToast
+import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
 import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.ToastState
+import br.com.mariofronza.sigabot.app.design.WindowWidth
 
 @Composable
-fun App(graph: AppGraph, resetToken: String? = null) {
+fun App(graph: AppGraph, resetToken: String? = null, onNavHostReady: suspend (NavController) -> Unit = {}) {
     val dark = when (graph.appearance.mode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
@@ -28,7 +32,11 @@ fun App(graph: AppGraph, resetToken: String? = null) {
     AgisTheme(dark) {
         CompositionLocalProvider(LocalToast provides remember { ToastState() }) {
             val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens, resetToken) }
-            start?.let { destination -> Navigation(graph, rememberNavController(), destination) }
+            start?.let { destination ->
+                val navController = rememberNavController()
+                Navigation(graph, navController, destination)
+                LaunchedEffect(navController) { onNavHostReady(navController) }
+            }
         }
     }
 }
@@ -88,9 +96,22 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                     viewModel { GradesViewModel(graph.client, opening = opening) },
                     onSignedOut = signIn,
                     onSigaCredential = { navController.navigate(UpdateSigaCredential) },
+                    onOpenSubject = { navController.navigate(it) },
                     bottomBar = bottomBar,
                 )
             }
+        }
+        composable<SubjectDetail> { entry ->
+            val home = remember(entry) { navController.getBackStackEntry<Home>() }
+            val grades = viewModel(home) { GradesViewModel(graph.client) }
+            val route = entry.toRoute<SubjectDetail>()
+            if (LocalWindowWidth.current == WindowWidth.Expanded) {
+                LaunchedEffect(route) {
+                    grades.focus(route)
+                    navController.popBackStack<SubjectDetail>(inclusive = true)
+                }
+            }
+            SubjectDetailScreen(grades, route, onBack = { navController.popBackStack() }, onSignedOut = signIn)
         }
         composable<Notifications> {
             AgisNavFrame(Tab.Inbox, ::select) { bottomBar ->

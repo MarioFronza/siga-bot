@@ -11,6 +11,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import java.time.LocalDate
 
 class EnrollmentTest : FunSpec({
 
@@ -90,6 +91,70 @@ class EnrollmentTest : FunSpec({
         enrollment.publishDomainEvents { published += it }
 
         published shouldContainExactly listOf(GradePosted(student, offering, Grade(9.5)))
+        enrollment.domainEvents.shouldBeEmpty()
+    }
+
+    fun assessment(code: String, grade: Double?) =
+        Assessment(code, "Trabalho $code", LocalDate.of(2026, 4, 14), grade?.let(::Grade), Grade(6.9))
+
+    fun partial(vararg assessments: Assessment) = PartialGrades(assessments.toList(), average = null)
+
+    test("keeps the partial grades it had when SIGA could not read them") {
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial(assessment("T1", 7.0)))
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), partialGrades = null)
+
+        enrollment.partialGrades shouldBe partial(assessment("T1", 7.0))
+    }
+
+    test("announces an assessment that got its grade") {
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial(assessment("T2", null)))
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T2", 8.0)))
+
+        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, "Trabalho T2", Grade(8.0)))
+    }
+
+    test("announces an assessment posted with its grade") {
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial())
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T1", 7.0)))
+
+        enrollment.domainEvents shouldContainExactly listOf(AssessmentGraded(student, offering, "Trabalho T1", Grade(7.0)))
+    }
+
+    test("stays quiet about assessments whose grade did not change") {
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial(assessment("T1", 7.0)))
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T1", 7.0), assessment("T2", null)))
+
+        enrollment.domainEvents.shouldBeEmpty()
+        enrollment.differsFrom(existing).shouldBeTrue()
+    }
+
+    test("stays quiet about unchanged assessments SIGA lists without a code") {
+        val graded = partial(
+            Assessment("", "Seminário", null, Grade(9.0), null),
+            Assessment("", "Relatório", null, Grade(6.0), null),
+        )
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = graded)
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), graded)
+
+        enrollment.domainEvents.shouldBeEmpty()
+    }
+
+    test("does not announce the partial grades it was found with") {
+        val enrollment = Enrollment.record(student, offering, existing = null, outcome = outcome(null), partialGrades = partial(assessment("T1", 7.0)))
+
+        enrollment.domainEvents.shouldBeEmpty()
+    }
+
+    test("does not announce partial grades read for the first time") {
+        val existing = Enrollment.record(student, offering, existing = null, outcome = outcome(null))
+
+        val enrollment = Enrollment.record(student, offering, existing, outcome(null), partial(assessment("T1", 7.0)))
+
         enrollment.domainEvents.shouldBeEmpty()
     }
 

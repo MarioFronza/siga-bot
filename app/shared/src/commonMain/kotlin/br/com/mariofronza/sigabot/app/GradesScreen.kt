@@ -1,6 +1,13 @@
 package br.com.mariofronza.sigabot.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.key
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -43,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,11 +93,21 @@ fun GradesScreen(
     viewModel: GradesViewModel,
     onSignedOut: () -> Unit,
     onSigaCredential: () -> Unit,
+    onOpenSubject: (SubjectDetail) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { viewModel.load() }
+    val expanded = LocalWindowWidth.current == WindowWidth.Expanded
+    LaunchedEffect(Unit) { viewModel.open() }
+    LaunchedEffect(expanded, state.focused) {
+        val focused = state.focused ?: return@LaunchedEffect
+        if (!expanded) {
+            viewModel.focus(null)
+            onOpenSubject(focused)
+        }
+    }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = expanded && state.focused != null) { viewModel.focus(null) }
     OnSessionExpired(state.sessionExpired, onSignedOut)
     ErrorToast(state.message, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
     SyncToasts(state)
@@ -112,9 +130,10 @@ fun GradesScreen(
             }
             return@Scaffold
         }
+        Row(Modifier.fillMaxSize().padding(padding)) {
         LazyVerticalGrid(
             GridCells.Adaptive(360.dp),
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.weight(if (expanded) 2f else 1f).fillMaxHeight(),
             contentPadding = PaddingValues(AgisSpace.lg),
             verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
             horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
@@ -130,9 +149,17 @@ fun GradesScreen(
                 }
             }
             state.selected?.let { term -> item(span = { GridItemSpan(maxLineSpan) }) { Summary(term, state, onPickTerm = { picking = true }) } }
-            items(state.enrollments, key = { it.subject + it.classSection }) {
-                EnrollmentCard(it, Modifier.alpha(if (state.refreshing) 0.5f else 1f))
+            items(state.enrollments, key = { it.subject + it.classSection }) { enrollment ->
+                val route = state.selected?.let { term -> SubjectDetail(term.year, term.term, enrollment.subject, enrollment.classSection) }
+                EnrollmentCard(
+                    enrollment,
+                    Modifier.alpha(if (state.refreshing) 0.5f else 1f),
+                    onClick = route?.let { { if (expanded) viewModel.focus(it) else onOpenSubject(it) } },
+                    selected = expanded && route != null && route == state.focused,
+                )
             }
+        }
+        if (expanded) SubjectPane(state.focused, state.focusedEnrollment, onClose = { viewModel.focus(null) }, Modifier.weight(3f))
         }
     }
     if (picking) {
@@ -206,6 +233,27 @@ private fun Summary(term: Term, state: GradesState, onPickTerm: () -> Unit) {
     }
 }
 
+@Composable
+private fun SubjectPane(focused: SubjectDetail?, enrollment: Enrollment?, onClose: () -> Unit, modifier: Modifier) {
+    Box(modifier.fillMaxHeight(), contentAlignment = if (enrollment == null) Alignment.Center else Alignment.TopCenter) {
+        if (enrollment == null) {
+            EmptyState(AgisIcons.Grades, "Escolha uma matéria para ver as avaliações", "Ela abre aqui, ao lado da lista.")
+        } else {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = AgisSpace.lg, end = AgisSpace.sm, top = AgisSpace.sm),
+                    horizontalArrangement = Arrangement.spacedBy(AgisSpace.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(enrollment.subject, style = AgisTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+                    AgisIconButton(AgisIcons.Close, "Fechar ${enrollment.subject}", onClose)
+                }
+                key(focused) { SubjectDetailContent(enrollment, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 private fun count(amount: Int, one: String, many: String) = "$amount ${if (amount == 1) one else many}"
 
 private fun updated(lastSyncedAt: Instant?): String {
@@ -224,7 +272,7 @@ private val Standing.tone: BadgeTone
     }
 
 @Composable
-private fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier) {
+internal fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, selected: Boolean = false) {
     val colors = AgisTheme.colors
     val standing = standingOf(enrollment.result)
     val gradeColor = when (standing) {
@@ -234,8 +282,10 @@ private fun EnrollmentCard(enrollment: Enrollment, modifier: Modifier = Modifier
         Standing.Other -> colors.textPrimary
     }
     Column(
-        modifier.fillMaxWidth().background(colors.bgSurface, RoundedCornerShape(AgisRadius.md))
-            .semantics(mergeDescendants = true) { }.padding(AgisSpace.lg),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(AgisRadius.md)).background(colors.bgSurface)
+            .then(if (selected) Modifier.border(2.dp, colors.accent, RoundedCornerShape(AgisRadius.md)) else Modifier)
+            .then(if (onClick != null) Modifier.handCursor().clickable(onClickLabel = "ver avaliações", role = Role.Button, onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = true) { if (selected) this.selected = true }.padding(AgisSpace.lg),
         verticalArrangement = Arrangement.spacedBy(AgisSpace.md),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(AgisSpace.md)) {

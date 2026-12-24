@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.mariofronza.sigabot.api.ApiException
+import br.com.mariofronza.sigabot.api.Assessment
 import br.com.mariofronza.sigabot.api.Enrollment
 import br.com.mariofronza.sigabot.api.SigaBotClient
 import br.com.mariofronza.sigabot.api.SyncFailureReason
@@ -36,11 +37,18 @@ data class GradesState(
     val firstAccess: Boolean = false,
     val syncingTerm: Term? = null,
     val syncsFinished: Int = 0,
+    val loaded: Boolean = false,
+    val focused: SubjectDetail? = null,
 ) {
     val average: Double? get() = enrollments.mapNotNull { it.finalGrade }.takeIf { it.isNotEmpty() }?.average()
     val standings: Map<Standing, Int> get() = enrollments.groupingBy { standingOf(it.result) }.eachCount()
 
     val credentialRejected: Boolean get() = failure == SyncFailureReason.INVALID_CREDENTIAL
+
+    fun enrollment(term: Term, subject: String, classSection: String): Enrollment? =
+        enrollments.takeIf { term == selected }?.find { it.subject == subject && it.classSection == classSection }
+
+    val focusedEnrollment: Enrollment? get() = focused?.let { enrollment(it.period, it.subject, it.classSection) }
 }
 
 class GradesViewModel(
@@ -57,17 +65,22 @@ class GradesViewModel(
             val user = client.me()
             state.update { it.copy(firstName = user.fullName.substringBefore(' ')) }
         }
-        guarded { reload(state.value.selected) }
+        guarded { reload() }
         state.update { it.copy(loading = false) }
     }
 
+    fun open(): Job? = state.value.takeIf { !it.loaded || it.credentialRejected }?.let { load() }
+
     fun select(term: Term): Job = viewModelScope.launch {
-        state.update { it.copy(selected = term) }
+        state.update { it.copy(selected = term, enrollments = emptyList(), loading = true, focused = it.focused?.takeIf { focused -> focused.period == term }) }
         guarded {
             val enrollments = client.enrollments(term)
-            state.update { it.copy(enrollments = enrollments) }
+            state.update { if (it.selected == term) it.copy(enrollments = enrollments) else it }
         }
+        state.update { if (it.selected == term) it.copy(loading = false) else it }
     }
+
+    fun focus(subject: SubjectDetail?) = state.update { it.copy(focused = subject) }
 
     fun refresh(everyTerm: Boolean = false): Job = viewModelScope.launch {
         val term = state.value.selected.takeUnless { everyTerm }
@@ -75,7 +88,7 @@ class GradesViewModel(
         guarded {
             client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
             val status = awaitSync()
-            reload(state.value.selected, status)
+            reload(status)
             if (status.finished) state.update { it.copy(syncsFinished = it.syncsFinished + 1) }
         }
         state.update { it.copy(refreshing = false, syncingTerm = null) }
@@ -91,14 +104,15 @@ class GradesViewModel(
         return status
     }
 
-    private suspend fun reload(selected: Term?, synced: SyncStatus? = null) {
+    private suspend fun reload(synced: SyncStatus? = null) {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
-        val term = (selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
+        val term = (state.value.selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
         val enrollments = term?.let { client.enrollments(it) }.orEmpty()
         val status = synced ?: client.syncStatus()
         state.update {
             it.copy(
                 terms = terms,
+                loaded = true,
                 firstAccess = terms.isEmpty(),
                 selected = term,
                 enrollments = enrollments,
@@ -149,3 +163,17 @@ fun formatGrade(grade: Double): String {
     val tenths = (grade * 10).roundToInt()
     return "${tenths / 10},${tenths % 10}"
 }
+
+fun formatDate(isoDate: String): String = isoDate.split("-").reversed().joinToString("/")
+
+enum class Versus { Above, Even, Below }
+
+val Assessment.versusClass: Versus?
+    get() {
+        val difference = ((grade ?: return null) * 10).roundToInt() - ((classAverage ?: return null) * 10).roundToInt()
+        return when {
+            difference > 0 -> Versus.Above
+            difference < 0 -> Versus.Below
+            else -> Versus.Even
+        }
+    }

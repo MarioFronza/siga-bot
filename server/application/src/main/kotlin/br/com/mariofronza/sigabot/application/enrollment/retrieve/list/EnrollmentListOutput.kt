@@ -10,6 +10,8 @@ data class EnrollmentListOutput(
     val absences: Int,
     val attendancePercentage: Double?,
     val result: String,
+    val partialAverage: Double? = null,
+    val assessments: List<AssessmentOutput> = emptyList(),
 ) {
 
     companion object {
@@ -21,6 +23,10 @@ data class EnrollmentListOutput(
             absences = enrollment.absences,
             attendancePercentage = enrollment.attendance?.percentage,
             result = enrollment.result,
+            partialAverage = enrollment.partialGrades?.average?.value,
+            assessments = enrollment.partialGrades?.assessments.orEmpty().map {
+                AssessmentOutput(it.code, it.name, it.date, it.grade?.value, it.classAverage?.value)
+            },
         )
     }
 }

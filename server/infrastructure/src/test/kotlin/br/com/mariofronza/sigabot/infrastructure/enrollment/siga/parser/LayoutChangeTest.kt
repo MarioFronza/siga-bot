@@ -2,6 +2,7 @@ package br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser
 
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.SigaFailure
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.dashboard.DashboardParser
+import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.partialgrades.PartialGradesParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.periods.PeriodsParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.semesterresults.SemesterResultsParser
@@ -38,5 +39,21 @@ class LayoutChangeTest : FunSpec({
         """
 
         shouldThrow<SigaFailure.LayoutChanged> { SemesterResultsParser().extractSemesterResults(withoutTable, "1") }
+    }
+
+    test("reports a layout change when the partial grades menu is missing") {
+        shouldThrow<SigaFailure.LayoutChanged> { DashboardParser().extractDashboardPartialGradesUrl(unknownPage) }
+    }
+
+    test("reports a layout change when the partial grades query form is missing") {
+        shouldThrow<SigaFailure.LayoutChanged> { PartialGradesParser().extractForm(unknownPage) }
+    }
+
+    test("reports a layout change when the partial grades are missing") {
+        shouldThrow<SigaFailure.LayoutChanged> { PartialGradesParser().extractPartialGrades(unknownPage) }
+    }
+
+    test("reports a layout change when the partial grades table is missing") {
+        shouldThrow<SigaFailure.LayoutChanged> { PartialGradesParser().extractPartialGrades("""<span id="resultado"></span>""") }
     }
 })

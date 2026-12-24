@@ -1,8 +1,10 @@
 package br.com.mariofronza.sigabot.infrastructure.enrollment
 
+import br.com.mariofronza.sigabot.domain.enrollment.Assessment
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.PartialGrades
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
 import br.com.mariofronza.sigabot.domain.period.AcademicPeriod
@@ -20,6 +22,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.time.LocalDate
 
 @Tags("IntegrationTest")
 class EnrollmentPostgresGatewayTest : FunSpec() {
@@ -116,6 +119,30 @@ class EnrollmentPostgresGatewayTest : FunSpec() {
             enrollment.offering shouldBe offering(period = AcademicPeriod(2026, 1))
             enrollment.grade shouldBe Grade(8.5)
             enrollment.attendance shouldBe Attendance(95.0)
+        }
+
+        test("keeps the partial grades of an enrollment") {
+            val user = newUser()
+            val partialGrades = PartialGrades(
+                listOf(
+                    Assessment("T1", "Trabalho 1", LocalDate.of(2026, 3, 10), Grade(7.0), Grade(7.5)),
+                    Assessment("P1", "Prova 1", null, null, null),
+                ),
+                average = Grade(7.0),
+            )
+            enrollments.save(enroll(user, offering()).copy(partialGrades = partialGrades))
+
+            enrollments.findAll(user.id, AcademicPeriod(2026, 1)).single().partialGrades shouldBe partialGrades
+            enrollments.find(user.id, offering()).shouldNotBeNull().partialGrades shouldBe partialGrades
+        }
+
+        test("tells partial grades never read apart from none posted") {
+            val user = newUser()
+            val enrollment = enroll(user, offering())
+
+            enrollments.find(user.id, offering()).shouldNotBeNull().partialGrades.shouldBeNull()
+            enrollments.save(enrollment.copy(partialGrades = PartialGrades(emptyList(), average = null)))
+            enrollments.find(user.id, offering()).shouldNotBeNull().partialGrades shouldBe PartialGrades(emptyList(), average = null)
         }
     }
 }

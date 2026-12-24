@@ -2,6 +2,7 @@ package br.com.mariofronza.sigabot.infrastructure.enrollment.siga
 
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.apisteps.StepResponse
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.connector.SigaConnector
+import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.PartialGradesOutput
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.SemesterResultsExtractionInput
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.dto.SemesterResultsExtractionOutput
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.extractor.ExtractorContext
@@ -14,6 +15,8 @@ import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.dashboar
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.periods.PeriodsParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.prelogin.CookieParser
 import br.com.mariofronza.sigabot.infrastructure.enrollment.siga.parser.semesterresults.SemesterResultsParser
+import org.slf4j.LoggerFactory
+import java.io.IOException
 
 class SemesterResultsExtraction(
     private val cookieExtractor: CookieExtractor,
@@ -25,6 +28,7 @@ class SemesterResultsExtraction(
     private val dashboardParser: DashboardParser,
     private val periodsParser: PeriodsParser,
     private val semesterResultsParser: SemesterResultsParser,
+    private val partialGradesExtraction: PartialGradesExtraction,
     private val siga: SigaConnector = SigaConnector(),
 ) {
 
@@ -33,7 +37,9 @@ class SemesterResultsExtraction(
     ): SemesterResultsExtractionOutput {
         val extractorContext = ExtractorContext()
         extractCookie(extractorContext)
-        val studentName = extractDashboard(extractorContext, extractSemesterResultsInput)
+        val dashboard = extractDashboard(extractorContext, extractSemesterResultsInput)
+        val studentName = dashboardParser.extractStudentName(dashboard)
+        val mentorWebSession = extractorContext.headerSessionId
         extractSemesterResultDashboard(extractorContext)
         val periods = extractPeriods(extractorContext)
         val periodsIdentified = selectPeriods(periods, extractSemesterResultsInput.scope)
@@ -42,11 +48,42 @@ class SemesterResultsExtraction(
             extractSemesterResults(extractorContext, it)
         }
 
+        val course = semesterResultsOutput.firstOrNull()?.course ?: throw SigaFailure.LayoutChanged("SIGA listed no periods")
+        val partialGrades = extractPartialGrades(extractorContext, dashboard, mentorWebSession, semesterResultsOutput.map { it.period })
+
         return SemesterResultsExtractionOutput(
             studentName = studentName,
-            course = semesterResultsOutput.firstOrNull()?.course ?: throw SigaFailure.LayoutChanged("SIGA listed no periods"),
-            semesterResultsPeriod = semesterResultsOutput.map { it.toSemesterResultsPeriod() }
+            course = course,
+            semesterResultsPeriod = semesterResultsOutput.map { response ->
+                val periodGrades = partialGrades[response.period]
+                response.toSemesterResultsPeriod().let { period ->
+                    period.copy(semesterResults = period.semesterResults.map {
+                        it.copy(partialGrades = periodGrades?.let { grades -> matchPartialGrades(grades, period.period, it.subjectName) })
+                    })
+                }
+            }
         )
+    }
+
+    private fun matchPartialGrades(grades: Map<String, PartialGradesOutput?>, period: String, subject: String): PartialGradesOutput? {
+        val key = PartialGradesExtraction.subjectKey(subject)
+        if (key !in grades) logger.warn("SIGA lists no partial grades subject named {} in {}", subject, period)
+        return grades[key]
+    }
+
+    private suspend fun extractPartialGrades(
+        extractorContext: ExtractorContext,
+        dashboard: String,
+        mentorWebSession: String,
+        periods: List<String>,
+    ): Map<String, Map<String, PartialGradesOutput?>> = try {
+        partialGradesExtraction.extract(siga, extractorContext, dashboard, mentorWebSession, periods)
+    } catch (e: IOException) {
+        logger.warn("SIGA did not show the partial grades: {}", e.toString())
+        emptyMap()
+    } catch (e: SigaFailure) {
+        logger.warn("SIGA did not show the partial grades: {}", e.message)
+        emptyMap()
     }
 
     private suspend fun extractCookie(extractorContext: ExtractorContext) {
@@ -69,7 +106,7 @@ class SemesterResultsExtraction(
             else -> throw SigaFailure.Unavailable("SIGA did not answer the login")
         }
         extractorContext.url = dashboardParser.extractDashboardSemesterResultsUrl(payload)
-        return dashboardParser.extractStudentName(payload)
+        return payload
     }
 
     private suspend fun extractSemesterResultDashboard(extractorContext: ExtractorContext) {
@@ -106,4 +143,7 @@ class SemesterResultsExtraction(
         }
     }
 
+    companion object {
+        private val logger = LoggerFactory.getLogger(SemesterResultsExtraction::class.java)
+    }
 }

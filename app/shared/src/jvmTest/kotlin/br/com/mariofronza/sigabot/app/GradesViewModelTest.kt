@@ -1,5 +1,6 @@
 package br.com.mariofronza.sigabot.app
 
+import br.com.mariofronza.sigabot.api.Assessment
 import br.com.mariofronza.sigabot.api.SyncFailureReason
 import br.com.mariofronza.sigabot.api.Term
 import io.kotest.core.spec.style.FunSpec
@@ -12,6 +13,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import java.io.IOException
@@ -38,14 +40,18 @@ private class Server(
 ) {
     val calls = mutableListOf<String>()
     val syncBodies = mutableListOf<String>()
+    val enrollmentsGates = mutableMapOf<Term, CompletableDeferred<Unit>>()
 
-    fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
+    suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath
         calls += "${request.method.value} $path"
         return when {
             path == "/api/v1/me" -> json("""{"id":"u1","email":"ana@edu.udesc.br","fullName":"Ana Souza","roles":["STUDENT"]}""")
             path == "/api/v1/me/terms" -> json(terms)
-            path.startsWith("/api/v1/me/terms/") -> json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            path.startsWith("/api/v1/me/terms/") -> {
+                enrollmentsGates[path.split("/").let { Term(it[5].toInt(), it[6].toInt()) }]?.await()
+                json(enrollments ?: enrollments(path.split("/").let { "${it[5]}.${it[6]}" }))
+            }
             request.method == HttpMethod.Post && path == "/api/v1/me/syncs" -> {
                 syncBodies += (request.body as TextContent).text
                 json("", HttpStatusCode.Accepted)
@@ -97,6 +103,36 @@ class GradesViewModelTest : FunSpec({
             viewModel.load().join()
 
             viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
+    test("loads the grades the first time the screen opens") {
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(Server()) { answer(it) } })
+
+            viewModel.open()?.join()
+
+            viewModel.uiState.value.selected shouldBe Term(2026, 1)
+        }
+    }
+
+    test("opens again without reloading the grades already loaded") {
+        val server = Server()
+        grades(server) { viewModel ->
+            server.calls.clear()
+
+            viewModel.open()?.join()
+
+            server.calls.shouldBeEmpty()
+        }
+    }
+
+    test("opens again reloading while the SIGA password is rejected, to clear the banner once it is fixed") {
+        val server = Server(statuses = ArrayDeque(listOf(status(reason = SyncFailureReason.INVALID_CREDENTIAL), SYNCED)))
+        grades(server) { viewModel ->
+            viewModel.open()?.join()
+
+            viewModel.uiState.value.credentialRejected shouldBe false
         }
     }
 
@@ -155,12 +191,171 @@ class GradesViewModelTest : FunSpec({
         formatGrade(0.04) shouldBe "0,0"
     }
 
+    test("writes assessment dates as day, month and year") {
+        formatDate("2026-03-10") shouldBe "10/03/2026"
+    }
+
+    test("compares an assessment grade with the class average as written on screen") {
+        fun assessment(grade: Double?, classAverage: Double?) = Assessment("T1", "Trabalho 1", "2026-03-10", grade, classAverage)
+
+        assessment(8.0, 6.9).versusClass shouldBe Versus.Above
+        assessment(7.0, 7.5).versusClass shouldBe Versus.Below
+        assessment(7.46, 7.5).versusClass shouldBe Versus.Even
+        assessment(null, 7.5).versusClass.shouldBeNull()
+        assessment(7.0, null).versusClass.shouldBeNull()
+    }
+
+    test("describes a graded assessment above the class for screen readers") {
+        describe(Assessment("T2", "Trabalho 2", "2026-04-14", 8.0, 6.9)) shouldBe
+            "Trabalho 2 (T2), 14/04/2026. Sua nota 8,0. Média da turma 6,9, acima da turma"
+    }
+
+    test("describes a pending assessment without a date") {
+        describe(Assessment("T3", "Prova 3", null, null, null)) shouldBe "Prova 3 (T3). Nota pendente"
+    }
+
+    test("describes a graded assessment without a class average") {
+        describe(Assessment("A1", "Apresentação", "2026-05-02", 9.0, null)) shouldBe "Apresentação (A1), 02/05/2026. Sua nota 9,0"
+    }
+
+    test("describes an assessment without a code") {
+        describe(Assessment("", "Trabalho 1", "2026-03-10", 7.0, 7.5)) shouldBe
+            "Trabalho 1, 10/03/2026. Sua nota 7,0. Média da turma 7,5, abaixo da turma"
+    }
+
+    test("finds a subject of the selected term with its partial average and assessments") {
+        val server = Server(
+            enrollments = """[{"subject":"Banco de Dados","classSection":"BAN01","courseLoad":72,"finalGrade":null,"absences":2,"attendancePercentage":95.0,"result":"Cursando","partialAverage":7.5,
+                "assessments":[{"code":"T1","name":"Trabalho 1","date":"2026-03-10","grade":7.0,"classAverage":7.5},{"code":"T2","name":"Trabalho 2","date":"2026-04-14","grade":8.0,"classAverage":6.9}]}]""",
+        )
+        grades(server) { viewModel ->
+            val enrollment = viewModel.uiState.value.enrollment(Term(2026, 1), "Banco de Dados", "BAN01")
+
+            enrollment?.partialAverage shouldBe 7.5
+            enrollment?.assessments?.map { it.name } shouldBe listOf("Trabalho 1", "Trabalho 2")
+            viewModel.uiState.value.enrollment(Term(2025, 1), "Banco de Dados", "BAN01").shouldBeNull()
+        }
+    }
+
+    test("focuses a subject beside the list and clears it") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2026.1"
+
+            viewModel.focus(null)
+            viewModel.uiState.value.focusedEnrollment.shouldBeNull()
+        }
+    }
+
+    test("keeps a subject focused before its term is picked, as a deep link does") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2025, 1, "2025.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2025.1"
+        }
+    }
+
+    test("lands on a deep linked subject picked while the grades load") {
+        val server = Server()
+        val termsAsked = CompletableDeferred<Unit>()
+        val terms = CompletableDeferred<Unit>()
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { request ->
+                if (request.url.encodedPath == "/api/v1/me/terms") {
+                    termsAsked.complete(Unit)
+                    terms.await()
+                }
+                with(server) { answer(request) }
+            })
+            val loading = viewModel.load()
+            termsAsked.await()
+            viewModel.focus(SubjectDetail(2025, 1, "2025.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+            terms.complete(Unit)
+            loading.join()
+
+            viewModel.uiState.value.focusedEnrollment?.subject shouldBe "2025.1"
+        }
+    }
+
+    test("clears the focused subject when the student picks another term") {
+        grades(Server()) { viewModel ->
+            viewModel.focus(SubjectDetail(2026, 1, "2026.1", "BAN01"))
+            viewModel.select(Term(2025, 1)).join()
+            viewModel.select(Term(2026, 1)).join()
+
+            viewModel.uiState.value.focusedEnrollment.shouldBeNull()
+        }
+    }
+
     test("shows the grades of the term the student picks") {
         grades(Server()) { viewModel ->
             viewModel.select(Term(2025, 1)).join()
 
             viewModel.uiState.value.selected shouldBe Term(2025, 1)
             viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2025.1")
+        }
+    }
+
+    test("is loading while the picked term loads") {
+        val server = Server()
+        grades(server) { viewModel ->
+            val response = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
+            val picking = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+
+            viewModel.uiState.value.loading shouldBe true
+
+            response.complete(Unit)
+            picking.join()
+            viewModel.uiState.value.loading shouldBe false
+        }
+    }
+
+    test("forgets the grades of the previous term when the picked one fails to load") {
+        val server = Server(enrollments = "[${enrollment("Banco de Dados", 9.2, "Aprovado")}]")
+        grades(server) { viewModel ->
+            server.enrollmentsGates[Term(2025, 1)] = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("unreachable")) }
+
+            viewModel.select(Term(2025, 1)).join()
+
+            viewModel.uiState.value.enrollment(Term(2025, 1), "Banco de Dados", "BAN01").shouldBeNull()
+        }
+    }
+
+    test("keeps the grades of the last picked term when an earlier pick answers late") {
+        val server = Server()
+        grades(server) { viewModel ->
+            val late = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
+            val earlier = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+
+            viewModel.select(Term(2025, 2)).join()
+            late.complete(Unit)
+            earlier.join()
+
+            viewModel.uiState.value.selected shouldBe Term(2025, 2)
+            viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2025.2")
+        }
+    }
+
+    test("stays loading the last picked term when an earlier pick answers first") {
+        val server = Server()
+        grades(server) { viewModel ->
+            val earlierResponse = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 1)] = it }
+            val laterResponse = CompletableDeferred<Unit>().also { server.enrollmentsGates[Term(2025, 2)] = it }
+            val earlier = viewModel.select(Term(2025, 1))
+            testScheduler.runCurrent()
+            val later = viewModel.select(Term(2025, 2))
+            testScheduler.runCurrent()
+
+            earlierResponse.complete(Unit)
+            earlier.join()
+
+            viewModel.uiState.value.loading shouldBe true
+            laterResponse.complete(Unit)
+            later.join()
         }
     }
 
@@ -295,6 +490,16 @@ class GradesViewModelTest : FunSpec({
         onMain {
             val viewModel = GradesViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
             viewModel.load().join()
+
+            viewModel.uiState.value.sessionExpired shouldBe true
+        }
+    }
+
+    test("says the session expired when a picked term is refused") {
+        onMain {
+            val viewModel = GradesViewModel(client(MemoryTokenStore()) { json("""{"status":401}""", HttpStatusCode.Unauthorized) })
+
+            viewModel.select(Term(2026, 1)).join()
 
             viewModel.uiState.value.sessionExpired shouldBe true
         }

@@ -5,10 +5,12 @@ import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.success
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicRecord
 import br.com.mariofronza.sigabot.domain.enrollment.AcademicSystemGateway
+import br.com.mariofronza.sigabot.domain.enrollment.Assessment
 import br.com.mariofronza.sigabot.domain.enrollment.Attendance
 import br.com.mariofronza.sigabot.domain.enrollment.Enrollment
 import br.com.mariofronza.sigabot.domain.enrollment.EnrollmentGateway
 import br.com.mariofronza.sigabot.domain.enrollment.Grade
+import br.com.mariofronza.sigabot.domain.enrollment.PartialGrades
 import br.com.mariofronza.sigabot.domain.enrollment.SemesterOutcome
 import br.com.mariofronza.sigabot.domain.enrollment.SubjectOffering
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicSystemError
@@ -31,6 +33,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
 
 class SyncStudentUseCaseTest : FunSpec({
 
@@ -120,6 +123,29 @@ class SyncStudentUseCaseTest : FunSpec({
         syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
 
         coVerify(exactly = 0) { outbox.add(any(), any()) }
+    }
+
+    test("queues a push with the grade of an assessment that got one") {
+        fun partial(grade: Double?) = PartialGrades(listOf(Assessment("T2", "Trabalho 2", LocalDate.of(2026, 4, 14), grade?.let(::Grade), Grade(6.9))), null)
+        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(any(), any()) } } returns
+            AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(9.5), partial(8.0))))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5).copy(partialGrades = partial(null)))
+
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
+
+        coVerify { outbox.add(user.id, "Saiu sua nota em Trabalho 2 de Banco de Dados: 8,0") }
+        coVerify { notifications.create(user.id, "Saiu sua nota em Trabalho 2 de Banco de Dados: 8,0", NotificationKind.GRADE_POSTED, period) }
+    }
+
+    test("writes the assessment grade with one decimal and a comma") {
+        fun partial(grade: Double?) = PartialGrades(listOf(Assessment("P1", "Prova 1", null, grade?.let(::Grade), null)), null)
+        coEvery { context(any<Raise<AcademicSystemError>>()) { siga.fetch(any(), any()) } } returns
+            AcademicRecord("Ana Souza", listOf(period), listOf(AcademicRecord.Result(offering, outcome(9.5), partial(25.0 / 3))))
+        coEvery { enrollments.findAll(user.id, period) } returns listOf(stored(9.5).copy(partialGrades = partial(null)))
+
+        syncStudent.execute(SyncStudentCommand(user, SyncScope.Period(period))).success()
+
+        coVerify { outbox.add(user.id, "Saiu sua nota em Prova 1 de Banco de Dados: 8,3") }
     }
 
     test("queues nothing when storing fails") {

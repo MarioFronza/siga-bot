@@ -26,4 +26,12 @@ class StepTest : FunSpec({
 
         context.headerSessionId shouldBe "JSESSIONID=legacy"
     }
+
+    test("keeps the session when SIGA sets only other cookies") {
+        val context = ExtractorContext(headerSessionId = "JSESSIONID=legacy")
+
+        with(step) { SigaResponse(200, listOf("ETL=PADRAO; Path=/; Secure"), "<html></html>").updateSessionId(context, position = 0) }
+
+        context.headerSessionId shouldBe "JSESSIONID=legacy"
+    }
 })

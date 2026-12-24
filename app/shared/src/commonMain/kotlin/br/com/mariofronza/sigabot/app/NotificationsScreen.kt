@@ -114,7 +114,7 @@ fun NotificationsScreen(
 
 @Composable
 private fun WideNotifications(state: NotificationsState, list: LazyListState, onOpenTerm: (Term) -> Unit) {
-    PageFrame(PageWidth.Reading) {
+    PageFrame(PageWidth.Data) {
         Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Notificações") }) { padding ->
             if (state.items.isEmpty() && state.endReached) {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {

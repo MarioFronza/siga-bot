@@ -102,7 +102,7 @@ private fun WideProfile(
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    PageFrame(PageWidth.Reading) {
+    PageFrame(PageWidth.Data) {
         Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Perfil") }) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = AgisSpace.xl),

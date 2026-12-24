@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.1](https://github.com/MarioFronza/siga-bot/compare/v3.9.0...v3.9.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* read every assessment grade and refresh the grades after a sync ([#231](https://github.com/MarioFronza/siga-bot/issues/231)) ([4948144](https://github.com/MarioFronza/siga-bot/commit/4948144b37bb538d377f714c5f1697574a7eb593))
+
 ## [3.9.0](https://github.com/MarioFronza/siga-bot/compare/v3.8.0...v3.9.0) (2026-12-24)
 
 

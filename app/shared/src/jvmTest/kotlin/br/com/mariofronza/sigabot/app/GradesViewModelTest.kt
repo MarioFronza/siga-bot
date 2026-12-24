@@ -115,27 +115,57 @@ class GradesViewModelTest : FunSpec({
         onMain {
             val viewModel = GradesViewModel(client(MemoryTokenStore(session)) { with(Server()) { answer(it) } })
 
-            viewModel.open()?.join()
+            viewModel.open().join()
 
             viewModel.uiState.value.selected shouldBe Term(2026, 1)
         }
     }
 
-    test("opens again without reloading the grades already loaded") {
+    test("opens again without reloading the grades already loaded while no sync runs") {
         val server = Server()
         grades(server) { viewModel ->
             server.calls.clear()
 
-            viewModel.open()?.join()
+            viewModel.open().join()
 
-            server.calls.shouldBeEmpty()
+            server.calls shouldBe listOf("GET /api/v1/me/sync")
+        }
+    }
+
+    test("opens again following a sync started elsewhere, then reloads the grades") {
+        val server = Server()
+        grades(server) { viewModel ->
+            server.statuses.addAll(listOf(status(running = true), status(running = true), status(syncedAt = "2026-11-21T09:00:00Z")))
+            server.statuses.removeFirst()
+            server.calls.clear()
+
+            viewModel.open().join()
+
+            server.calls shouldBe listOf(
+                "GET /api/v1/me/sync",
+                "GET /api/v1/me/sync",
+                "GET /api/v1/me/sync",
+                "GET /api/v1/me/terms",
+                "GET /api/v1/me/terms/2026/1/enrollments",
+            )
+            viewModel.uiState.value.lastSyncedAt shouldBe Instant.parse("2026-11-21T09:00:00Z")
+            viewModel.uiState.value.refreshing shouldBe false
+        }
+    }
+
+    test("follows the sync running when the screen loads, as the first sync after sign-up does") {
+        val server = Server(statuses = ArrayDeque(listOf(status(pending = true), status(running = true), status(syncedAt = "2026-11-21T09:00:00Z"))))
+        grades(server) { viewModel ->
+            server.calls.count { it == "GET /api/v1/me/terms" } shouldBe 2
+            viewModel.uiState.value.lastSyncedAt shouldBe Instant.parse("2026-11-21T09:00:00Z")
+            viewModel.uiState.value.refreshing shouldBe false
         }
     }
 
     test("opens again reloading while the SIGA password is rejected, to clear the banner once it is fixed") {
         val server = Server(statuses = ArrayDeque(listOf(status(reason = SyncFailureReason.INVALID_CREDENTIAL), SYNCED)))
         grades(server) { viewModel ->
-            viewModel.open()?.join()
+            viewModel.open().join()
 
             viewModel.uiState.value.credentialRejected shouldBe false
         }

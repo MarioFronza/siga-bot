@@ -69,11 +69,20 @@ class GradesViewModel(
             val user = client.me()
             state.update { it.copy(firstName = user.fullName.substringBefore(' ')) }
         }
-        guarded { reload() }
-        state.update { it.copy(loading = false) }
+        guarded {
+            val status = reload()
+            state.update { it.copy(loading = false) }
+            follow(status)
+        }
+        state.update { it.copy(loading = false, refreshing = false) }
     }
 
-    fun open(): Job? = state.value.takeIf { !it.loaded || it.credentialRejected }?.let { load() }
+    fun open(): Job =
+        if (state.value.let { !it.loaded || it.credentialRejected }) load()
+        else viewModelScope.launch {
+            guarded { follow(client.syncStatus()) }
+            state.update { it.copy(refreshing = false) }
+        }
 
     fun select(term: Term): Job = viewModelScope.launch {
         state.update { it.copy(selected = term, enrollments = emptyList(), loading = true, focused = it.focused?.takeIf { focused -> focused.period == term }) }
@@ -108,7 +117,13 @@ class GradesViewModel(
         return status
     }
 
-    private suspend fun reload(synced: SyncStatus? = null) {
+    private suspend fun follow(status: SyncStatus) {
+        if (!status.pending && !status.running) return
+        state.update { it.copy(refreshing = true) }
+        reload(awaitSync())
+    }
+
+    private suspend fun reload(synced: SyncStatus? = null): SyncStatus {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
         val term = (state.value.selected ?: opening)?.takeIf { it in terms } ?: terms.firstOrNull()
         val enrollments = term?.let { client.enrollments(it) }.orEmpty()
@@ -125,6 +140,7 @@ class GradesViewModel(
                 message = status.lastErrorReason?.let(::explain),
             )
         }
+        return status
     }
 
     private suspend fun guarded(block: suspend () -> Unit) {

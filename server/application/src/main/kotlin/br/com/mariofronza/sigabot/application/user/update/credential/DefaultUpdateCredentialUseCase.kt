@@ -2,6 +2,7 @@ package br.com.mariofronza.sigabot.application.user.update.credential
 
 import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
 import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
@@ -42,6 +43,7 @@ class DefaultUpdateCredentialUseCase(
         transaction.inTransaction {
             users.save(updated)
             syncJobs.enqueue(student.id, clock.instant())
+            syncJobs.request(student.id, SyncScope.Everything, clock.instant())
         }
         UpdateCredentialOutput.from(updated)
     }

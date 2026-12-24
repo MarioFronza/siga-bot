@@ -114,10 +114,14 @@ fun NotificationsScreen(
 
 @Composable
 private fun WideNotifications(state: NotificationsState, list: LazyListState, onOpenTerm: (Term) -> Unit) {
-    PageFrame(PageWidth.Reading) {
+    PageFrame(PageWidth.Data) {
         Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Notificações") }) { padding ->
             if (state.items.isEmpty() && state.endReached) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.padding(padding).fillMaxWidth().clip(RoundedCornerShape(AgisRadius.md)).background(AgisTheme.colors.bgSurface)
+                        .padding(vertical = AgisSpace.xxl),
+                    contentAlignment = Alignment.Center,
+                ) {
                     EmptyState(AgisIcons.Inbox, "Nada por aqui ainda", "Notas novas e avisos dos administradores aparecem aqui.")
                 }
                 return@Scaffold

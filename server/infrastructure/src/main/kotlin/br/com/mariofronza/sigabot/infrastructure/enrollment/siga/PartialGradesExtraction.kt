@@ -33,14 +33,41 @@ class PartialGradesExtraction(
         extractorContext.url = dashboardParser.extractSemesterResultsUrl(dashboardStep.execute(siga, extractorContext).payload())
         extractorContext.headerSessionId = legacySession
         val query = parser.extractForm(queryFormStep.execute(siga, extractorContext).payload())
-        if (query.period !in periods) return emptyMap()
 
-        query.subjects.keys.groupBy(::subjectKey).filterValues { it.size > 1 }.forEach { (key, subjects) ->
-            logger.warn("SIGA lists {} subjects named {}, only the last keeps its partial grades: {}", subjects.size, key, subjects)
+        return query.periods.filterKeys { it in periods }.mapNotNull { (period, periodId) ->
+            subjects(siga, extractorContext, query, period, periodId)?.let { period to periodGrades(siga, extractorContext, query, periodId, it) }
+        }.toMap()
+    }
+
+    private suspend fun subjects(
+        siga: SigaConnector,
+        extractorContext: ExtractorContext,
+        query: PartialGradesParser.PartialGradesQuery,
+        period: String,
+        periodId: String,
+    ): Map<String, String>? = try {
+        parser.extractSubjects(queryStep.subjects(siga, extractorContext, query, periodId).payload())
+    } catch (e: IOException) {
+        logger.warn("SIGA did not list the subjects of {}: {}", period, e.toString())
+        null
+    } catch (e: SigaFailure) {
+        logger.warn("SIGA did not list the subjects of {}: {}", period, e.message)
+        null
+    }
+
+    private suspend fun periodGrades(
+        siga: SigaConnector,
+        extractorContext: ExtractorContext,
+        query: PartialGradesParser.PartialGradesQuery,
+        periodId: String,
+        subjects: Map<String, String>,
+    ): Map<String, PartialGradesOutput?> {
+        subjects.keys.groupBy(::subjectKey).filterValues { it.size > 1 }.forEach { (key, names) ->
+            logger.warn("SIGA lists {} subjects named {}, only the last keeps its partial grades: {}", names.size, key, names)
         }
-        val grades = query.subjects.map { (subject, id) ->
+        return subjects.map { (subject, id) ->
             subjectKey(subject) to try {
-                parser.extractPartialGrades(queryStep.execute(siga, extractorContext, query, id).payload())
+                parser.extractPartialGrades(queryStep.execute(siga, extractorContext, query, periodId, id).payload())
             } catch (e: IOException) {
                 logger.warn("SIGA did not answer the partial grades of {}: {}", subject, e.toString())
                 null
@@ -48,8 +75,7 @@ class PartialGradesExtraction(
                 logger.warn("SIGA did not answer the partial grades of {}: {}", subject, e.message)
                 null
             }
-        }
-        return mapOf(query.period to grades.toMap())
+        }.toMap()
     }
 
     private fun StepResponse.payload(): String = when (this) {

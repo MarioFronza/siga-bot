@@ -13,15 +13,17 @@ class PartialGradesParser {
 
     fun extractForm(responseContent: String): PartialGradesQuery {
         val document = Ksoup.parse(responseContent)
-        val period = document.requireElementById("lPeriodoLetivo").chosenOption()
         return PartialGradesQuery(
-            period = period.text(),
-            periodId = period.attr("value"),
             courseId = document.requireElementById("lCurso").chosenOption().attr("value"),
-            subjects = document.requireElementById("lDisciplina").options().associate { it.text() to it.attr("value") },
+            periods = document.requireElementById("lPeriodoLetivo").options().associate { it.text() to it.attr("value") },
             fields = document.select("input[type=hidden][name]").associate { it.attr("name") to it.attr("value") },
         )
     }
+
+    fun extractSubjects(responseContent: String): Map<String, String> =
+        Ksoup.parse(responseContent).select("disciplina").associate { it.tagText("descricao") to it.tagText("id") }
+
+    private fun Element.tagText(tag: String) = selectFirst(tag)?.text() ?: throw SigaFailure.LayoutChanged("SIGA listed a subject without $tag")
 
     fun extractPartialGrades(responseContent: String): PartialGradesOutput {
         val table = Ksoup.parse(responseContent).requireElementById("resultado").selectFirst("table.delimitador")
@@ -51,10 +53,8 @@ class PartialGradesParser {
     private fun Element.number() = text().replace(",", ".").toDoubleOrNull()
 
     data class PartialGradesQuery(
-        val period: String,
-        val periodId: String,
         val courseId: String,
-        val subjects: Map<String, String>,
+        val periods: Map<String, String>,
         val fields: Map<String, String>,
     )
 

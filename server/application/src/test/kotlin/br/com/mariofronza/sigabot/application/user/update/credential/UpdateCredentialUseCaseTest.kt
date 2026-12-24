@@ -3,6 +3,7 @@ package br.com.mariofronza.sigabot.application.user.update.credential
 import br.com.mariofronza.sigabot.application.failure
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.success
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.UserNotFound
 import br.com.mariofronza.sigabot.domain.institution.InstitutionCode
@@ -15,6 +16,7 @@ import br.com.mariofronza.sigabot.domain.user.UserGateway
 import br.com.mariofronza.sigabot.domain.user.UserID
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.coVerifyOrder
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -61,6 +63,17 @@ class UpdateCredentialUseCaseTest : FunSpec({
         account.passwordCiphertext shouldBe "encrypted-new-password"
         account.loginCiphertext shouldBe "encrypted-111.111.111-11"
         queuedInsideTransaction shouldBe true
+    }
+
+    test("syncs every term with the new credential") {
+        coEvery { users.save(any()) } answers { firstArg() }
+
+        update.execute(UpdateCredentialCommand(student.id, cpf = "111.111.111-11", password = "new-password")).success()
+
+        coVerifyOrder {
+            queue.enqueue(student.id, now)
+            queue.request(student.id, SyncScope.Everything, now)
+        }
     }
 
     test("refuses a CPF another student already registered") {

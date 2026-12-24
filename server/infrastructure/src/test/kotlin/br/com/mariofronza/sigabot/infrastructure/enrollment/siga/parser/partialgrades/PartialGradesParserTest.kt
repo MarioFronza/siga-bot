@@ -35,13 +35,17 @@ class PartialGradesParserTest : FunSpec({
         """<tr><td class="titulo destaque1" colspan="7">A consulta exibe apenas os 200 primeiros resultados da pesquisa.&nbsp;Total de registros: 3</td></tr>""",
     )
 
-    test("reads the period, course and subjects the query form offers") {
+    test("reads the course and the periods the query form offers") {
         val query = PartialGradesParser().extractForm(form)
 
-        query.period shouldBe "2026/1"
-        query.periodId shouldBe "211"
         query.courseId shouldBe "42"
-        query.subjects shouldBe mapOf("Banco de Dados" to "101", "Ética, Computador e Sociedade" to "102")
+        query.periods shouldBe mapOf("2026/1" to "211", "2025/2" to "207")
+    }
+
+    test("reads the subjects SIGA lists for a period") {
+        val subjects = """<?xml version="1.0" encoding="ISO-8859-1"?><itens><comboSelecionada>perLet</comboSelecionada><valorSelecionado>191</valorSelecionado><curso><id>42</id><nome>Engenharia de Software</nome></curso><disciplina><id>7380</id><descricao>Arquitetura de Software</descricao></disciplina><disciplina><id>7389</id><descricao>Qualidade de Software</descricao></disciplina></itens>"""
+
+        PartialGradesParser().extractSubjects(subjects) shouldBe mapOf("Arquitetura de Software" to "7380", "Qualidade de Software" to "7389")
     }
 
     test("keeps the hidden fields the form posts back") {

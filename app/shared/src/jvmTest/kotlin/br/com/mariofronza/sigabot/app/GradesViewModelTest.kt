@@ -24,6 +24,11 @@ private const val TERMS = """[{"year":2025,"term":2},{"year":2026,"term":1},{"ye
 private const val SYNCED = """{"lastSyncedAt":"2026-11-20T12:00:00Z","nextRunAt":"2026-11-20T13:00:00Z","running":false,"pending":false,"attempts":0,"lastErrorReason":null}"""
 private const val NEVER_SYNCED = """{"lastSyncedAt":null,"nextRunAt":"2026-11-20T13:00:00Z","running":false,"pending":false,"attempts":0,"lastErrorReason":null}"""
 
+private const val THREE_SUBJECTS = """[
+    {"subject":"Banco de Dados","classSection":"A","courseLoad":72,"finalGrade":null,"absences":2,"attendancePercentage":95.0,"result":"Cursando","partialAverage":7.5},
+    {"subject":"Ética","classSection":"B","courseLoad":36,"finalGrade":null,"absences":0,"attendancePercentage":null,"result":"Cursando"},
+    {"subject":"Cálculo","classSection":"C","courseLoad":72,"finalGrade":null,"absences":6,"attendancePercentage":85.0,"result":"Cursando","partialAverage":8.5}]"""
+
 private fun enrollments(subject: String) =
     """[{"subject":"$subject","classSection":"BAN01","courseLoad":72,"finalGrade":8.5,"absences":2,"attendancePercentage":null,"result":"Aprovado"}]"""
 
@@ -286,6 +291,22 @@ class GradesViewModelTest : FunSpec({
             viewModel.select(Term(2026, 1)).join()
 
             viewModel.uiState.value.focusedEnrollment.shouldBeNull()
+        }
+    }
+
+    test("sums up the term with the partial averages and attendance available") {
+        grades(Server(enrollments = THREE_SUBJECTS)) { viewModel ->
+            viewModel.uiState.value.partialAverage shouldBe 8.0
+            viewModel.uiState.value.attendance shouldBe 90.0
+        }
+    }
+
+    test("shows the focused subject, or the first one while none is focused") {
+        grades(Server(enrollments = THREE_SUBJECTS)) { viewModel ->
+            viewModel.uiState.value.shown?.subject shouldBe "Banco de Dados"
+
+            viewModel.focus(SubjectDetail(2026, 1, "Cálculo", "C"))
+            viewModel.uiState.value.shown?.subject shouldBe "Cálculo"
         }
     }
 

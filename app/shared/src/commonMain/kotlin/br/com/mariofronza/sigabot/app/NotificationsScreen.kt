@@ -1,7 +1,29 @@
 package br.com.mariofronza.sigabot.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import br.com.mariofronza.sigabot.api.Notification
+import br.com.mariofronza.sigabot.app.design.AgisPageHeader
+import br.com.mariofronza.sigabot.app.design.AgisRadius
+import br.com.mariofronza.sigabot.app.design.ListDivider
+import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
+import br.com.mariofronza.sigabot.app.design.NotificationIcon
+import br.com.mariofronza.sigabot.app.design.PageFrame
+import br.com.mariofronza.sigabot.app.design.PageWidth
+import br.com.mariofronza.sigabot.app.design.SectionLabel
+import br.com.mariofronza.sigabot.app.design.WindowWidth
+import br.com.mariofronza.sigabot.app.design.handCursor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +76,10 @@ fun NotificationsScreen(
             last >= list.layoutInfo.totalItemsCount - PREFETCH_DISTANCE
         }.distinctUntilChanged().collect { nearEnd -> if (nearEnd) viewModel.loadMore() }
     }
+    if (LocalWindowWidth.current >= WindowWidth.Expanded) {
+        WideNotifications(state, list, onOpenTerm)
+        return
+    }
     Scaffold(
         snackbarHost = { ToastHost() },
         topBar = { AgisTopBar("Notificações") },
@@ -82,6 +108,58 @@ fun NotificationsScreen(
                     if (state.loading) item { LoadingMore() }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WideNotifications(state: NotificationsState, list: LazyListState, onOpenTerm: (Term) -> Unit) {
+    PageFrame(PageWidth.Reading) {
+        Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Notificações") }) { padding ->
+            if (state.items.isEmpty() && state.endReached) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    EmptyState(AgisIcons.Inbox, "Nada por aqui ainda", "Notas novas e avisos dos administradores aparecem aqui.")
+                }
+                return@Scaffold
+            }
+            LazyColumn(Modifier.fillMaxSize().padding(padding), state = list, contentPadding = PaddingValues(bottom = AgisSpace.xl)) {
+                state.items.groupBy { dayLabel(it.createdAt) }.entries.forEachIndexed { group, (day, notifications) ->
+                    item(key = "day-$day") {
+                        SectionLabel(day, Modifier.padding(top = if (group == 0) 0.dp else AgisSpace.xl, bottom = AgisSpace.sm).semantics { heading() })
+                    }
+                    itemsIndexed(notifications, key = { _, notification -> notification.id }) { index, notification ->
+                        NotificationLine(notification, first = index == 0, last = index == notifications.lastIndex, onOpenTerm)
+                    }
+                }
+                if (state.loading) item { LoadingMore() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationLine(notification: Notification, first: Boolean, last: Boolean, onOpenTerm: (Term) -> Unit) {
+    val colors = AgisTheme.colors
+    val announcement = notification.kind == NotificationKind.ANNOUNCEMENT
+    val term = notification.term.takeUnless { announcement }
+    val top = if (first) AgisRadius.md else 0.dp
+    val bottom = if (last) AgisRadius.md else 0.dp
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(colors.bgSurface)) {
+        if (!first) ListDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .then(if (term != null) Modifier.handCursor().clickable(role = Role.Button) { onOpenTerm(term) } else Modifier)
+                .semantics(mergeDescendants = true) { }
+                .padding(horizontal = AgisSpace.lg, vertical = AgisSpace.md),
+            horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NotificationIcon(announcement, 32.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(notification.message, style = AgisTheme.type.body)
+                Text(term?.let { "Período ${it.label}" } ?: "Aviso", style = AgisTheme.type.caption, color = colors.textSecondary)
+            }
+            Text(clockTime(notification.createdAt), style = AgisTheme.type.caption, color = colors.textSecondary)
         }
     }
 }

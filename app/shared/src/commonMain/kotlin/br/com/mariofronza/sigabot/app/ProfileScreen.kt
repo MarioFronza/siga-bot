@@ -1,6 +1,15 @@
 package br.com.mariofronza.sigabot.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import br.com.mariofronza.sigabot.app.design.AgisPageHeader
+import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
+import br.com.mariofronza.sigabot.app.design.PageFrame
+import br.com.mariofronza.sigabot.app.design.PageWidth
+import br.com.mariofronza.sigabot.app.design.SectionLabel
+import br.com.mariofronza.sigabot.app.design.WindowWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,29 +63,80 @@ fun ProfileScreen(
     LaunchedEffect(state.syncsRequested) {
         if (state.syncsRequested > 0) toasts.show("Buscando todos os períodos no SIGA", Tone.Info)
     }
-    Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar, snackbarHost = { ToastHost() }) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg)) {
-                ProfileHeader(state.fullName, state.email)
-                ListGroup {
-                    ListRow("Sincronizar todos os períodos", AgisIcons.Sync, { viewModel.syncAll() })
-                    ListDivider()
-                    ListRow("Credenciais do SIGA", AgisIcons.Key, onSigaCredential, chevron = true)
-                    ListDivider()
-                    ListRow("Aparência", AgisIcons.Eye, onAppearance, value = theme.label, chevron = true)
-                }
-                ListGroup {
-                    ListRow("Sair", AgisIcons.Logout, { viewModel.signOut() }, danger = true)
-                    ListDivider()
-                    ListRow("Excluir conta", AgisIcons.Trash, { deleting = true }, danger = true)
+    if (LocalWindowWidth.current >= WindowWidth.Expanded) {
+        WideProfile(state, theme, onSyncAll = { viewModel.syncAll() }, onSigaCredential, onAppearance, onSignOut = { viewModel.signOut() }, onDelete = { deleting = true })
+    } else {
+        Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar, snackbarHost = { ToastHost() }) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AgisSpace.lg)) {
+                    ProfileHeader(state.fullName, state.email)
+                    ListGroup {
+                        ListRow("Sincronizar todos os períodos", AgisIcons.Sync, { viewModel.syncAll() })
+                        ListDivider()
+                        ListRow("Credenciais do SIGA", AgisIcons.Key, onSigaCredential, chevron = true)
+                        ListDivider()
+                        ListRow("Aparência", AgisIcons.Eye, onAppearance, value = theme.label, chevron = true)
+                    }
+                    ListGroup {
+                        ListRow("Sair", AgisIcons.Logout, { viewModel.signOut() }, danger = true)
+                        ListDivider()
+                        ListRow("Excluir conta", AgisIcons.Trash, { deleting = true }, danger = true)
+                    }
                 }
             }
         }
     }
     if (deleting) DeleteAccountDialog(state, onDelete = { viewModel.deleteAccount(it) }, onDismiss = { deleting = false })
+}
+
+@Composable
+private fun WideProfile(
+    state: ProfileState,
+    theme: ThemeMode,
+    onSyncAll: () -> Unit,
+    onSigaCredential: () -> Unit,
+    onAppearance: () -> Unit,
+    onSignOut: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    PageFrame(PageWidth.Reading) {
+        Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Perfil") }) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = AgisSpace.xl),
+                verticalArrangement = Arrangement.spacedBy(AgisSpace.sm),
+            ) {
+                SectionLabel("Conta", Modifier.semantics { heading() })
+                ListGroup {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = AgisSpace.lg, vertical = AgisSpace.md),
+                        horizontalArrangement = Arrangement.spacedBy(AgisSpace.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(state.fullName)
+                        Column {
+                            Text(state.fullName, style = AgisTheme.type.bodyStrong)
+                            Text(state.email, style = AgisTheme.type.caption, color = AgisTheme.colors.textSecondary)
+                        }
+                    }
+                    ListDivider()
+                    ListRow("Credenciais do SIGA", AgisIcons.Key, onSigaCredential, chevron = true)
+                    ListDivider()
+                    ListRow("Sincronizar todos os períodos", AgisIcons.Sync, onSyncAll)
+                }
+                SectionLabel("Preferências", Modifier.padding(top = AgisSpace.lg).semantics { heading() })
+                ListGroup { ListRow("Aparência", AgisIcons.Eye, onAppearance, value = theme.label, chevron = true) }
+                SectionLabel("Zona de perigo", Modifier.padding(top = AgisSpace.lg).semantics { heading() })
+                ListGroup {
+                    ListRow("Sair", AgisIcons.Logout, onSignOut, danger = true)
+                    ListDivider()
+                    ListRow("Excluir conta", AgisIcons.Trash, onDelete, danger = true)
+                }
+            }
+        }
+    }
 }
 
 @Composable

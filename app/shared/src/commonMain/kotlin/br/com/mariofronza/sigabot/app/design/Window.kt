@@ -12,13 +12,14 @@ import androidx.compose.ui.unit.dp
 
 /** Material 3 window size classes by width. */
 enum class WindowWidth {
-    Compact, Medium, Expanded;
+    Compact, Medium, Expanded, Large;
 
     companion object {
         fun of(width: Dp) = when {
             width < 600.dp -> Compact
             width < 840.dp -> Medium
-            else -> Expanded
+            width < 1200.dp -> Expanded
+            else -> Large
         }
     }
 }

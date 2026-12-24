@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -18,6 +20,7 @@ import br.com.mariofronza.sigabot.app.design.AgisNavFrame
 import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
+import br.com.mariofronza.sigabot.app.design.SideNavAccount
 import br.com.mariofronza.sigabot.app.design.Tab
 import br.com.mariofronza.sigabot.app.design.ToastState
 import br.com.mariofronza.sigabot.app.design.WindowWidth
@@ -91,9 +94,10 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
         }
         composable<Home> { entry ->
             val opening = entry.toRoute<Home>().opening
-            AgisNavFrame(Tab.Grades, ::select) { bottomBar ->
+            val grades = viewModel { GradesViewModel(graph.client, opening = opening) }
+            AgisNavFrame(Tab.Grades, ::select, account = { Account(grades) }) { bottomBar ->
                 GradesScreen(
-                    viewModel { GradesViewModel(graph.client, opening = opening) },
+                    grades,
                     onSignedOut = signIn,
                     onSigaCredential = { navController.navigate(UpdateSigaCredential) },
                     onOpenSubject = { navController.navigate(it) },
@@ -105,16 +109,17 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
             val home = remember(entry) { navController.getBackStackEntry<Home>() }
             val grades = viewModel(home) { GradesViewModel(graph.client) }
             val route = entry.toRoute<SubjectDetail>()
-            if (LocalWindowWidth.current == WindowWidth.Expanded) {
+            if (LocalWindowWidth.current >= WindowWidth.Large) {
                 LaunchedEffect(route) {
                     grades.focus(route)
                     navController.popBackStack<SubjectDetail>(inclusive = true)
                 }
             }
-            SubjectDetailScreen(grades, route, onBack = { navController.popBackStack() }, onSignedOut = signIn)
+            val screen = @Composable { SubjectDetailScreen(grades, route, onBack = { navController.popBackStack() }, onSignedOut = signIn) }
+            if (LocalWindowWidth.current >= WindowWidth.Expanded) AgisNavFrame(Tab.Grades, ::select, account = { Account(grades) }) { screen() } else screen()
         }
-        composable<Notifications> {
-            AgisNavFrame(Tab.Inbox, ::select) { bottomBar ->
+        composable<Notifications> { entry ->
+            AgisNavFrame(Tab.Inbox, ::select, account = { Account(graph, navController, entry) }) { bottomBar ->
                 NotificationsScreen(
                     viewModel { NotificationsViewModel(graph.client) },
                     onSignedOut = signIn,
@@ -128,8 +133,8 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
                 )
             }
         }
-        composable<Profile> {
-            AgisNavFrame(Tab.Profile, ::select) { bottomBar ->
+        composable<Profile> { entry ->
+            AgisNavFrame(Tab.Profile, ::select, account = { Account(graph, navController, entry) }) { bottomBar ->
                 ProfileScreen(
                     viewModel { ProfileViewModel(graph.client, graph.push) },
                     theme = graph.appearance.mode,
@@ -152,4 +157,18 @@ private fun Navigation(graph: AppGraph, navController: NavHostController, start:
             AppearanceScreen(graph.appearance, onBack = { navController.popBackStack() })
         }
     }
+}
+
+@Composable
+private fun Account(graph: AppGraph, navController: NavController, entry: NavBackStackEntry) {
+    val home = remember(entry) { runCatching { navController.getBackStackEntry<Home>() }.getOrNull() } ?: return
+    val grades = viewModel(home) { GradesViewModel(graph.client, opening = home.toRoute<Home>().opening) }
+    LaunchedEffect(grades) { grades.open() }
+    Account(grades)
+}
+
+@Composable
+private fun Account(grades: GradesViewModel) {
+    val state by grades.uiState.collectAsStateWithLifecycle()
+    SideNavAccount(state.firstName, if (state.refreshing) "Sincronizando…" else updated(state.lastSyncedAt))
 }

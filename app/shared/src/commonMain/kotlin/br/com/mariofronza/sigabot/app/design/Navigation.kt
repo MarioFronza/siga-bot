@@ -135,7 +135,7 @@ fun AgisNavFrame(
     }
 }
 
-enum class PageWidth(val max: Dp) { Data(1600.dp), Reading(880.dp) }
+enum class PageWidth(val max: Dp, val alignment: Alignment) { Data(1600.dp, Alignment.TopStart), Reading(880.dp, Alignment.TopCenter) }
 
 @Composable
 fun PageFrame(width: PageWidth, content: @Composable () -> Unit) {
@@ -143,7 +143,7 @@ fun PageFrame(width: PageWidth, content: @Composable () -> Unit) {
         content()
         return
     }
-    Box(Modifier.fillMaxSize().padding(horizontal = AgisSpace.xxl)) {
+    Box(Modifier.fillMaxSize().padding(horizontal = AgisSpace.xxl), contentAlignment = width.alignment) {
         Box(Modifier.widthIn(max = width.max).fillMaxSize()) { content() }
     }
 }

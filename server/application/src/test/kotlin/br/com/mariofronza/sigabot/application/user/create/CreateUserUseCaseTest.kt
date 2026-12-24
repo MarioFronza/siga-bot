@@ -5,6 +5,7 @@ import arrow.core.raise.Raise
 import br.com.mariofronza.sigabot.application.failure
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
 import br.com.mariofronza.sigabot.application.success
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
@@ -23,6 +24,7 @@ import br.com.mariofronza.sigabot.domain.validation.Error
 import br.com.mariofronza.sigabot.domain.validation.handler.Notification
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.coVerifyOrder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -81,10 +83,13 @@ class CreateUserUseCaseTest : FunSpec({
         withAdmins.execute(CreateUserCommand("student@test.com", "secret", "00000000000", "siga")).success().roles shouldBe setOf(Role.STUDENT, Role.ADMIN)
     }
 
-    test("queues the first sync of a new student right away") {
+    test("queues the first sync of a new student right away, over every term") {
         val student = register()
 
-        coVerify { queue.enqueue(student.id, now) }
+        coVerifyOrder {
+            queue.enqueue(student.id, now)
+            queue.request(student.id, SyncScope.Everything, now)
+        }
     }
 
     test("rejects an email that is already registered") {

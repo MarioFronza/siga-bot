@@ -2,6 +2,7 @@ package br.com.mariofronza.sigabot.application.user.create
 
 import arrow.core.raise.either
 import br.com.mariofronza.sigabot.application.shared.TransactionRunner
+import br.com.mariofronza.sigabot.domain.sync.SyncScope
 import br.com.mariofronza.sigabot.domain.exceptions.AcademicAccountAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.EmailAlreadyRegistered
 import br.com.mariofronza.sigabot.domain.exceptions.InvalidInput
@@ -53,7 +54,10 @@ class DefaultCreateUserUseCase(
         val student = User.registerStudent(email, passwordHasher.hash(input.password), account)
             .let { if (email in adminEmails) it.grant(Role.ADMIN) else it }
         val created = transaction.inTransaction {
-            users.register(student).also { syncJobs.enqueue(it.id, clock.instant()) }
+            users.register(student).also {
+                syncJobs.enqueue(it.id, clock.instant())
+                syncJobs.request(it.id, SyncScope.Everything, clock.instant())
+            }
         }
         CreateUserOutput.from(created)
     }

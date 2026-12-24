@@ -39,6 +39,8 @@ class SignUpViewModel(
 
     fun onSigaPassword(sigaPassword: String) = state.update { it.copy(sigaPassword = sigaPassword) }
 
+    fun messageShown() = state.update { it.copy(feedback = it.feedback.copy(message = null)) }
+
     fun submit(): Job = viewModelScope.launch {
         val form = state.value
         val email = form.email.trim()

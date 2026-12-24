@@ -40,8 +40,7 @@ import br.com.mariofronza.sigabot.app.design.ErrorToast
 import br.com.mariofronza.sigabot.app.design.ListDivider
 import br.com.mariofronza.sigabot.app.design.ListGroup
 import br.com.mariofronza.sigabot.app.design.ListRow
-import br.com.mariofronza.sigabot.app.design.LocalToast
-import br.com.mariofronza.sigabot.app.design.ToastHost
+import br.com.mariofronza.sigabot.app.design.Notice
 import br.com.mariofronza.sigabot.app.design.Tone
 
 @Composable
@@ -58,15 +57,12 @@ fun ProfileScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
     OnSessionExpired(state.sessionExpired, onSignedOut)
-    ErrorToast(state.message)
-    val toasts = LocalToast.current
-    LaunchedEffect(state.syncsRequested) {
-        if (state.syncsRequested > 0) toasts.show("Buscando todos os períodos no SIGA", Tone.Info)
-    }
+    ErrorToast(state.message, viewModel::messageShown)
+    Notice(state.notice, Tone.Info, viewModel::noticeShown)
     if (LocalWindowWidth.current >= WindowWidth.Expanded) {
         WideProfile(state, theme, onSyncAll = { viewModel.syncAll() }, onSigaCredential, onAppearance, onSignOut = { viewModel.signOut() }, onDelete = { deleting = true })
     } else {
-        Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar, snackbarHost = { ToastHost() }) { padding ->
+        Scaffold(topBar = { AgisTopBar("Perfil") }, bottomBar = bottomBar) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -103,7 +99,7 @@ private fun WideProfile(
     onDelete: () -> Unit,
 ) {
     PageFrame(PageWidth.Data) {
-        Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Perfil") }) { padding ->
+        Scaffold(topBar = { AgisPageHeader("Perfil") }) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = AgisSpace.xl),
                 verticalArrangement = Arrangement.spacedBy(AgisSpace.sm),

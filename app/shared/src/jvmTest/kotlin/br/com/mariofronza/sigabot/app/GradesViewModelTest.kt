@@ -150,6 +150,7 @@ class GradesViewModelTest : FunSpec({
             )
             viewModel.uiState.value.lastSyncedAt shouldBe Instant.parse("2026-11-21T09:00:00Z")
             viewModel.uiState.value.refreshing shouldBe false
+            viewModel.uiState.value.notice shouldBe "Notas atualizadas"
         }
     }
 
@@ -473,7 +474,7 @@ class GradesViewModelTest : FunSpec({
                 viewModel.uiState.value.failure shouldBe reason
                 viewModel.uiState.value.message shouldBe message
                 viewModel.uiState.value.enrollments.map { it.subject } shouldBe listOf("2026.1")
-                viewModel.uiState.value.syncsFinished shouldBe 0
+                viewModel.uiState.value.notice.shouldBeNull()
                 viewModel.uiState.value.refreshing shouldBe false
             }
         }
@@ -515,14 +516,28 @@ class GradesViewModelTest : FunSpec({
         }
     }
 
-    test("counts each sync that finishes") {
+    test("tells the grades are up to date once a sync finishes, until the notice is shown") {
         val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), SYNCED)))
         grades(server) { viewModel ->
-            viewModel.uiState.value.syncsFinished shouldBe 0
+            viewModel.uiState.value.notice.shouldBeNull()
 
             viewModel.refresh().join()
+            viewModel.uiState.value.notice shouldBe "Notas atualizadas"
 
-            viewModel.uiState.value.syncsFinished shouldBe 1
+            viewModel.noticeShown()
+            viewModel.uiState.value.notice.shouldBeNull()
+        }
+    }
+
+    test("forgets a message once it is shown") {
+        val server = Server(statuses = ArrayDeque(listOf(SYNCED, status(running = true), status(reason = SyncFailureReason.SIGA_UNAVAILABLE))))
+        grades(server) { viewModel ->
+            viewModel.refresh().join()
+
+            viewModel.messageShown()
+
+            viewModel.uiState.value.message.shouldBeNull()
+            viewModel.uiState.value.failure shouldBe SyncFailureReason.SIGA_UNAVAILABLE
         }
     }
 

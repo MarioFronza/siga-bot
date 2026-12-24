@@ -30,6 +30,8 @@ class SigaCredentialViewModel(private val client: SigaBotClient) : ViewModel() {
 
     fun onPassword(password: String) = state.update { it.copy(password = password) }
 
+    fun messageShown() = state.update { it.copy(feedback = it.feedback.copy(message = null)) }
+
     fun submit(): Job = viewModelScope.launch {
         val form = state.value
         state.update { it.copy(submitting = true, feedback = Feedback()) }

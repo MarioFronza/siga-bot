@@ -70,15 +70,13 @@ import br.com.mariofronza.sigabot.app.design.Avatar
 import br.com.mariofronza.sigabot.app.design.BadgeTone
 import br.com.mariofronza.sigabot.app.design.EmptyState
 import br.com.mariofronza.sigabot.app.design.ErrorToast
-import br.com.mariofronza.sigabot.app.design.LocalToast
+import br.com.mariofronza.sigabot.app.design.Notice
 import br.com.mariofronza.sigabot.app.design.StatusBadge
-import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.app.design.handCursor
 import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
 import br.com.mariofronza.sigabot.app.design.WindowWidth
 import br.com.mariofronza.sigabot.app.design.Tone
 import br.com.mariofronza.sigabot.app.design.TouchTarget
-import kotlinx.coroutines.awaitCancellation
 import kotlin.time.Instant
 
 private const val MIN_ATTENDANCE = 75.0
@@ -109,8 +107,8 @@ fun GradesScreen(
     }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = large && state.focused != null) { viewModel.focus(null) }
     OnSessionExpired(state.sessionExpired, onSignedOut)
-    ErrorToast(state.message, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
-    SyncToasts(state)
+    ErrorToast(state.message, viewModel::messageShown, retry = { if (state.failure != null) viewModel.refresh() else viewModel.load() })
+    Notice(state.notice, Tone.Success, viewModel::noticeShown)
     if (width >= WindowWidth.Expanded) {
         WideGrades(
             state,
@@ -122,7 +120,6 @@ fun GradesScreen(
         )
     } else {
         Scaffold(
-            snackbarHost = { ToastHost() },
             topBar = { HomeHeader(state.firstName, state.refreshing, enabled = !state.credentialRejected, onSync = { viewModel.refresh() }) },
             bottomBar = bottomBar,
         ) { padding ->
@@ -157,24 +154,6 @@ fun GradesScreen(
             onSyncAll = { viewModel.refresh(everyTerm = true); picking = false },
             onDismiss = { picking = false },
         )
-    }
-}
-
-@Composable
-private fun SyncToasts(state: GradesState) {
-    val toasts = LocalToast.current
-    LaunchedEffect(state.refreshing) {
-        if (!state.refreshing) return@LaunchedEffect
-        val target = state.syncingTerm?.label ?: "todos os períodos"
-        val toast = toasts.show("Buscando $target no SIGA", Tone.Info, progress = true)
-        try {
-            awaitCancellation()
-        } finally {
-            toasts.dismiss(toast)
-        }
-    }
-    LaunchedEffect(state.syncsFinished) {
-        if (state.syncsFinished > 0) toasts.show("Notas atualizadas", Tone.Success)
     }
 }
 

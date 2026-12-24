@@ -36,7 +36,7 @@ data class GradesState(
     val firstName: String = "",
     val firstAccess: Boolean = false,
     val syncingTerm: Term? = null,
-    val syncsFinished: Int = 0,
+    val notice: String? = null,
     val loaded: Boolean = false,
     val focused: SubjectDetail? = null,
 ) {
@@ -102,7 +102,7 @@ class GradesViewModel(
             client.requestSync(term?.let(SyncRequest::of) ?: SyncRequest.everything())
             val status = awaitSync()
             reload(status)
-            if (status.finished) state.update { it.copy(syncsFinished = it.syncsFinished + 1) }
+            if (status.finished) state.update { it.copy(notice = GRADES_UPDATED) }
         }
         state.update { it.copy(refreshing = false, syncingTerm = null) }
     }
@@ -120,8 +120,12 @@ class GradesViewModel(
     private suspend fun follow(status: SyncStatus) {
         if (!status.pending && !status.running) return
         state.update { it.copy(refreshing = true) }
-        reload(awaitSync())
+        if (reload(awaitSync()).finished) state.update { it.copy(notice = GRADES_UPDATED) }
     }
+
+    fun messageShown() = state.update { it.copy(message = null) }
+
+    fun noticeShown() = state.update { it.copy(notice = null) }
 
     private suspend fun reload(synced: SyncStatus? = null): SyncStatus {
         val terms = client.terms().sortedWith(compareByDescending<Term> { it.year }.thenByDescending { it.term })
@@ -158,6 +162,7 @@ class GradesViewModel(
 
     companion object {
         const val MAX_POLLS = 30
+        const val GRADES_UPDATED = "Notas atualizadas"
     }
 }
 

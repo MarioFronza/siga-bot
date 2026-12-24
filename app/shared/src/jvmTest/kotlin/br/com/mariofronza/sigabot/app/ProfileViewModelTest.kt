@@ -46,7 +46,9 @@ class ProfileViewModelTest : FunSpec({
             viewModel.syncAll().join()
 
             bodies shouldBe listOf("""{"scope":"full"}""")
-            viewModel.uiState.value.syncsRequested shouldBe 1
+            viewModel.uiState.value.notice shouldBe "Buscando todos os períodos no SIGA"
+            viewModel.noticeShown()
+            viewModel.uiState.value.notice.shouldBeNull()
         }
     }
 
@@ -59,7 +61,9 @@ class ProfileViewModelTest : FunSpec({
             viewModel.syncAll().join()
 
             viewModel.uiState.value.message shouldBe "Muitas tentativas. Tente em 30s"
-            viewModel.uiState.value.syncsRequested shouldBe 0
+            viewModel.uiState.value.notice.shouldBeNull()
+            viewModel.messageShown()
+            viewModel.uiState.value.message.shouldBeNull()
         }
     }
 

@@ -54,7 +54,6 @@ import br.com.mariofronza.sigabot.app.design.AgisTopBar
 import br.com.mariofronza.sigabot.app.design.EmptyState
 import br.com.mariofronza.sigabot.app.design.ErrorToast
 import br.com.mariofronza.sigabot.app.design.NotificationItem
-import br.com.mariofronza.sigabot.app.design.ToastHost
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private const val PREFETCH_DISTANCE = 3
@@ -68,7 +67,7 @@ fun NotificationsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     OnSessionExpired(state.sessionExpired, onSignedOut)
-    ErrorToast(state.error, retry = { viewModel.loadMore() })
+    ErrorToast(state.error, viewModel::errorShown, retry = { viewModel.loadMore() })
     val list = rememberLazyListState()
     LaunchedEffect(list) {
         snapshotFlow {
@@ -81,7 +80,6 @@ fun NotificationsScreen(
         return
     }
     Scaffold(
-        snackbarHost = { ToastHost() },
         topBar = { AgisTopBar("Notificações") },
         bottomBar = bottomBar,
     ) { padding ->
@@ -115,7 +113,7 @@ fun NotificationsScreen(
 @Composable
 private fun WideNotifications(state: NotificationsState, list: LazyListState, onOpenTerm: (Term) -> Unit) {
     PageFrame(PageWidth.Data) {
-        Scaffold(snackbarHost = { ToastHost() }, topBar = { AgisPageHeader("Notificações") }) { padding ->
+        Scaffold(topBar = { AgisPageHeader("Notificações") }) { padding ->
             if (state.items.isEmpty() && state.endReached) {
                 Box(
                     Modifier.padding(padding).fillMaxWidth().clip(RoundedCornerShape(AgisRadius.md)).background(AgisTheme.colors.bgSurface)

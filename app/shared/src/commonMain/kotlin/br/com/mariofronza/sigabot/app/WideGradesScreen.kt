@@ -52,7 +52,6 @@ import br.com.mariofronza.sigabot.app.design.PageWidth
 import br.com.mariofronza.sigabot.app.design.SectionLabel
 import br.com.mariofronza.sigabot.app.design.StatTile
 import br.com.mariofronza.sigabot.app.design.StatusBadge
-import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.app.design.handCursor
 
 private val PARTIAL = 56.dp
@@ -70,7 +69,7 @@ internal fun WideGrades(
     onSigaCredential: () -> Unit,
 ) {
     PageFrame(PageWidth.Data) {
-        Scaffold(snackbarHost = { ToastHost() }, topBar = { GradesHeader(state, onSync, onPickTerm) }) { padding ->
+        Scaffold(topBar = { GradesHeader(state, onSync, onPickTerm) }) { padding ->
             if (state.firstAccess) {
                 FirstAccess(state, Modifier.fillMaxSize().padding(padding), onFetch = onSync)
                 return@Scaffold

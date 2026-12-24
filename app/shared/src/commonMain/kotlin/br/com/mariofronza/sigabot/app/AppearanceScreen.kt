@@ -10,7 +10,7 @@ import br.com.mariofronza.sigabot.app.design.SectionLabel
 
 @Composable
 fun AppearanceScreen(appearance: Appearance, onBack: () -> Unit) {
-    FormScreen("Aparência", message = null, onBack = onBack) {
+    FormScreen("Aparência", message = null, onMessageShown = {}, onBack = onBack) {
         SectionLabel("Tema")
         ListGroup(selectable = true) {
             ThemeMode.entries.forEachIndexed { index, mode ->

@@ -19,6 +19,16 @@ import androidx.navigation.toRoute
 import br.com.mariofronza.sigabot.app.design.AgisNavFrame
 import br.com.mariofronza.sigabot.app.design.AgisTheme
 import br.com.mariofronza.sigabot.app.design.LocalToast
+import br.com.mariofronza.sigabot.app.design.ToastHost
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
 import br.com.mariofronza.sigabot.app.design.LocalWindowWidth
 import br.com.mariofronza.sigabot.app.design.SideNavAccount
 import br.com.mariofronza.sigabot.app.design.Tab
@@ -33,12 +43,16 @@ fun App(graph: AppGraph, resetToken: String? = null, onNavHostReady: suspend (Na
         ThemeMode.Dark -> true
     }
     AgisTheme(dark) {
-        CompositionLocalProvider(LocalToast provides remember { ToastState() }) {
-            val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens, resetToken) }
-            start?.let { destination ->
-                val navController = rememberNavController()
-                Navigation(graph, navController, destination)
-                LaunchedEffect(navController) { onNavHostReady(navController) }
+        val scope = rememberCoroutineScope()
+        CompositionLocalProvider(LocalToast provides remember { ToastState(scope) }) {
+            Box(Modifier.fillMaxSize()) {
+                val start by produceState<Any?>(null, graph) { value = startDestination(graph.tokens, resetToken) }
+                start?.let { destination ->
+                    val navController = rememberNavController()
+                    Navigation(graph, navController, destination)
+                    LaunchedEffect(navController) { onNavHostReady(navController) }
+                }
+                Toasts()
             }
         }
     }
@@ -172,3 +186,16 @@ private fun Account(grades: GradesViewModel) {
     val state by grades.uiState.collectAsStateWithLifecycle()
     SideNavAccount(state.firstName, if (state.refreshing) "Sincronizando…" else updated(state.lastSyncedAt))
 }
+
+@Composable
+private fun BoxScope.Toasts() {
+    val width = LocalWindowWidth.current
+    val placement = when (width) {
+        WindowWidth.Compact -> Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = BOTTOM_NAV_HEIGHT)
+        WindowWidth.Medium -> Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+        else -> Modifier.align(Alignment.BottomEnd)
+    }
+    ToastHost(placement)
+}
+
+private val BOTTOM_NAV_HEIGHT = 72.dp

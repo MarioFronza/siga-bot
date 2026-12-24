@@ -66,6 +66,8 @@ class NotificationsViewModelTest : FunSpec({
 
         viewModel.loadMore().join()
         viewModel.uiState.value.error shouldBe CONNECTION_FAILED
+        viewModel.errorShown()
+        viewModel.uiState.value.error.shouldBeNull()
         fail = false
         viewModel.loadMore().join()
 

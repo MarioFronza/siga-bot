@@ -25,6 +25,8 @@ class NotificationsViewModel(private val client: SigaBotClient) : ViewModel() {
     private var nextPage = 0
     private var running: Job? = null
 
+    fun errorShown() = state.update { it.copy(error = null) }
+
     fun loadMore(): Job {
         running?.takeIf { it.isActive }?.let { return it }
         if (state.value.endReached) return Job().apply { complete() }

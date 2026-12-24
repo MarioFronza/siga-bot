@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.2](https://github.com/MarioFronza/siga-bot/compare/v3.9.1...v3.9.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **app:** show each toast once from a single host that outlives navigation ([#233](https://github.com/MarioFronza/siga-bot/issues/233)) ([b663055](https://github.com/MarioFronza/siga-bot/commit/b663055cfe9d769a42490b6fb25fcadfc7ebae20))
+
 ## [3.9.1](https://github.com/MarioFronza/siga-bot/compare/v3.9.0...v3.9.1) (2026-12-24)
 
 

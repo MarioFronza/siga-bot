@@ -53,7 +53,6 @@ import br.com.mariofronza.sigabot.app.design.ListDivider
 import br.com.mariofronza.sigabot.app.design.ListGroup
 import br.com.mariofronza.sigabot.app.design.SectionLabel
 import br.com.mariofronza.sigabot.app.design.StatusBadge
-import br.com.mariofronza.sigabot.app.design.ToastHost
 
 @Composable
 fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack: () -> Unit, onSignedOut: () -> Unit) {
@@ -63,7 +62,7 @@ fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack
     val enrollment = state.enrollment(route.period, route.subject, route.classSection)
     if (LocalWindowWidth.current >= WindowWidth.Expanded) {
         PageFrame(PageWidth.Reading) {
-            Scaffold(snackbarHost = { ToastHost() }) { padding ->
+            Scaffold { padding ->
                 val modifier = Modifier.fillMaxSize().padding(padding).padding(vertical = AgisSpace.xl)
                 if (enrollment != null) SubjectPanel(enrollment, modifier, onBack)
                 else MissingSubject(state, route, modifier, retry = { viewModel.select(route.period) })
@@ -71,7 +70,7 @@ fun SubjectDetailScreen(viewModel: GradesViewModel, route: SubjectDetail, onBack
         }
         return
     }
-    Scaffold(topBar = { AgisTopBar(route.subject, onBack) }, snackbarHost = { ToastHost() }) { padding ->
+    Scaffold(topBar = { AgisTopBar(route.subject, onBack) }) { padding ->
         if (enrollment != null) SubjectDetailContent(enrollment, Modifier.fillMaxSize().padding(padding))
         else MissingSubject(state, route, Modifier.fillMaxSize().padding(padding), retry = { viewModel.select(route.period) })
     }

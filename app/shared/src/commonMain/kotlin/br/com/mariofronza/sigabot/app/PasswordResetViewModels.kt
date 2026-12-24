@@ -32,6 +32,8 @@ class ForgotPasswordViewModel(private val client: SigaBotClient, email: String) 
 
     fun onEmail(email: String) = state.update { it.copy(email = email) }
 
+    fun messageShown() = state.update { it.copy(feedback = it.feedback.copy(message = null)) }
+
     fun submit(): Job = viewModelScope.launch {
         val email = state.value.email.trim()
         if (email.isEmpty()) {
@@ -69,6 +71,8 @@ class NewPasswordViewModel(private val client: SigaBotClient, private val token:
     val uiState: StateFlow<NewPasswordState> = state.asStateFlow()
 
     fun onPassword(password: String) = state.update { it.copy(password = password) }
+
+    fun messageShown() = state.update { it.copy(feedback = it.feedback.copy(message = null)) }
 
     fun submit(): Job = viewModelScope.launch {
         val password = state.value.password

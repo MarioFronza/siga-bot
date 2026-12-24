@@ -94,6 +94,8 @@ class SignInViewModelTest : FunSpec({
             viewModel.submit().join()
 
             viewModel.uiState.value.feedback.message shouldBe "Servidor indisponível, tente novamente mais tarde"
+            viewModel.messageShown()
+            viewModel.uiState.value.feedback.message.shouldBeNull()
         }
     }
 

@@ -42,7 +42,6 @@ import br.com.mariofronza.sigabot.app.design.Hint
 import br.com.mariofronza.sigabot.app.design.LocalToast
 import br.com.mariofronza.sigabot.app.design.SectionLabel
 import br.com.mariofronza.sigabot.app.design.ToastAction
-import br.com.mariofronza.sigabot.app.design.ToastHost
 import br.com.mariofronza.sigabot.app.design.Tone
 
 private const val SESSION_EXPIRED = "Sessão expirada. Entre novamente"
@@ -52,8 +51,8 @@ private val FORM_WIDTH = 480.dp
 fun SignInScreen(viewModel: SignInViewModel, onSignedIn: () -> Unit, onSignUp: () -> Unit, onForgotPassword: (String) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
-    ErrorToast(state.feedback.message)
-    Scaffold(snackbarHost = { ToastHost() }) { padding ->
+    ErrorToast(state.feedback.message, viewModel::messageShown)
+    Scaffold { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AgisSpace.xl),
             verticalArrangement = Arrangement.Center,
@@ -80,7 +79,7 @@ fun SignInScreen(viewModel: SignInViewModel, onSignedIn: () -> Unit, onSignUp: (
 fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
-    FormScreen("Criar conta", state.feedback.message, onBack) {
+    FormScreen("Criar conta", state.feedback.message, viewModel::messageShown, onBack) {
         SectionLabel("Sua conta")
         AgisTextField(state.email, viewModel::onEmail, "E-mail", error = state.feedback.errors[Field.Email], keyboardType = KeyboardType.Email)
         AgisTextField(state.password, viewModel::onPassword, "Senha", error = state.feedback.errors[Field.Password], isPassword = true)
@@ -95,7 +94,7 @@ fun SignUpScreen(viewModel: SignUpViewModel, onSignedIn: () -> Unit, onBack: () 
 @Composable
 fun ForgotPasswordScreen(viewModel: ForgotPasswordViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    FormScreen("Redefinir senha", state.feedback.message, onBack) {
+    FormScreen("Redefinir senha", state.feedback.message, viewModel::messageShown, onBack) {
         val sentTo = state.sentTo
         if (sentTo == null) {
             Paragraph("Informe o e-mail da sua conta. Enviaremos um link para escolher uma nova senha.")
@@ -128,7 +127,7 @@ fun NewPasswordScreen(viewModel: NewPasswordViewModel, onSignIn: () -> Unit, onN
     LaunchedEffect(state.expired) {
         if (state.expired) toasts.show("Este link expirou", Tone.Error, ToastAction("Novo link", onNewLink))
     }
-    FormScreen("Nova senha", state.feedback.message, onSignIn) {
+    FormScreen("Nova senha", state.feedback.message, viewModel::messageShown, onSignIn) {
         Paragraph("Escolha uma nova senha para sua conta.")
         AgisTextField(state.password, viewModel::onPassword, "Nova senha", error = state.feedback.errors[Field.Password], isPassword = true, onSubmit = { if (!state.submitting) viewModel.submit() })
         if (Field.Password !in state.feedback.errors) Hint("Pelo menos 8 caracteres")
@@ -156,7 +155,7 @@ fun SigaCredentialScreen(
         onSaved()
     }
     OnSessionExpired(state.sessionExpired, onSignedOut)
-    FormScreen("Credenciais do SIGA", state.feedback.message, onBack) {
+    FormScreen("Credenciais do SIGA", state.feedback.message, viewModel::messageShown, onBack) {
         Paragraph("Use o mesmo CPF e senha com que você entra no SIGA. Eles ficam guardados com criptografia e servem só para buscar suas notas.")
         AgisTextField(state.cpf, viewModel::onCpf, "CPF", error = state.feedback.errors[Field.Cpf], keyboardType = KeyboardType.Number)
         AgisTextField(state.password, viewModel::onPassword, "Senha do SIGA", error = state.feedback.errors[Field.SigaPassword], isPassword = true, onSubmit = { if (!state.submitting) viewModel.submit() })
@@ -175,10 +174,10 @@ fun OnSessionExpired(expired: Boolean, onSignedOut: () -> Unit) {
 }
 
 @Composable
-internal fun FormScreen(title: String, message: String?, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ErrorToast(message)
+internal fun FormScreen(title: String, message: String?, onMessageShown: () -> Unit, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ErrorToast(message, onMessageShown)
     val compact = LocalWindowWidth.current == WindowWidth.Compact
-    Scaffold(topBar = { if (compact) AgisTopBar(title, onBack) }, snackbarHost = { ToastHost() }) { padding ->
+    Scaffold(topBar = { if (compact) AgisTopBar(title, onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(if (compact) AgisSpace.lg else AgisSpace.xl),
             verticalArrangement = if (compact) Arrangement.Top else Arrangement.Center,

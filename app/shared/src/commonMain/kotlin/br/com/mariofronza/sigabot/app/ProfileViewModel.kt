@@ -17,7 +17,7 @@ data class ProfileState(
     val message: String? = null,
     val signedOut: Boolean = false,
     val sessionExpired: Boolean = false,
-    val syncsRequested: Int = 0,
+    val notice: String? = null,
     val deleting: Boolean = false,
     val deleteFeedback: Feedback = Feedback(),
 )
@@ -25,6 +25,10 @@ data class ProfileState(
 class ProfileViewModel(private val client: SigaBotClient, private val push: Push = NoPush) : ViewModel() {
     private val state = MutableStateFlow(ProfileState())
     val uiState: StateFlow<ProfileState> = state.asStateFlow()
+
+    fun messageShown() = state.update { it.copy(message = null) }
+
+    fun noticeShown() = state.update { it.copy(notice = null) }
 
     fun load(): Job = viewModelScope.launch {
         val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
@@ -38,7 +42,7 @@ class ProfileViewModel(private val client: SigaBotClient, private val push: Push
         state.update { it.copy(message = null) }
         val feedback = attempt(onExpired = { state.update { it.copy(sessionExpired = true) } }) {
             client.requestSync(SyncRequest.everything())
-            state.update { it.copy(syncsRequested = it.syncsRequested + 1) }
+            state.update { it.copy(notice = "Buscando todos os períodos no SIGA") }
         }
         state.update { it.copy(message = feedback?.message) }
     }

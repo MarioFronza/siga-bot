@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.9.0](https://github.com/MarioFronza/siga-bot/compare/v3.8.0...v3.9.0) (2026-12-24)
+
+
+### Features
+
+* **app:** lay out web and desktop for wide windows ([#230](https://github.com/MarioFronza/siga-bot/issues/230)) ([59a13dc](https://github.com/MarioFronza/siga-bot/commit/59a13dc68e73c90297aa937f64bf638c4891e00b))
+* show the grade of every assessment of each subject ([#227](https://github.com/MarioFronza/siga-bot/issues/227)) ([45719ba](https://github.com/MarioFronza/siga-bot/commit/45719ba2c7bf25c05832762b8e71f37614018729))
+
+
+### Bug Fixes
+
+* **app:** cache the web app modules and show a loading screen ([#228](https://github.com/MarioFronza/siga-bot/issues/228)) ([c927e2e](https://github.com/MarioFronza/siga-bot/commit/c927e2e4f6afcb22085d3f17294e4f05f8c85f31))
+
 ## [3.8.0](https://github.com/MarioFronza/siga-bot/compare/v3.7.0...v3.8.0) (2026-12-23)
 
 

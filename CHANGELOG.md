@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.3](https://github.com/MarioFronza/siga-bot/compare/v3.9.2...v3.9.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **app:** keep skiko calls out of tail position for safari 27.2 ([#235](https://github.com/MarioFronza/siga-bot/issues/235)) ([99124ec](https://github.com/MarioFronza/siga-bot/commit/99124ece792a11f02b01477307976c667a6879e4))
+
 ## [3.9.2](https://github.com/MarioFronza/siga-bot/compare/v3.9.1...v3.9.2) (2026-12-24)
 
 
